@@ -3,18 +3,18 @@
 {% block title %}Reset your password{% endblock %}
 
 {% block body %}
-    <section class="mx-auto w-full max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
-        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-800">Account recovery</p>
-        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Set a new password</h1>
-        <p class="mb-7 text-slate-600">Choose a new password to secure your account. Recovery links can be used only once.</p>
+    <section data-slot="card" data-size="default" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10')|tailwind_merge }}" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account recovery</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Set a new password</h1>
+        <p class="mb-7 text-muted-foreground">Choose a new password to secure your account. Recovery links can be used only once.</p>
         {% if rate_limited %}
-            <p class="notice notice-error my-5 rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950" role="alert">Please try again later.</p>
+            <div data-slot="alert" role="alert" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-destructive notice notice-error my-5')|tailwind_merge }}">Please try again later.</div>
         {% endif %}
         {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'space-y-5', 'aria-labelledby': 'page-title'}}) }}
             {{ form_errors(form) }}
             {{ form_errors(form._token) }}
             {{ form_row(form.password) }}
-            <button class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white shadow-md transition hover:border-blue-900 hover:bg-blue-900 motion-reduce:transition-none" type="submit">Reset password</button>
+            <button data-slot="button" data-variant="default" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 min-h-12 w-full')|tailwind_merge }}" type="submit">Reset password</button>
         {{ form_end(form) }}
     </section>
 {% endblock %}

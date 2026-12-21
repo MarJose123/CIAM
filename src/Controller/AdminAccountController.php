@@ -246,7 +246,11 @@ final class AdminAccountController extends AbstractController
         ])
             ->add('email', EmailType::class, [
                 'label' => 'Email address',
-                'constraints' => [new Assert\NotBlank(), new Assert\Email(), new Assert\Length(max: 254)],
+                'constraints' => [
+                    new Assert\NotBlank(message: 'Enter an email address.'),
+                    new Assert\Email(message: 'Enter a valid email address.'),
+                    new Assert\Length(max: 254, maxMessage: 'Email address must be 254 characters or fewer.'),
+                ],
                 'attr' => ['autocomplete' => 'email', 'maxlength' => 254],
             ])
             ->add('submit', SubmitType::class, ['label' => 'Send invitation'])
@@ -262,17 +266,24 @@ final class AdminAccountController extends AbstractController
         ])
             ->add('email', EmailType::class, [
                 'label' => 'Email address',
-                'constraints' => [new Assert\NotBlank(), new Assert\Email(), new Assert\Length(max: 254)],
+                'constraints' => [
+                    new Assert\NotBlank(message: 'Enter an email address.'),
+                    new Assert\Email(message: 'Enter a valid email address.'),
+                    new Assert\Length(max: 254, maxMessage: 'Email address must be 254 characters or fewer.'),
+                ],
                 'attr' => ['autocomplete' => 'email', 'maxlength' => 254],
             ])
             ->add('password', PasswordType::class, [
                 'label' => 'Initial password',
-                'help' => 'Choose a password between 12 and 1024 bytes long.',
+                'help' => 'Use a strong password with at least 12 characters.',
                 'constraints' => [
-                    new Assert\NotBlank(),
+                    new Assert\NotBlank(message: 'Enter a password.'),
                     new Assert\Regex(
                         pattern: '/\A[\s\S]{12,1024}\z/',
-                        message: 'Enter a password between 12 and 1024 bytes.',
+                        message: 'Use a strong password with at least 12 characters.',
+                    ),
+                    new Assert\NotCompromisedPassword(
+                        message: 'This password has appeared in a data breach. Please choose a different password.',
                     ),
                 ],
                 'attr' => ['autocomplete' => 'new-password', 'maxlength' => 1024],
@@ -296,7 +307,11 @@ final class AdminAccountController extends AbstractController
         ])
             ->add('email', EmailType::class, [
                 'label' => 'New email address',
-                'constraints' => [new Assert\NotBlank(), new Assert\Email(), new Assert\Length(max: 254)],
+                'constraints' => [
+                    new Assert\NotBlank(message: 'Enter an email address.'),
+                    new Assert\Email(message: 'Enter a valid email address.'),
+                    new Assert\Length(max: 254, maxMessage: 'Email address must be 254 characters or fewer.'),
+                ],
                 'attr' => ['autocomplete' => 'email', 'maxlength' => 254],
             ])
             ->add('submit', SubmitType::class, ['label' => 'Update email'])

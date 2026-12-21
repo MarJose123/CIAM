@@ -1,10 +1,10 @@
 {% if social_providers is not empty %}
-    <section class="mt-7 border-t border-slate-200 pt-6" aria-label="Social sign-in options">
-        <h2 class="mb-4 text-sm font-semibold text-slate-700">Or continue with</h2>
+    <section class="mt-7 border-t border-border pt-6" aria-label="Social sign-in options">
+        <h2 class="mb-4 text-sm font-semibold text-foreground">Or continue with</h2>
         {% for provider in social_providers %}
-            <form class="mb-3" method="post" action="{{ path('browser_identity_social_login_start', {provider: provider.id}) }}">
+            <form data-slot="form" class="mb-3 space-y-0" method="post" action="{{ path('browser_identity_social_login_start', {provider: provider.id}) }}">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('social_login_' ~ provider.id) }}">
-                <button class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 font-semibold text-slate-800 shadow-sm transition hover:border-slate-400 hover:bg-slate-50" type="submit">Continue with {{ provider.label }}</button>
+                <button data-slot="button" data-variant="outline" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50 h-8 gap-1.5 px-2.5 min-h-12 w-full')|tailwind_merge }}" type="submit">Continue with {{ provider.label }}</button>
             </form>
         {% endfor %}
     </section>

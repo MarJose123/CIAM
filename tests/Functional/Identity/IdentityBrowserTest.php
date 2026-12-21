@@ -112,7 +112,7 @@ final class IdentityBrowserTest extends WebTestCase
             self::assertSelectorNotExists('nav[aria-label="Main navigation"]');
             self::assertSelectorExists('link[rel="stylesheet"][href^="/build/app"]');
             self::assertSelectorNotExists('link[rel="stylesheet"][href="/styles/identity.css"]');
-            self::assertSelectorExists('body.bg-slate-100');
+            self::assertSelectorExists('body.bg-background');
             self::assertSelectorExists('main#main-content section.rounded-2xl');
             self::assertSelectorExists('link[rel="icon"][type="image/svg+xml"][href="/favicon.svg"]');
         }
@@ -130,6 +130,8 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSelectorExists('form button.min-h-12');
         self::assertSelectorExists('form[data-email-first-signin][data-has-error="false"]');
         self::assertSelectorExists('[data-signin-next][type="button"][hidden]');
+        self::assertSelectorNotExists('[data-signin-step="password"][hidden]');
+        self::assertSelectorNotExists('[data-signin-submit][hidden]');
         self::assertSelectorExists('[data-signin-email-summary][hidden] button[data-signin-back][type="button"]');
         self::assertSelectorExists('[data-password-toggle][aria-controls="password"][aria-pressed="false"]');
         self::assertSelectorExists('script[src^="/build/app"]');
@@ -143,8 +145,12 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSame('Password', trim($register->filter('label[for="form_password"]')->text()));
         self::assertSelectorExists('#form_email.min-h-12');
         self::assertSelectorExists('#form_password.min-h-12');
+        self::assertSelectorExists('[data-slot="form-item"]');
+        self::assertSelectorExists('label[data-slot="form-label"][for="form_email"]');
+        self::assertSelectorExists('#form_password_help[data-slot="form-description"]');
+        self::assertSelectorExists('#form_email_errors[data-slot="form-message"]');
         self::assertSelectorExists('[data-password-toggle][aria-controls="form_password"][aria-pressed="false"]');
-        self::assertSelectorTextContains('#form_password_help', '12 and 1024 bytes');
+        self::assertSelectorTextContains('#form_password_help', 'Use a strong password with at least 12 characters.');
         self::assertStringContainsString(
             'form_password_help',
             (string) $register->filter('#form_password')->attr('aria-describedby'),
@@ -166,6 +172,8 @@ final class IdentityBrowserTest extends WebTestCase
         $consentTemplate = file_get_contents(dirname(__DIR__, 3).'/templates/oidc/consent.html.twig');
         self::assertIsString($consentTemplate);
         self::assertStringContainsString('Continue to', $consentTemplate);
+        self::assertStringContainsString('pending.parameters[\'redirect_uri\']', $consentTemplate);
+        self::assertStringContainsString('scope_descriptions', $consentTemplate);
         self::assertStringContainsString('name="_token"', $consentTemplate);
         self::assertStringContainsString('name="decision"', $consentTemplate);
 
@@ -194,11 +202,11 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Your account');
     }
 
-    public function testRegistrationOmitsUnavailablePolicyNoticeAndReturnsServiceUnavailable(): void
+    public function testRegistrationReturnsServiceUnavailableWithoutConfiguredPolicies(): void
     {
         static::getContainer()->set(
             LegalPolicyConfiguration::class,
-            new LegalPolicyConfiguration('', '', '', '', '', '', '', ''),
+            new LegalPolicyConfiguration('', ''),
         );
         $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
         $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
@@ -207,11 +215,14 @@ final class IdentityBrowserTest extends WebTestCase
         $crawler = $this->client->request('GET', '/register');
 
         self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
-        self::assertSelectorNotExists('[role="note"]');
+        self::assertStringNotContainsString(
+            'Account creation is unavailable because approved policy content and versions are not configured.',
+            $crawler->text(),
+        );
         self::assertCount(1, $crawler->filter('form input[type="checkbox"]'));
-        self::assertSelectorExists('form input[type="checkbox"][required]');
-        self::assertSame('https://example.invalid/terms', $crawler->filter('form a')->eq(0)->attr('href'));
-        self::assertSame('https://example.invalid/privacy', $crawler->filter('form a')->eq(1)->attr('href'));
+        self::assertSelectorExists('form input[type="checkbox"][disabled]');
+        self::assertSelectorExists('form button[type="submit"][disabled]');
+        self::assertCount(0, $crawler->filter('form a'));
     }
 
     public function testExpiredAndConsumedRecoveryLinksDoNotShowTheResetForm(): void
@@ -255,15 +266,28 @@ final class IdentityBrowserTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/register');
         $invalidForm = $crawler->selectButton('Create account')->form([
+            'form[given_name]' => '   ',
+            'form[family_name]' => str_repeat('F', 121),
             'form[email]' => 'not-an-email',
-            'form[password]' => 'short',
+            'form[password]' => '',
         ]);
         $crawler = $this->client->submit($invalidForm);
 
-        self::assertResponseIsSuccessful();
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSelectorTextContains('#form_given_name_errors', 'Enter your given name.');
+        self::assertSelectorTextContains('#form_family_name_errors', 'Family name must be 120 characters or fewer.');
+        self::assertSelectorTextContains('#form_email_errors', 'Enter a valid email address.');
+        self::assertSelectorTextContains('#form_password_errors', 'Enter a password.');
         self::assertSelectorTextContains('#form_policy_acknowledged_errors', 'You must agree to the Terms and Privacy Policy');
+        self::assertSelectorExists('#form_email_errors[data-slot="field-error"][role="alert"]');
+        self::assertSelectorExists('#form_email_error1');
         self::assertSame('true', $crawler->filter('#form_email')->attr('aria-invalid'));
         self::assertSame('true', $crawler->filter('#form_password')->attr('aria-invalid'));
+        self::assertSame('true', $crawler->filter('#form_policy_acknowledged')->attr('aria-invalid'));
+        self::assertStringContainsString(
+            'form_policy_acknowledged_errors',
+            (string) $crawler->filter('#form_policy_acknowledged')->attr('aria-describedby'),
+        );
         self::assertStringContainsString(
             'form_email_error1',
             (string) $crawler->filter('#form_email')->attr('aria-describedby'),
@@ -279,7 +303,7 @@ final class IdentityBrowserTest extends WebTestCase
                 'password' => 'a sufficiently long signup password',
             ],
         ]);
-        self::assertResponseIsSuccessful();
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSelectorExists('.field-errors');
 
         $crawler = $this->client->request('GET', '/register');
@@ -315,8 +339,8 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSame('Ada Lovelace', $account->getDisplayName());
         $consent = $this->entityManager->getRepository(AccountLegalConsent::class)->findOneBy(['account' => $account]);
         self::assertInstanceOf(AccountLegalConsent::class, $consent);
-        self::assertSame('test-terms-policy', $consent->getTermsPolicyIdentifier());
-        self::assertSame('test-privacy-policy', $consent->getPrivacyPolicyIdentifier());
+        self::assertSame(hash('sha256', 'https://terms.example.test/policy'), $consent->getTermsPolicyIdentifier());
+        self::assertSame(hash('sha256', 'https://privacy.example.test/policy'), $consent->getPrivacyPolicyIdentifier());
         self::assertNotContains('ROLE_SUPER_ADMIN', $account->getRoles());
 
         $crawler = $this->client->request('GET', $verifyPath);
@@ -334,11 +358,33 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertNotContains('ROLE_SUPER_ADMIN', $account->getRoles());
     }
 
+    public function testRegistrationNameValidationExplainsControlCharacters(): void
+    {
+        $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_signup', $remoteAddress);
+
+        $crawler = $this->client->request('GET', '/register');
+        $form = $crawler->selectButton('Create account')->form([
+            'form[given_name]' => "Ada\tLovelace",
+            'form[family_name]' => 'Byron',
+            'form[email]' => sprintf('browser-control-%s@example.test', bin2hex(random_bytes(6))),
+            'form[password]' => 'a sufficiently long registration password',
+        ] + $this->legalConsentFields());
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSelectorTextContains(
+            '#form_given_name_errors',
+            'Your given name cannot contain tabs or other control characters.',
+        );
+    }
+
     public function testRegistrationFailsClosedWithoutConfiguredLegalPoliciesEvenWithAcknowledgement(): void
     {
         static::getContainer()->set(
             LegalPolicyConfiguration::class,
-            new LegalPolicyConfiguration('', '', '', '', '', '', '', ''),
+            new LegalPolicyConfiguration('', ''),
         );
         $email = sprintf('browser-signup-no-policies-%s@example.test', bin2hex(random_bytes(6)));
         $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
@@ -393,7 +439,7 @@ final class IdentityBrowserTest extends WebTestCase
                 'password' => 'a sufficiently long signup password',
             ],
         ]);
-        self::assertResponseIsSuccessful();
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
 
         $limiter = static::getContainer()->get('limiter.identity_signup');
         self::assertInstanceOf(RateLimiterFactoryInterface::class, $limiter);
@@ -430,12 +476,26 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSame('https://privacy.example.test/policy', $crawler->filter('form a')->eq(1)->attr('href'));
         self::assertSame('Terms', trim($crawler->filter('form a')->eq(0)->text()));
         self::assertSame('Privacy Policy', trim($crawler->filter('form a')->eq(1)->text()));
-        self::assertSelectorTextContains('#form_password_help', '12 and 1024 bytes');
+        self::assertSelectorTextContains('#form_password_help', 'Use a strong password with at least 12 characters.');
         self::assertStringContainsString(
             'form_password_help',
             (string) $crawler->filter('#form_password')->attr('aria-describedby'),
         );
         self::assertSame('new-password', $crawler->filter('#form_password')->attr('autocomplete'));
+        $invalidForm = $crawler->selectButton('Accept invitation')->form([
+            'form[given_name]' => 'Invited',
+            'form[family_name]' => 'Person',
+            'form[password]' => 'shortpass12',
+        ] + $this->legalConsentFields());
+        $this->client->submit($invalidForm);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSelectorTextContains(
+            '#form_password_errors',
+            'Your password must be at least 12 characters long.',
+        );
+
+        $crawler = $this->client->request('GET', '/invitation/accept/'.$token);
+        self::assertResponseIsSuccessful();
         $form = $crawler->selectButton('Accept invitation')->form([
             'form[given_name]' => 'Invited',
             'form[family_name]' => 'Person',
@@ -502,7 +562,7 @@ final class IdentityBrowserTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $this->emailPath($text));
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#form_password_help', '12 and 1024 bytes');
+        self::assertSelectorTextContains('#form_password_help', 'Use a strong password with at least 12 characters.');
         self::assertStringContainsString(
             'form_password_help',
             (string) $crawler->filter('#form_password')->attr('aria-describedby'),
@@ -536,7 +596,7 @@ final class IdentityBrowserTest extends WebTestCase
             'form[password]' => 'a sufficiently long signup password',
         ]);
         $this->client->submit($form);
-        self::assertResponseIsSuccessful();
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSelectorExists('.field-errors');
         self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
         self::assertSame(0, $this->entityManager->getRepository(AccountLegalConsent::class)->count([]));
@@ -547,7 +607,7 @@ final class IdentityBrowserTest extends WebTestCase
             'form[family_name]' => 'Person',
             'form[email]' => $email,
             'form[password]' => 'a sufficiently long signup password',
-        ] + $this->legalConsentFields(termsVersion: 'stale-version'));
+        ] + $this->legalConsentFields(termsUrl: 'https://terms.example.test/old-policy'));
         $this->client->submit($form);
         self::assertResponseStatusCodeSame(409);
         self::assertSelectorTextContains('[role="alert"]', 'policy changed');
@@ -555,84 +615,65 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSame(0, $this->entityManager->getRepository(AccountLegalConsent::class)->count([]));
     }
 
-    public function testUnavailablePoliciesKeepPlaceholderLinksWithoutNotice(): void
+    public function testUrlOnlyPolicyConfigurationEnablesRegistrationAndRedirectsPolicyPages(): void
     {
         static::getContainer()->set(LegalPolicyConfiguration::class, new LegalPolicyConfiguration(
-            '',
-            '',
-            '',
             'https://example.invalid/terms',
-            '',
-            '',
-            '',
             'https://example.invalid/privacy',
         ));
 
         $this->client->request('GET', '/terms');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[role="status"]', 'does not represent legal terms');
+        self::assertResponseRedirects('https://example.invalid/terms');
         $this->client->request('GET', '/privacy');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[role="status"]', 'does not represent a privacy policy');
+        self::assertResponseRedirects('https://example.invalid/privacy');
 
-        $this->client->request('GET', '/register');
-        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
-        self::assertSelectorNotExists('[role="note"]');
+        $crawler = $this->client->request('GET', '/register');
+        self::assertResponseIsSuccessful();
         self::assertSame('https://example.invalid/terms', $this->client->getCrawler()->filter('form a')->eq(0)->attr('href'));
         self::assertSame('https://example.invalid/privacy', $this->client->getCrawler()->filter('form a')->eq(1)->attr('href'));
-        self::assertCount(1, $this->client->getCrawler()->filter('form input[type="checkbox"]'));
-        self::assertSelectorExists('form button[type="submit"]:not([disabled])');
+        self::assertCount(1, $crawler->filter('form input[type="checkbox"]'));
+        self::assertSelectorNotExists('form button[type="submit"][disabled]');
     }
 
     public function testInvalidPolicyUrlsUseSafePlaceholdersWhenPoliciesAreUnavailable(): void
     {
         static::getContainer()->set(LegalPolicyConfiguration::class, new LegalPolicyConfiguration(
-            '',
-            '',
-            '',
             'javascript:alert(1)',
-            '',
-            '',
-            '',
             '/privacy',
-        ));
-
-        $crawler = $this->client->request('GET', '/register');
-
-        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
-        self::assertSame('https://example.invalid/terms', $crawler->filter('form a')->eq(0)->attr('href'));
-        self::assertSame('https://example.invalid/privacy', $crawler->filter('form a')->eq(1)->attr('href'));
-        self::assertCount(1, $crawler->filter('form input[type="checkbox"]'));
-        self::assertSelectorNotExists('[role="note"]');
-        self::assertStringNotContainsString('javascript:alert(1)', (string) $this->client->getResponse()->getContent());
-        self::assertStringNotContainsString('href="/privacy"', (string) $this->client->getResponse()->getContent());
-        self::assertSelectorExists('form button[type="submit"]:not([disabled])');
-    }
-
-    public function testLegalPolicyPagesEscapeConfiguredContent(): void
-    {
-        $content = '<script>legal-policy-marker</script> & marker';
-        static::getContainer()->set(LegalPolicyConfiguration::class, new LegalPolicyConfiguration(
-            'test-terms-policy',
-            'test-terms-version',
-            $content,
-            'https://terms.example.test/policy',
-            'test-privacy-policy',
-            'test-privacy-version',
-            $content,
-            'https://privacy.example.test/policy',
         ));
 
         foreach (['/terms', '/privacy'] as $path) {
             $this->client->request('GET', $path);
 
             self::assertResponseIsSuccessful();
-            self::assertStringContainsString(
-                '&lt;script&gt;legal-policy-marker&lt;/script&gt; &amp; marker',
-                (string) $this->client->getResponse()->getContent(),
-            );
-            self::assertSelectorTextContains('.whitespace-pre-line', $content);
-            self::assertSelectorNotExists('.whitespace-pre-line script');
+            self::assertSelectorTextContains('[role="status"]', 'valid');
+            self::assertStringNotContainsString('javascript:alert(1)', (string) $this->client->getResponse()->getContent());
+        }
+
+        $crawler = $this->client->request('GET', '/register');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        self::assertCount(1, $crawler->filter('form input[type="checkbox"]'));
+        self::assertSelectorNotExists('[role="note"]');
+        self::assertStringNotContainsString('javascript:alert(1)', (string) $this->client->getResponse()->getContent());
+        self::assertCount(0, $crawler->filter('form a'));
+        self::assertSelectorExists('form button[type="submit"][disabled]');
+    }
+
+    public function testLegalPolicyPagesRedirectToConfiguredUrls(): void
+    {
+        static::getContainer()->set(LegalPolicyConfiguration::class, new LegalPolicyConfiguration(
+            'https://terms.example.test/policy',
+            'https://privacy.example.test/policy',
+        ));
+
+        foreach ([
+            '/terms' => 'https://terms.example.test/policy',
+            '/privacy' => 'https://privacy.example.test/policy',
+        ] as $path => $url) {
+            $this->client->request('GET', $path);
+
+            self::assertResponseRedirects($url);
         }
     }
 
@@ -650,17 +691,10 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSame('https://privacy.example.test/policy', $privacy->url);
     }
 
-    public function testLegalPoliciesRequireAbsoluteHttpUrls(): void
+    public function testHttpAndHttpsPolicyUrlsAreAccepted(): void
     {
-        $content = 'Test fixture only; not approved legal content.';
         $policies = new LegalPolicyConfiguration(
-            'test-terms-policy',
-            'test-version-1',
-            $content,
             'https://terms.example.test/policy',
-            'test-privacy-policy',
-            'test-version-1',
-            $content,
             'http://privacy.example.test/policy',
         );
 
@@ -668,34 +702,6 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSame('https://terms.example.test/policy', $policies->terms()?->url);
         self::assertSame('http://privacy.example.test/policy', $policies->privacy()?->url);
 
-        $unapprovedPolicies = new LegalPolicyConfiguration(
-            '',
-            '',
-            '',
-            'https://terms.example.test/policy',
-            '',
-            '',
-            '',
-            'https://privacy.example.test/policy',
-        );
-        self::assertFalse($unapprovedPolicies->isAvailable());
-
-        foreach (['', '/terms', 'javascript:alert(1)', 'data:text/html,policy', 'ftp://example.test/terms', 'https://'] as $url) {
-            $policies = new LegalPolicyConfiguration(
-                'test-terms-policy',
-                'test-version-1',
-                $content,
-                $url,
-                'test-privacy-policy',
-                'test-version-1',
-                $content,
-                'https://privacy.example.test/policy',
-            );
-
-            self::assertFalse($policies->isAvailable());
-            self::assertNull($policies->terms());
-            self::assertInstanceOf(LegalPolicy::class, $policies->privacy());
-        }
     }
 
     public function testLoginRejectsInvalidPendingAndDisabledAccountsWithGenericErrors(): void
@@ -1128,7 +1134,10 @@ final class IdentityBrowserTest extends WebTestCase
         $this->entityManager->flush();
         $this->client->loginUser($account);
 
-        foreach (['', str_repeat('x', 121)] as $invalidDisplayName) {
+        foreach ([
+            ['', 'Enter a display name.'],
+            [str_repeat('x', 121), 'Display name must be 120 characters or fewer.'],
+        ] as [$invalidDisplayName, $expectedMessage]) {
             $crawler = $this->client->request('GET', '/account');
             $form = $crawler->selectButton('Save display name')->form([
                 'form[display_name]' => $invalidDisplayName,
@@ -1137,7 +1146,7 @@ final class IdentityBrowserTest extends WebTestCase
 
             self::assertResponseIsSuccessful();
             self::assertSelectorExists('#form_display_name_errors.field-errors');
-            self::assertNotSame('', trim($this->client->getCrawler()->filter('#form_display_name_errors')->text()));
+            self::assertSelectorTextContains('#form_display_name_errors', $expectedMessage);
             self::assertSame('Original display name', $account->getDisplayName());
         }
     }
@@ -1367,7 +1376,7 @@ final class IdentityBrowserTest extends WebTestCase
     }
 
     /** @return array<string, string> */
-    private function legalConsentFields(?string $termsVersion = null): array
+    private function legalConsentFields(?string $termsUrl = null): array
     {
         $policies = $this->service(LegalPolicyConfiguration::class);
         $terms = $policies->terms();
@@ -1377,10 +1386,8 @@ final class IdentityBrowserTest extends WebTestCase
 
         return [
             'form[policy_acknowledged]' => '1',
-            'form[terms_policy_identifier]' => $terms->identifier,
-            'form[terms_policy_version]' => $termsVersion ?? $terms->version,
-            'form[privacy_policy_identifier]' => $privacy->identifier,
-            'form[privacy_policy_version]' => $privacy->version,
+            'form[terms_policy_url]' => $termsUrl ?? $terms->url,
+            'form[privacy_policy_url]' => $privacy->url,
         ];
     }
 

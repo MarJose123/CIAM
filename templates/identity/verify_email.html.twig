@@ -3,17 +3,17 @@
 {% block title %}Verify your email{% endblock %}
 
 {% block body %}
-    <section class="mx-auto w-full max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
-        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-800">Account verification</p>
-        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Verify your email address</h1>
-        <p class="mb-7 text-slate-600">Confirm the one-time link to activate your account.</p>
+    <section data-slot="card" data-size="default" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10')|tailwind_merge }}" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account verification</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Verify your email address</h1>
+        <p class="mb-7 text-muted-foreground">Confirm the one-time link to activate your account.</p>
         {% if rate_limited %}
-            <p class="notice notice-error my-5 rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950" role="alert">Please try again later.</p>
+            <div data-slot="alert" role="alert" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-destructive notice notice-error my-5')|tailwind_merge }}">Please try again later.</div>
         {% endif %}
         {{ form_start(form, {attr: {class: 'space-y-5', 'aria-labelledby': 'page-title'}}) }}
             {{ form_errors(form) }}
             {{ form_errors(form._token) }}
-            <div class="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-950">Use this one-time action only if you requested the account verification email.</div>
+            <div data-slot="alert" role="status" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-card-foreground mt-6 border-primary/20 bg-muted text-foreground')|tailwind_merge }}">Use this one-time action only if you requested the account verification email.</div>
             {{ form_widget(form.confirm) }}
         {{ form_end(form) }}
     </section>

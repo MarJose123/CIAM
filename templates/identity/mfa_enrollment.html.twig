@@ -3,41 +3,41 @@
 {% block title %}Set up multi-factor authentication{% endblock %}
 
 {% block body %}
-    <section class="mx-auto w-full max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
-        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-800">Account security</p>
-        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Set up multi-factor authentication</h1>
-        <p class="mb-7 text-slate-600">Use an authenticator app to add an extra sign-in verification step.</p>
+    <section data-slot="card" data-size="default" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10')|tailwind_merge }}" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account security</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Set up multi-factor authentication</h1>
+        <p class="mb-7 text-muted-foreground">Use an authenticator app to add an extra sign-in verification step.</p>
         {% if error %}
-            <p class="notice notice-error my-5 rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950" role="alert">{{ error }}</p>
+            <div data-slot="alert" role="alert" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-destructive notice notice-error my-5')|tailwind_merge }}">{{ error }}</div>
         {% endif %}
         {% if recovery_codes is not null %}
-            <h2 class="mt-8 mb-4 text-xl font-semibold text-slate-900">Save your recovery codes</h2>
-            <p class="rounded-xl border border-emerald-200 border-l-4 border-l-emerald-700 bg-emerald-50 px-4 py-3 text-emerald-950" role="status">Multi-factor authentication is enabled. Store these recovery codes securely; each code can be used once.</p>
-            <ul class="my-5 grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2" aria-label="One-time recovery codes">
+            <h2 class="mt-8 mb-4 text-xl font-semibold text-foreground">Save your recovery codes</h2>
+            <div data-slot="alert" role="status" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-card-foreground border-primary/20 bg-muted text-foreground')|tailwind_merge }}">Multi-factor authentication is enabled. Store these recovery codes securely; each code can be used once.</div>
+            <ul class="my-5 grid gap-2 rounded-lg border border-border bg-muted/50 p-4 sm:grid-cols-2" aria-label="One-time recovery codes">
                 {% for code in recovery_codes %}
-                    <li><code class="break-all rounded bg-slate-100 px-2 py-1 text-sm text-slate-900">{{ code }}</code></li>
+                    <li><code class="break-all rounded bg-background px-2 py-1 text-sm text-foreground">{{ code }}</code></li>
                 {% endfor %}
             </ul>
-            <p class="mb-0 mt-7 text-center text-sm"><a class="inline-flex min-h-11 items-center font-semibold" href="{{ path('browser_identity_account') }}">Return to your account</a></p>
+            <p class="mb-0 mt-7 text-center text-sm"><a data-slot="button" data-variant="link" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 text-primary underline-offset-4 hover:underline h-8 gap-1.5 px-2.5 min-h-11 px-0')|tailwind_merge }}" href="{{ path('browser_identity_account') }}">Return to your account</a></p>
         {% elseif enrollment is not null %}
-            <div class="space-y-4 rounded-xl border border-blue-100 bg-blue-50 p-4 sm:p-5">
-                <p class="m-0 text-sm text-blue-950">Add this account to your authenticator app using the details below. Keep the setup secret private.</p>
-                <p id="mfa-provisioning-uri" class="m-0 text-sm text-slate-700"><strong>Provisioning URI</strong><br><code class="mt-1 block break-all rounded-lg border border-blue-100 bg-white p-3 text-xs text-slate-900">{{ enrollment.provisioningUri }}</code></p>
-                <p id="mfa-manual-secret" class="m-0 text-sm text-slate-700"><strong>Manual secret</strong><br><code class="mt-1 block break-all rounded-lg border border-blue-100 bg-white p-3 text-sm text-slate-900">{{ enrollment.secret }}</code></p>
+            <div class="space-y-4 rounded-lg border border-border bg-muted/50 p-4 sm:p-5">
+                <p class="m-0 text-sm text-foreground">Add this account to your authenticator app using the details below. Keep the setup secret private.</p>
+                <p id="mfa-provisioning-uri" class="m-0 text-sm text-muted-foreground"><strong>Provisioning URI</strong><br><code class="mt-1 block break-all rounded-lg border border-border bg-background p-3 text-xs text-foreground">{{ enrollment.provisioningUri }}</code></p>
+                <p id="mfa-manual-secret" class="m-0 text-sm text-muted-foreground"><strong>Manual secret</strong><br><code class="mt-1 block break-all rounded-lg border border-border bg-background p-3 text-sm text-foreground">{{ enrollment.secret }}</code></p>
             </div>
-            <form class="mt-7 space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_confirm') }}" aria-labelledby="page-title">
-                <div class="grid gap-2">
-                    <label class="text-sm font-semibold text-slate-800" for="code">Six-digit authenticator code</label>
-                    <input class="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-950 shadow-sm transition hover:border-slate-400 focus-visible:border-blue-800 focus-visible:ring-4 focus-visible:ring-blue-100" id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-describedby="code-help" required>
-                    <p class="m-0 text-sm text-slate-600" id="code-help">Enter the current code from your authenticator app to finish setup.</p>
+            <form data-slot="form" class="mt-7 space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_confirm') }}" aria-labelledby="page-title">
+                <div role="group" data-slot="field" data-orientation="vertical" class="{{ ('group/field flex w-full flex-col gap-2 *:w-full [&>.sr-only]:w-auto grid')|tailwind_merge }}">
+                    <label data-slot="label" class="{{ ('flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50')|tailwind_merge }}" for="code">Six-digit authenticator code</label>
+                    <input data-slot="input" class="{{ ('h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 min-h-12 px-4 py-3 text-base')|tailwind_merge }}" id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-describedby="code-help" required>
+                    <p data-slot="form-description" class="{{ ('text-sm text-muted-foreground m-0')|tailwind_merge }}" id="code-help">Enter the current code from your authenticator app to finish setup.</p>
                 </div>
                 <input type="hidden" name="_csrf_token" value="{{ confirm_csrf_token }}">
-                <button class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white shadow-md transition hover:border-blue-900 hover:bg-blue-900 motion-reduce:transition-none" type="submit">Confirm and enable</button>
+                <button data-slot="button" data-variant="default" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 min-h-12 w-full')|tailwind_merge }}" type="submit">Confirm and enable</button>
             </form>
         {% else %}
-            <form class="space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_start') }}" aria-labelledby="page-title">
+            <form data-slot="form" class="space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_start') }}" aria-labelledby="page-title">
                 <input type="hidden" name="_csrf_token" value="{{ start_csrf_token }}">
-                <button class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white shadow-md transition hover:border-blue-900 hover:bg-blue-900 motion-reduce:transition-none" type="submit">Start enrollment</button>
+                <button data-slot="button" data-variant="default" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 min-h-12 w-full')|tailwind_merge }}" type="submit">Start enrollment</button>
             </form>
         {% endif %}
     </section>

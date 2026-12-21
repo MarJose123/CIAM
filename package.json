@@ -1,17 +1,17 @@
 {
     "devDependencies": {
-        "@babel/core": "^8.0.0",
-        "@babel/preset-env": "^8.0.0",
-        "@maizzle/framework": "6.4.3",
-        "@hotwired/stimulus": "^3.0.0",
+        "@babel/core": "^8.1.9",
+        "@babel/preset-env": "^8.1.5",
+        "@hotwired/stimulus": "^3.2.2",
         "@hotwired/turbo": "^7.1.0 || ^8.0",
+        "@maizzle/framework": "6.4.3",
         "@symfony/stimulus-bridge": "^4.0.3",
         "@symfony/ux-turbo": "file:vendor/symfony/ux-turbo/assets",
-        "@symfony/webpack-encore": "^7.0.0",
+        "@symfony/webpack-encore": "^7.2.1",
         "babel-plugin-polyfill-corejs3": "^1.0.0",
-        "core-js": "^3.49.0",
-        "webpack": "^5.82",
-        "webpack-cli": "^7.0.0"
+        "core-js": "^3.52.0",
+        "webpack": "^5.114.1",
+        "webpack-cli": "^7.3.3"
     },
     "license": "MIT",
     "private": true,
@@ -26,6 +26,8 @@
         "@tailwindcss/postcss": "^4.3.5",
         "postcss": "^8.5.35",
         "postcss-loader": "^8.2.2",
-        "tailwindcss": "^4.3.5"
+        "shadcn": "^4.24.1",
+        "tailwindcss": "^4.3.5",
+        "tw-animate-css": "^1.5.0"
     }
 }

@@ -9,18 +9,18 @@
     <title>{% block title %}Centralized Identity{% endblock %}</title>
     {% block stylesheets %}{{ encore_entry_link_tags('app') }}{% endblock %}
 </head>
-<body class="flex min-h-screen supports-[height:100dvh]:min-h-dvh flex-col bg-slate-100 bg-linear-to-br from-slate-50 via-white to-blue-50 font-sans text-slate-900 antialiased">
-    <a class="skip-link absolute left-4 top-4 z-50 -translate-y-[200%] rounded-lg bg-white px-4 py-3 font-semibold text-blue-950 shadow-lg transition-transform focus:translate-y-0" href="#main-content">Skip to main content</a>
+<body class="flex min-h-screen supports-[height:100dvh]:min-h-dvh flex-col bg-background font-sans text-foreground antialiased">
+    <a class="skip-link absolute left-4 top-4 z-50 -translate-y-[200%] rounded-lg bg-card px-4 py-3 font-semibold text-card-foreground shadow-lg ring-1 ring-border transition-transform focus:translate-y-0" href="#main-content">Skip to main content</a>
     <main id="main-content" class="mx-auto my-6 w-full max-w-6xl flex-1 px-4 py-4 sm:my-10 sm:px-6 lg:px-8 {% block main_layout %}{% endblock %}">
         {% for message in app.flashes('status') %}
-            <p class="my-4 rounded-md border-l-4 border-emerald-700 bg-emerald-50 px-4 py-3 text-emerald-950" role="status">{{ message }}</p>
+            <div data-slot="alert" role="status" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-card-foreground my-4 border-primary/20 bg-muted text-foreground')|tailwind_merge }}">{{ message }}</div>
         {% endfor %}
         {% for message in app.flashes('error') %}
-            <p class="notice notice-error my-4 rounded-md border-l-4 border-red-800 bg-red-50 px-4 py-3 text-red-950" role="alert">{{ message }}</p>
+            <div data-slot="alert" role="alert" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-destructive notice notice-error my-4 border-destructive/50 bg-destructive/5')|tailwind_merge }}">{{ message }}</div>
         {% endfor %}
         {% block body %}{% endblock %}
     </main>
-    <footer class="mx-auto w-full max-w-6xl px-4 pb-6 text-center text-xs text-slate-500 sm:px-6 lg:px-8">Secure access to your identity-provider account.</footer>
+    <footer class="mx-auto w-full max-w-6xl px-4 pb-6 text-center text-xs text-muted-foreground sm:px-6 lg:px-8">Secure access to your identity-provider account.</footer>
     {% block javascripts %}{{ encore_entry_script_tags('app') }}{% endblock %}
 </body>
 </html>

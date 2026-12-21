@@ -34,6 +34,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -191,7 +192,7 @@ final class SocialAuthenticationTest extends WebTestCase
         $this->configureProvider($provider, $this->owner($provider, $subject, $email, emailVerified: false));
         static::getContainer()->set(
             LegalPolicyConfiguration::class,
-            new LegalPolicyConfiguration('', '', '', '', '', '', '', ''),
+            new LegalPolicyConfiguration('', ''),
         );
 
         $state = $this->startLogin($provider);
@@ -295,7 +296,7 @@ final class SocialAuthenticationTest extends WebTestCase
         $stale = $crawler->selectButton('Complete registration')->form([
             'form[given_name]' => 'Social',
             'form[family_name]' => 'Account',
-        ] + $this->legalConsentFields(termsVersion: 'stale-version'));
+        ] + $this->legalConsentFields(termsUrl: 'https://terms.example.test/old-policy'));
         $this->client->submit($stale);
         self::assertResponseStatusCodeSame(409);
         self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
@@ -650,7 +651,7 @@ final class SocialAuthenticationTest extends WebTestCase
     }
 
     /** @return array<string, string> */
-    private function legalConsentFields(?string $termsVersion = null): array
+    private function legalConsentFields(?string $termsUrl = null): array
     {
         $policies = $this->service(LegalPolicyConfiguration::class);
         $terms = $policies->terms();
@@ -660,10 +661,8 @@ final class SocialAuthenticationTest extends WebTestCase
 
         return [
             'form[policy_acknowledged]' => '1',
-            'form[terms_policy_identifier]' => $terms->identifier,
-            'form[terms_policy_version]' => $termsVersion ?? $terms->version,
-            'form[privacy_policy_identifier]' => $privacy->identifier,
-            'form[privacy_policy_version]' => $privacy->version,
+            'form[terms_policy_url]' => $termsUrl ?? $terms->url,
+            'form[privacy_policy_url]' => $privacy->url,
         ];
     }
 

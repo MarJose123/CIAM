@@ -1,13 +1,7 @@
 services:
     App\Identity\LegalPolicyConfiguration:
         arguments:
-            $termsIdentifier: 'test-terms-policy'
-            $termsVersion: 'test-version-1'
-            $termsContent: 'Test fixture only; not approved legal content.'
             $termsUrl: 'https://terms.example.test/policy'
-            $privacyIdentifier: 'test-privacy-policy'
-            $privacyVersion: 'test-version-1'
-            $privacyContent: 'Test fixture only; not approved legal content.'
             $privacyUrl: 'https://privacy.example.test/policy'
     App\Identity\LocalCredentialAuthenticator:
         public: true

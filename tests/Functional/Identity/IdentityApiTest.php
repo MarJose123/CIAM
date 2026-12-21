@@ -167,10 +167,10 @@ final class IdentityApiTest extends WebTestCase
         self::assertSame('Example Account', $account->getDisplayName());
         $consent = $this->service(EntityManagerInterface::class)->getRepository(AccountLegalConsent::class)->findOneBy(['account' => $account]);
         self::assertInstanceOf(AccountLegalConsent::class, $consent);
-        self::assertSame('test-terms-policy', $consent->getTermsPolicyIdentifier());
-        self::assertSame('test-version-1', $consent->getTermsPolicyVersion());
-        self::assertSame('test-privacy-policy', $consent->getPrivacyPolicyIdentifier());
-        self::assertSame('test-version-1', $consent->getPrivacyPolicyVersion());
+        self::assertSame(hash('sha256', 'https://terms.example.test/policy'), $consent->getTermsPolicyIdentifier());
+        self::assertSame('url-derived', $consent->getTermsPolicyVersion());
+        self::assertSame(hash('sha256', 'https://privacy.example.test/policy'), $consent->getPrivacyPolicyIdentifier());
+        self::assertSame('url-derived', $consent->getPrivacyPolicyVersion());
         $now = $this->service(\Psr\Clock\ClockInterface::class)->now();
         self::assertEqualsWithDelta($now->getTimestamp(), $consent->getTermsAcceptedAt()->getTimestamp(), 5.0);
         self::assertEqualsWithDelta($now->getTimestamp(), $consent->getPrivacyAcceptedAt()->getTimestamp(), 5.0);
@@ -267,7 +267,7 @@ final class IdentityApiTest extends WebTestCase
         self::assertSame(400, $this->client->getResponse()->getStatusCode());
 
         $stale = $this->signupPayload($email, 'a sufficiently long password');
-        $stale['terms_policy_version'] = 'outdated-version';
+        $stale['terms_policy_url'] = 'https://terms.example.test/old-policy';
         $this->client->jsonRequest('POST', '/api/identity/signup', $stale);
         self::assertResponseStatusCodeSame(400);
         self::assertNull($this->service(EntityManagerInterface::class)
@@ -287,7 +287,7 @@ final class IdentityApiTest extends WebTestCase
         $limiter = static::getContainer()->get('limiter.identity_signup');
         self::assertInstanceOf(RateLimiterFactoryInterface::class, $limiter);
         $limiter->create($remoteAddress)->reset();
-        static::getContainer()->set(LegalPolicyConfiguration::class, new LegalPolicyConfiguration('', '', '', '', '', '', '', ''));
+        static::getContainer()->set(LegalPolicyConfiguration::class, new LegalPolicyConfiguration('', ''));
 
         $invalidPayload = [
             'email' => 'not-an-email',
@@ -340,7 +340,7 @@ final class IdentityApiTest extends WebTestCase
             'given_name' => 'Invited',
             'family_name' => 'Account',
         ];
-        $payload['terms_policy_version'] = 'stale-version';
+        $payload['terms_policy_url'] = 'https://terms.example.test/old-policy';
 
         $this->client->jsonRequest('POST', '/api/identity/invitations/accept', $payload);
         self::assertSame(400, $this->client->getResponse()->getStatusCode());
@@ -350,7 +350,7 @@ final class IdentityApiTest extends WebTestCase
         ]));
         self::assertFalse($account->isActive());
 
-        $payload['terms_policy_version'] = 'test-version-1';
+        $payload['terms_policy_url'] = 'https://terms.example.test/policy';
         $this->client->jsonRequest('POST', '/api/identity/invitations/accept', $payload);
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         $accountId = $account->getId();
@@ -479,11 +479,9 @@ final class IdentityApiTest extends WebTestCase
 
         return [
             'terms_accepted' => true,
-            'terms_policy_identifier' => $terms->identifier,
-            'terms_policy_version' => $terms->version,
+            'terms_policy_url' => $terms->url,
             'privacy_accepted' => true,
-            'privacy_policy_identifier' => $privacy->identifier,
-            'privacy_policy_version' => $privacy->version,
+            'privacy_policy_url' => $privacy->url,
         ];
     }
 }

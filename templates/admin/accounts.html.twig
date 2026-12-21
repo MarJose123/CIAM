@@ -3,12 +3,12 @@
 {% block title %}Manage accounts{% endblock %}
 
 {% block body %}
-    <section class="mx-auto w-full max-w-6xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
-        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-800">Administration</p>
-        <h1 id="page-title" class="mb-7 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Manage accounts</h1>
+    <section data-slot="card" data-size="default" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mx-auto w-full max-w-6xl gap-0 p-6 text-base shadow-sm sm:p-10')|tailwind_merge }}" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Administration</p>
+        <h1 id="page-title" class="mb-7 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Manage accounts</h1>
 
-        <section class="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6" aria-labelledby="invite-title">
-            <h2 id="invite-title" class="mt-8 mb-4 text-xl font-semibold text-slate-900">Invite an account</h2>
+        <section data-slot="card" data-size="sm" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 gap-0 p-5 text-base sm:p-6')|tailwind_merge }}" aria-labelledby="invite-title">
+            <h2 id="invite-title" class="mb-4 text-xl font-semibold text-foreground">Invite an account</h2>
             {{ form_start(invite_form, {attr: {class: 'space-y-5', 'aria-labelledby': 'invite-title'}}) }}
                 {{ form_errors(invite_form) }}
                 {{ form_errors(invite_form._token) }}
@@ -16,8 +16,8 @@
                 {{ form_end(invite_form) }}
         </section>
 
-        <section class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6" aria-labelledby="provision-title">
-            <h2 id="provision-title" class="mt-8 mb-4 text-xl font-semibold text-slate-900">Provision an account</h2>
+        <section data-slot="card" data-size="sm" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mt-6 gap-0 p-5 text-base sm:p-6')|tailwind_merge }}" aria-labelledby="provision-title">
+            <h2 id="provision-title" class="mb-4 text-xl font-semibold text-foreground">Provision an account</h2>
             {{ form_start(provision_form, {attr: {class: 'space-y-5', 'aria-labelledby': 'provision-title'}}) }}
                 {{ form_errors(provision_form) }}
                 {{ form_errors(provision_form._token) }}
@@ -27,29 +27,30 @@
         </section>
 
         <section class="mt-8" aria-labelledby="accounts-title">
-            <h2 id="accounts-title" class="mt-8 mb-4 text-xl font-semibold text-slate-900">Existing accounts</h2>
+            <h2 id="accounts-title" class="mt-8 mb-4 text-xl font-semibold text-foreground">Existing accounts</h2>
             {% if accounts is empty %}
                 <p>No accounts have been created.</p>
             {% else %}
-                <div tabindex="0" role="region" aria-labelledby="accounts-title" class="overflow-x-auto rounded-lg border border-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800">
-                <table class="min-w-[42rem] border-collapse text-left text-sm">
-                    <caption class="sr-only">Existing accounts</caption>
-                    <thead class="bg-slate-50">
-                        <tr>
-                            <th class="border-b border-slate-200 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-slate-700" scope="col">Email address</th>
-                            <th class="border-b border-slate-200 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-slate-700" scope="col">State</th>
-                            <th class="border-b border-slate-200 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-slate-700" scope="col">Created</th>
-                            <th class="border-b border-slate-200 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-slate-700" scope="col">Actions</th>
+                <div tabindex="0" role="region" aria-labelledby="accounts-title" class="rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                <div data-slot="table-container" class="relative w-full overflow-x-auto">
+                <table class="{{ ('w-full caption-bottom text-sm min-w-[42rem] border-collapse text-left text-sm')|tailwind_merge }}">
+                    <caption data-slot="table-caption" class="{{ ('mt-4 text-sm text-muted-foreground sr-only')|tailwind_merge }}">Existing accounts</caption>
+                    <thead data-slot="table-header" class="[&_tr]:border-b bg-muted/50">
+                        <tr data-slot="table-row" class="{{ ('border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted hover:bg-transparent')|tailwind_merge }}">
+                            <th data-slot="table-head" class="{{ ('h-10 px-2 text-start align-middle font-medium whitespace-nowrap text-foreground h-auto border-b px-3 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground')|tailwind_merge }}" scope="col">Email address</th>
+                            <th data-slot="table-head" class="{{ ('h-10 px-2 text-start align-middle font-medium whitespace-nowrap text-foreground h-auto border-b px-3 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground')|tailwind_merge }}" scope="col">State</th>
+                            <th data-slot="table-head" class="{{ ('h-10 px-2 text-start align-middle font-medium whitespace-nowrap text-foreground h-auto border-b px-3 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground')|tailwind_merge }}" scope="col">Created</th>
+                            <th data-slot="table-head" class="{{ ('h-10 px-2 text-start align-middle font-medium whitespace-nowrap text-foreground h-auto border-b px-3 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground')|tailwind_merge }}" scope="col">Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody data-slot="table-body" class="[&_tr:last-child]:border-0">
                         {% for account in accounts %}
                             {% set account_id = account.id %}
-                            <tr class="transition-colors hover:bg-slate-50 motion-reduce:transition-none">
-                                <th id="account-{{ account_id }}-email" scope="row" class="break-all border-b border-slate-200 px-3 py-3 text-left align-top font-normal text-slate-800">{{ account.email }}</th>
-                                <td class="border-b border-slate-200 px-3 py-3 align-top text-slate-800">{{ account.workflowState }}</td>
-                                <td class="whitespace-nowrap border-b border-slate-200 px-3 py-3 align-top text-slate-800">{{ account.createdAt|date('Y-m-d H:i') }}</td>
-                                <td class="min-w-72 space-y-3 border-b border-slate-200 px-3 py-3 align-top">
+                            <tr data-slot="table-row" class="{{ ('border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted motion-reduce:transition-none')|tailwind_merge }}">
+                                <th data-slot="table-head" id="account-{{ account_id }}-email" scope="row" class="{{ ('h-10 px-2 text-start align-middle font-medium whitespace-nowrap text-foreground h-auto break-all px-3 py-3 text-left align-top font-normal whitespace-normal')|tailwind_merge }}">{{ account.email }}</th>
+                                <td data-slot="table-cell" class="{{ ('p-2 align-middle whitespace-nowrap px-3 py-3 align-top')|tailwind_merge }}"><span data-slot="badge" data-variant="secondary" class="{{ ('inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all bg-secondary text-secondary-foreground')|tailwind_merge }}">{{ account.workflowState }}</span></td>
+                                <td data-slot="table-cell" class="{{ ('p-2 align-middle whitespace-nowrap whitespace-nowrap px-3 py-3 align-top')|tailwind_merge }}">{{ account.createdAt|date('Y-m-d H:i') }}</td>
+                                <td data-slot="table-cell" class="{{ ('p-2 align-middle whitespace-nowrap min-w-72 space-y-3 whitespace-normal px-3 py-3 align-top')|tailwind_merge }}">
                                     {{ form_start(email_forms[account_id], {attr: {class: 'space-y-2', 'aria-labelledby': 'account-' ~ account_id ~ '-email account-' ~ account_id ~ '-email-form-title'}}) }}
                                         <span id="account-{{ account_id }}-email-form-title" class="sr-only">Update email</span>
                                         {{ form_errors(email_forms[account_id]) }}
@@ -73,6 +74,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
                 </div>
             {% endif %}
         </section>

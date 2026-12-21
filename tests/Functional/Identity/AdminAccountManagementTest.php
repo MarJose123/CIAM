@@ -90,7 +90,7 @@ final class AdminAccountManagementTest extends WebTestCase
                 self::assertCount(1, $crawler->filter(sprintf('[id="%s"]', $labelId)));
             }
         }
-        self::assertSelectorTextContains('#provision_password_help', '12 and 1024 bytes');
+        self::assertSelectorTextContains('#provision_password_help', 'Use a strong password with at least 12 characters.');
         self::assertStringContainsString(
             'provision_password_help',
             (string) $crawler->filter('#provision_password')->attr('aria-describedby'),
@@ -215,6 +215,11 @@ final class AdminAccountManagementTest extends WebTestCase
         ]);
         $crawler = $this->client->submit($form);
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#provision_email_errors', 'Enter a valid email address.');
+        self::assertSelectorTextContains(
+            '#provision_password_errors',
+            'Use a strong password with at least 12 characters.',
+        );
         self::assertSame('true', $crawler->filter('#provision_email')->attr('aria-invalid'));
         self::assertSame('true', $crawler->filter('#provision_password')->attr('aria-invalid'));
         self::assertStringContainsString(
@@ -250,6 +255,51 @@ final class AdminAccountManagementTest extends WebTestCase
         ]);
         self::assertResponseStatusCodeSame(409);
         self::assertSame(AccountState::Active, $this->accounts->find($disabledId)?->getState());
+    }
+
+    public function testAdminAccountFormsShowFieldSpecificValidationMessages(): void
+    {
+        $admin = $this->createAccount(AccountState::Active, 'ROLE_ADMIN');
+        $account = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $this->client->loginUser($admin);
+
+        $crawler = $this->client->request('GET', '/admin/accounts');
+        $form = $crawler->selectButton('Send invitation')->form(['invite[email]' => '']);
+        $crawler = $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#invite_email_errors', 'Enter an email address.');
+
+        $crawler = $this->client->request('GET', '/admin/accounts');
+        $form = $crawler->selectButton('Send invitation')->form([
+            'invite[email]' => str_repeat('a', 255),
+        ]);
+        $crawler = $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains(
+            '#invite_email_errors',
+            'Email address must be 254 characters or fewer.',
+        );
+
+        $crawler = $this->client->request('GET', '/admin/accounts');
+        $form = $crawler->selectButton('Provision account')->form([
+            'provision[email]' => $this->email('validation'),
+            'provision[password]' => '',
+        ]);
+        $crawler = $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#provision_password_errors', 'Enter a password.');
+
+        $crawler = $this->client->request('GET', '/admin/accounts');
+        $form = $crawler->filter(sprintf('form[action="/admin/accounts/%d/email"]', $accountId))
+            ->form(['email_'.$accountId.'[email]' => 'not-an-email']);
+        $crawler = $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains(
+            '#email_'.$accountId.'_email_errors',
+            'Enter a valid email address.',
+        );
     }
 
     public function testAdministratorBootstrapCommandIsAuditedIdempotentAndRequiresActiveAccount(): void

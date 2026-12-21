@@ -14,6 +14,10 @@ framework:
         - '%env(default:trusted_forwarded_for_header_default:TRUSTED_FORWARDED_FOR_HEADER)%'
         - '%env(default:trusted_forwarded_proto_header_default:TRUSTED_FORWARDED_PROTO_HEADER)%'
 
+    validation:
+        not_compromised_password:
+            enabled: false
+
     rate_limiter:
         identity_signup:
             policy: fixed_window
@@ -68,5 +72,8 @@ when@test:
 
 when@prod:
     framework:
+        validation:
+            not_compromised_password:
+                enabled: true
         session:
             cookie_secure: true

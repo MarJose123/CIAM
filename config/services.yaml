@@ -90,13 +90,7 @@ services:
 
     App\Identity\LegalPolicyConfiguration:
         arguments:
-            $termsIdentifier: '%env(default:identity_legal_policy_empty:IDENTITY_TERMS_POLICY_ID)%'
-            $termsVersion: '%env(default:identity_legal_policy_empty:IDENTITY_TERMS_POLICY_VERSION)%'
-            $termsContent: '%env(default:identity_legal_policy_empty:IDENTITY_TERMS_POLICY_CONTENT)%'
             $termsUrl: '%env(default:identity_legal_policy_empty:IDENTITY_TERMS_POLICY_URL)%'
-            $privacyIdentifier: '%env(default:identity_legal_policy_empty:IDENTITY_PRIVACY_POLICY_ID)%'
-            $privacyVersion: '%env(default:identity_legal_policy_empty:IDENTITY_PRIVACY_POLICY_VERSION)%'
-            $privacyContent: '%env(default:identity_legal_policy_empty:IDENTITY_PRIVACY_POLICY_CONTENT)%'
             $privacyUrl: '%env(default:identity_legal_policy_empty:IDENTITY_PRIVACY_POLICY_URL)%'
 
     App\Identity\SecretCipher:

@@ -1,7 +1,15 @@
 {% extends 'form_div_layout.html.twig' %}
 
+{% block form_start %}
+    {% set attr = attr|merge({'data-slot': 'form'}) %}
+    {{ parent() }}
+{% endblock %}
+
 {% block form_row %}
-    {% set row_attr = row_attr|merge({class: (row_attr.class|default('') ~ ' my-5 grid gap-2')|trim}) %}
+    {% set row_attr = row_attr|merge({
+        'data-slot': 'form-item',
+        class: ('group/form-item my-5 grid gap-2 ' ~ (row_attr.class|default('')))|tailwind_merge
+    }) %}
     {{ parent() }}
 {% endblock %}
 
@@ -15,21 +23,41 @@
 {% endblock %}
 
 {% block form_label %}
-    {% set label_attr = label_attr|merge({class: (label_attr.class|default('') ~ ' inline-flex min-h-11 items-center text-sm font-semibold text-slate-800')|trim}) %}
-    {{ parent() }}
+    {% if label is not same as(false) and element|default('label') == 'label' %}
+        {% if not compound %}
+            {% set label_attr = label_attr|merge({for: id}) %}
+        {% endif %}
+        {% if required %}
+            {% set label_attr = label_attr|merge({class: (label_attr.class|default('') ~ ' required')|trim}) %}
+        {% endif %}
+        {% set label_attr = label_attr|merge({
+            'data-slot': 'form-label',
+            class: ('inline-flex min-h-11 items-center text-sm font-medium leading-none text-foreground group-has-[[data-slot=field-error]]/form-item:text-destructive ' ~ (label_attr.class|default('')))|tailwind_merge
+        }) %}
+        {{ parent() }}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
 {% endblock %}
 
 {% block form_widget_simple %}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' min-h-12 w-full rounded-xl border border-slate-500 bg-slate-50 px-4 py-3 text-base text-slate-950 shadow-sm transition aria-invalid:border-red-700 aria-invalid:bg-red-50 hover:border-slate-600 focus-visible:border-blue-800 focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-blue-100')|trim}) %}
+    {% set type = type|default('text') %}
+    {% if type == 'range' or type == 'color' %}
+        {% set required = false %}
+    {% endif %}
+    {% set attr = attr|merge({
+        'data-slot': 'input',
+        class: ('h-8 min-h-12 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 ' ~ (attr.class|default('')))|tailwind_merge
+    }) %}
     {{ parent() }}
 {% endblock %}
 
 {% block password_widget %}
     {% set type = type|default('password') %}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' pr-14')|trim}) %}
+    {% set attr = attr|merge({class: ('pr-14 ' ~ (attr.class|default('')))|tailwind_merge}) %}
     <div class="relative">
         {{ block('form_widget_simple') }}
-        <button class="absolute inset-y-0 right-0 grid min-h-12 w-12 place-items-center rounded-r-xl text-slate-700 transition hover:bg-slate-50 focus-visible:border-blue-800 focus-visible:ring-4 focus-visible:ring-blue-100" type="button" data-password-toggle aria-controls="{{ id }}" aria-label="Show password" aria-pressed="false">
+        <button class="absolute inset-y-0 right-0 grid min-h-12 w-12 place-items-center rounded-r-lg text-muted-foreground transition hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" type="button" data-slot="button" data-password-toggle aria-controls="{{ id }}" aria-label="Show password" aria-pressed="false">
             <svg class="size-5" data-password-icon="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false">
                 <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
                 <circle cx="12" cy="12" r="2.5"/>
@@ -44,38 +72,53 @@
 {% endblock %}
 
 {% block checkbox_widget %}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' size-5 accent-blue-800')|trim}) %}
+    {% set attr = attr|merge({'data-slot': 'checkbox', class: ('size-4 accent-primary ' ~ (attr.class|default('')))|tailwind_merge}) %}
     {{ parent() }}
 {% endblock %}
 
 {% block radio_widget %}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' size-5 accent-blue-800')|trim}) %}
+    {% set attr = attr|merge({'data-slot': 'radio', class: ('size-4 accent-primary ' ~ (attr.class|default('')))|tailwind_merge}) %}
     {{ parent() }}
 {% endblock %}
 
 {% block choice_widget_collapsed %}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' min-h-12 w-full rounded-xl border border-slate-500 bg-slate-50 px-4 py-3 text-base text-slate-950 shadow-sm transition aria-invalid:border-red-700 aria-invalid:bg-red-50 hover:border-slate-600 focus-visible:border-blue-800 focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-blue-100')|trim}) %}
+    {% set attr = attr|merge({'data-slot': 'native-select', class: ('min-h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm ' ~ (attr.class|default('')))|tailwind_merge}) %}
     {{ parent() }}
 {% endblock %}
 
 {% block textarea_widget %}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' min-h-32 w-full rounded-xl border border-slate-500 bg-slate-50 px-4 py-3 text-base text-slate-950 shadow-sm transition aria-invalid:border-red-700 aria-invalid:bg-red-50 hover:border-slate-600 focus-visible:border-blue-800 focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-blue-100')|trim}) %}
+    {% set attr = attr|merge({'data-slot': 'textarea', class: ('min-h-32 w-full min-w-0 resize-y rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm ' ~ (attr.class|default('')))|tailwind_merge}) %}
     {{ parent() }}
 {% endblock %}
 
 {% block button_widget %}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white shadow-md transition hover:border-blue-900 hover:bg-blue-900 sm:w-auto')|trim}) %}
+    {% set attr = attr|merge({'data-slot': 'button', class: ('inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:w-auto ' ~ (attr.class|default('')))|tailwind_merge}) %}
     {{ parent() }}
+{% endblock %}
+
+{% block form_help %}
+    {% if help %}
+        {% set help_attr = help_attr|merge({
+            id: id ~ '_help',
+            'data-slot': 'form-description',
+            class: ('text-muted-foreground text-sm ' ~ (help_attr.class|default('')))|tailwind_merge
+        }) %}
+        <p{% with {attr: help_attr} %}{{ block('attributes') }}{% endwith %}>
+            {{- block('form_help_content') -}}
+        </p>
+    {% endif %}
 {% endblock %}
 
 {% block form_errors %}
     {% if errors|length > 0 %}
-        <ul id="{{ form.vars.id }}_errors" class="field-errors my-1 list-disc rounded-md border-l-4 border-red-800 bg-red-50 py-2 pl-8 pr-3 text-sm text-red-950" role="alert">
-            {% for error in errors %}
-                <li id="{{ form.vars.id }}_error{{ loop.index }}">{{ error.message }}</li>
-            {% endfor %}
-        </ul>
+        <div id="{{ form.vars.id }}_errors" role="alert" data-slot="field-error" class="text-destructive text-sm font-normal field-errors my-1 rounded-md border-l-4 border-destructive bg-destructive/10 py-2 pl-8 pr-3">
+            <ul class="ms-4 flex list-disc flex-col gap-1">
+                {% for error in errors %}
+                    <li id="{{ form.vars.id }}_error{{ loop.index }}">{{ error.message }}</li>
+                {% endfor %}
+            </ul>
+        </div>
     {% else %}
-        <span id="{{ form.vars.id }}_errors" class="sr-only"></span>
+        <p id="{{ form.vars.id }}_errors" data-slot="form-message" class="text-sm text-destructive sr-only"></p>
     {% endif %}
 {% endblock %}

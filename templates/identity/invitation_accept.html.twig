@@ -3,18 +3,18 @@
 {% block title %}Accept your invitation{% endblock %}
 
 {% block body %}
-    <section class="mx-auto w-full max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
-        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-800">Account setup</p>
-        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Accept your invitation</h1>
-        <p class="mb-7 text-slate-600">Add your name, choose a password, and review the current policies to finish setting up your account.</p>
+    <section data-slot="card" data-size="default" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10')|tailwind_merge }}" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account setup</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Accept your invitation</h1>
+        <p class="mb-7 text-muted-foreground">Add your name, choose a password, and review the current policies to finish setting up your account.</p>
         {% if rate_limited %}
-            <p class="notice notice-error my-5 rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950" role="alert">Please try again later.</p>
+            <div data-slot="alert" role="alert" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-destructive notice notice-error my-5')|tailwind_merge }}">Please try again later.</div>
         {% endif %}
         {% if legal_policy_stale %}
-            <p class="notice notice-error my-5 rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950" role="alert">The legal policy changed while this form was open. Review the current Terms and Privacy Policy and submit again.</p>
+            <div data-slot="alert" role="alert" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-destructive notice notice-error my-5')|tailwind_merge }}">The legal policy changed while this form was open. Review the current Terms and Privacy Policy and submit again.</div>
         {% endif %}
         {% if not legal_policies_available %}
-            <p class="my-5 rounded-xl border border-amber-200 border-l-4 border-l-amber-700 bg-amber-50 px-4 py-3 text-amber-950" role="alert">Invitation acceptance is unavailable because approved Terms and Privacy Policy content and versions are not configured.</p>
+            <div data-slot="alert" role="status" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-card-foreground my-5 border-amber-500/50 bg-amber-500/10 text-foreground')|tailwind_merge }}">Invitation acceptance is unavailable because approved Terms and Privacy Policy content and versions are not configured.</div>
         {% endif %}
         {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'space-y-5', 'aria-labelledby': 'page-title'}}) }}
             {{ form_errors(form) }}
@@ -22,15 +22,19 @@
             {{ form_row(form.given_name) }}
             {{ form_row(form.family_name) }}
             {{ form_row(form.password) }}
-            <fieldset class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
-                <legend class="px-1 text-sm font-semibold text-slate-900">Policy acknowledgement</legend>
+            <fieldset class="space-y-3 rounded-lg border border-border bg-muted/50 p-4 sm:p-5">
+                <legend class="px-1 text-sm font-semibold text-foreground">Policy acknowledgement</legend>
                 <div class="flex items-start gap-3">
-                    {{ form_widget(form.policy_acknowledged, {attr: {class: 'mt-1 size-4 shrink-0', 'aria-label': 'I agree to the Terms and Privacy Policy'}}) }}
-                    <div class="policy-acknowledgement-text min-h-11 flex-1 text-sm leading-6 text-slate-700"><label class="cursor-pointer" for="{{ form.policy_acknowledged.vars.id }}">I agree to the</label> <a class="font-semibold text-blue-800 underline underline-offset-2" href="{{ terms_policy_url|default('https://example.invalid/terms') }}">Terms</a> and <a class="font-semibold text-blue-800 underline underline-offset-2" href="{{ privacy_policy_url|default('https://example.invalid/privacy') }}">Privacy Policy</a>.</div>
+                    {{ form_widget(form.policy_acknowledged, {attr: {class: 'mt-1 size-4 shrink-0', 'aria-label': 'I agree to the Terms and Privacy Policy', 'aria-describedby': form.policy_acknowledged.vars.id ~ '_errors'}|merge(form.policy_acknowledged.vars.errors|length > 0 ? {'aria-invalid': 'true'} : {})}) }}
+                    <div class="policy-acknowledgement-text min-h-11 flex-1 text-sm leading-6 text-muted-foreground"><label data-slot="label" class="{{ ('flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 inline cursor-pointer')|tailwind_merge }}" for="{{ form.policy_acknowledged.vars.id }}">I agree to the</label> {% if terms_policy_url %}<a class="font-semibold" href="{{ terms_policy_url }}">Terms</a>{% else %}Terms{% endif %} and {% if privacy_policy_url %}<a class="font-semibold" href="{{ privacy_policy_url }}">Privacy Policy</a>{% else %}Privacy Policy{% endif %}.</div>
                 </div>
                 {{ form_errors(form.policy_acknowledged) }}
             </fieldset>
-            <button class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white shadow-md transition hover:border-blue-900 hover:bg-blue-900 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50" type="submit"{% if not legal_policies_available %} disabled{% endif %}>Accept invitation</button>
+            {% if not legal_policies_available %}
+                <button data-slot="button" data-variant="default" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 min-h-12 w-full')|tailwind_merge }}" type="submit" disabled>Accept invitation</button>
+            {% else %}
+                <button data-slot="button" data-variant="default" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 min-h-12 w-full')|tailwind_merge }}" type="submit">Accept invitation</button>
+            {% endif %}
         {{ form_end(form) }}
     </section>
 {% endblock %}

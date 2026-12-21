@@ -1,0 +1,62 @@
+name: Container CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate local Compose configuration
+        run: docker compose --env-file .env.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml config --quiet
+
+      - name: Validate production Compose configuration
+        run: |
+          umask 077
+          trap 'rm -f .env.prod' EXIT
+          printf '%s\n' \
+            'APP_SECRET=ci-test-only' \
+            'DATABASE_URL=postgresql://ci:ci-only@database:5432/identity?serverVersion=16&charset=utf8' \
+            'IDENTITY_FROM_EMAIL=ci@example.test' \
+            'IDENTITY_PUBLIC_BASE_URL=https://idp.invalid' \
+            'IDP_MFA_ENCRYPTION_KEY=ci-test-only' \
+            'MAILER_DSN=null://null' \
+            'OAUTH_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef' \
+            'OAUTH_PASSPHRASE=ci-test-only' \
+            'OAUTH_PRIVATE_KEY_FILE=/dev/null' \
+            'OAUTH_PUBLIC_KEY_FILE=/dev/null' \
+            'POSTGRES_PASSWORD=ci-test-only' \
+            'REDIS_PASSWORD=ci-test-only' \
+            'TRUSTED_HOSTS=^idp.invalid$' \
+            'TRUSTED_PROXIES=127.0.0.1' \
+            > .env.prod
+          docker compose --env-file .env.prod -f docker/production/compose.yaml config --quiet
+
+      - name: Build production image without publishing
+        run: docker build --pull --file docker/production/Dockerfile --tag ciam-ci:validation .
+
+      - name: Scan production image for HIGH and CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ciam-ci:validation
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+          scanners: vuln,secret
+          vuln-type: os,library
+          version: v0.77.0

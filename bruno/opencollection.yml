@@ -1,0 +1,15 @@
+opencollection: 1.0.0
+
+info:
+  name: Centralized Identity Provider
+  version: "1"
+
+docs:
+  content: Contract for the public JSON identity operations and implemented OIDC provider endpoints, including comma-delimited `/authorize` scopes (validated scopes use League's internal space-delimited representation), `offline_access`, `prompt=consent`, and RFC 7009 `POST /revoke`. Signup and invitation requests require given/family names and explicit current Terms and Privacy acknowledgement; their blank policy ID/version variables must match the service owner's configured values. The generated OpenAPI document and Scalar UI are available only in Symfony `dev` at `/api/doc.json` and `/api/doc`; the collection contains safe local examples. The only configured server below is local development; production clients must use their deployment's canonical issuer from OIDC discovery. The bundled `/device-code` route is not listed because that grant is disabled.
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

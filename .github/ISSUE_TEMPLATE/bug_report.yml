@@ -1,0 +1,62 @@
+name: Bug report
+description: Report a reproducible, non-sensitive defect.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Include only non-sensitive information. Do not include passwords, tokens,
+        private keys, session cookies, real email addresses, account identifiers,
+        or production data. Do not post vulnerability details in a public issue;
+        check the repository Security tab for an enabled private reporting option
+        before sharing sensitive security information.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Accounts and onboarding
+        - Browser sign-in and MFA
+        - OIDC and OAuth clients
+        - Social sign-in
+        - API and JWT validation
+        - Transactional email
+        - Docker and deployment
+        - CI and contribution workflow
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the observed behavior with sensitive values removed.
+      placeholder: Explain the issue using synthetic examples only.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      placeholder: What should have happened?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Use disposable accounts and fake values; do not include credentials or production data.
+      placeholder: |-
+        1. Start from ...
+        2. Perform ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Share relevant software versions and operating system only; do not include hostnames or account data.
+      placeholder: PHP/Symfony version, browser version, OS, or Docker version.
+    validations:
+      required: false

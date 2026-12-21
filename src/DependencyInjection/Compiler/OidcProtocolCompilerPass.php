@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\DependencyInjection\Compiler;
+
+use App\Oidc\OfflineAwareAuthCodeGrant;
+use App\Oidc\RevocableRefreshTokenGrant;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+
+final class OidcProtocolCompilerPass implements CompilerPassInterface
+{
+    public function process(ContainerBuilder $container): void
+    {
+        if ($container->hasDefinition('league.oauth2_server.grant.auth_code')) {
+            $container->getDefinition('league.oauth2_server.grant.auth_code')
+                ->setClass(OfflineAwareAuthCodeGrant::class);
+        }
+
+        if ($container->hasDefinition('league.oauth2_server.grant.refresh_token')) {
+            $container->getDefinition('league.oauth2_server.grant.refresh_token')
+                ->setClass(RevocableRefreshTokenGrant::class);
+        }
+    }
+}

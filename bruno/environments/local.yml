@@ -1,0 +1,92 @@
+name: Local development
+variables:
+  - name: baseUrl
+    value: http://localhost:8080
+    description: Local Docker issuer only; do not change this collection to production.
+  - name: serviceClientId
+    value: ''
+    description: Provisioned local OAuth service client identifier.
+  - name: serviceClientSecret
+    value: ''
+    description: Local-only OAuth secret; keep empty in committed files.
+  - name: serviceAccessToken
+    value: ''
+    description: Paste a disposable local client-credentials access token here when testing UserInfo rejection.
+  - name: userClientId
+    value: ""
+    description: Provisioned local user-facing OIDC client identifier.
+  - name: userClientRedirectUri
+    value: ""
+    description: Exact redirect URI registered for the local user-facing client.
+  - name: userAccessToken
+    value: ""
+    description: Paste a short-lived user access token obtained through the local browser PKCE flow.
+  - name: userAccessTokenWithoutOpenid
+    value: ""
+    description: Optional local user token granted without the openid scope; used only to reproduce UserInfo's 403 insufficient_scope response.
+  - name: idpSessionCookie
+    value: ""
+    description: Optional local-only PHP session cookie for manually inspecting consent pages.
+  - name: consentTicket
+    value: ""
+    description: Short-lived browser authorization handoff ticket; do not share.
+  - name: consentCsrfToken
+    value: ""
+    description: Ticket-specific CSRF value rendered on the local consent page.
+  - name: consentDecision
+    value: ""
+    description: Leave blank unless explicitly submitting approve or deny in a local browser flow.
+  - name: identityEmail
+    value: ''
+    description: Unique disposable address routed to local Mailpit.
+  - name: identityPassword
+    value: ''
+    description: Disposable password used for local identity requests.
+  - name: identityGivenName
+    value: ''
+    description: Disposable given name used for local signup and invitation requests.
+  - name: identityFamilyName
+    value: ''
+    description: Disposable family name used for local signup and invitation requests.
+  - name: termsPolicyIdentifier
+    value: ''
+    description: Set only in a private local environment to exactly match IDENTITY_TERMS_POLICY_ID.
+  - name: termsPolicyVersion
+    value: ''
+    description: Set only in a private local environment to exactly match IDENTITY_TERMS_POLICY_VERSION.
+  - name: privacyPolicyIdentifier
+    value: ''
+    description: Set only in a private local environment to exactly match IDENTITY_PRIVACY_POLICY_ID.
+  - name: privacyPolicyVersion
+    value: ''
+    description: Set only in a private local environment to exactly match IDENTITY_PRIVACY_POLICY_VERSION.
+  - name: oversizedPayload
+    value: ''
+    description: Optional local-only test value; set to more than 16,384 characters only when reproducing a 413 response.
+  - name: verificationToken
+    value: ''
+    description: One-time verification token extracted from local Mailpit.
+  - name: invitationToken
+    value: ''
+    description: One-time invitation token extracted from a local invitation email.
+  - name: recoveryToken
+    value: ''
+    description: One-time recovery token extracted from local Mailpit.
+  - name: authorizationCode
+    value: ""
+    description: One-time code captured from the registered local browser redirect.
+  - name: refreshToken
+    value: ""
+    description: Disposable refresh token issued only after offline_access consent; keep local and private.
+  - name: pkceCodeVerifier
+    value: ""
+    description: Original 43–128 character verifier used to create the S256 challenge.
+  - name: pkceCodeChallenge
+    value: ""
+    description: Base64url-encoded SHA-256 challenge corresponding to pkceCodeVerifier.
+  - name: oidcState
+    value: ""
+    description: Random state value used for the manual browser PKCE flow.
+  - name: oidcNonce
+    value: ""
+    description: Random nonce value used for the manual browser PKCE flow.

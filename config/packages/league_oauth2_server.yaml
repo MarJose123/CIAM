@@ -1,0 +1,32 @@
+league_oauth2_server:
+    authorization_server:
+        private_key: '%env(resolve:OAUTH_PRIVATE_KEY)%'
+        private_key_passphrase: '%env(resolve:OAUTH_PASSPHRASE)%'
+        encryption_key: '%env(resolve:OAUTH_ENCRYPTION_KEY)%'
+        access_token_ttl: PT5M
+        refresh_token_ttl: P30D
+        auth_code_ttl: PT5M
+        enable_auth_code_grant: true
+        enable_client_credentials_grant: true
+        enable_refresh_token_grant: true
+        enable_password_grant: false
+        enable_implicit_grant: false
+        require_code_challenge_for_public_clients: true
+        persist_access_token: true
+    resource_server:
+        public_key: '%env(resolve:OAUTH_PUBLIC_KEY)%'
+    scopes:
+        available: ['openid', 'profile', 'email', 'api:read', 'api:write', 'offline_access']
+        default: ['openid', 'profile', 'email']
+    persistence:
+        doctrine: null
+    client:
+        classname: App\Entity\RegisteredOidcClient
+
+when@test:
+    services:
+        # Use the lowest bcrypt cost to speed up client secret hashing in tests.
+        league.oauth2_server.password_hasher:
+            class: Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher
+            arguments:
+                $cost: 4 # Lowest possible value for bcrypt

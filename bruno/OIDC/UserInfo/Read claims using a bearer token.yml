@@ -1,0 +1,82 @@
+info:
+  name: UserInfo (POST)
+  type: http
+  seq: 2
+  tags:
+    - UserInfo
+
+http:
+  method: POST
+  url: "{{baseUrl}}/userinfo"
+  auth:
+    type: bearer
+    token: "{{userAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Scope-filtered claims for the authenticated active account.
+    request:
+      url: "{{baseUrl}}/userinfo"
+      method: POST
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "sub": "",
+            "name": "",
+            "email": ""
+          }
+  - name: 401 Response
+    description: Missing or invalid access token.
+    request:
+      url: "{{baseUrl}}/userinfo"
+      method: POST
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "",
+            "error_description": "",
+            "message": ""
+          }
+  - name: 403 Response
+    description: Token lacks the required `openid` scope.
+    request:
+      url: "{{baseUrl}}/userinfo"
+      method: POST
+      auth:
+        type: bearer
+        token: "{{userAccessTokenWithoutOpenid}}"
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "insufficient_scope"
+          }
+
+docs: Same claims and authorization rules as `GET /userinfo`.

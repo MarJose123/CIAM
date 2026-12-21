@@ -1,0 +1,15 @@
+# Centralized accounts and onboarding
+
+[Architecture](architecture.md) · [Hosted authentication](hosted-authentication.md)
+
+The provider is authoritative for locally managed accounts and credentials. Each account has one canonical email address, normalized before persistence and protected by a database uniqueness constraint; given and family names are stored separately. The stable identity for relying applications is the OIDC issuer and subject (`iss` + `sub`), not the mutable email address.
+
+## Signup and administrator lifecycle
+
+Self-service signup creates a `pending_verification` account and sends a time-limited, single-use verification link. Successful verification activates the account. Local browser/JSON signup and social-registration completion require given and family names. Browser signup always requires one checkbox agreeing to both the Terms and Privacy Policy; the links use the configured policy URLs or `example.invalid` placeholders. Signup remains available without complete policy configuration, but versioned consent is recorded only when approved policies and current identifiers/versions are configured. JSON signup accepts the separate policy acknowledgement fields only when approved policies are configured. Browser and API invitation acceptance always require acknowledgement of configured policies. Administrators can invite an account, which becomes active when the invitee accepts and sets a password, or directly provision an active account. The admin interface also supports email changes, activation, and disablement; disabled accounts cannot establish new sessions or receive new tokens.
+
+When recorded, an account's legal-consent record stores the Terms identifier, version, and acceptance timestamp separately from the Privacy Policy identifier, version, and timestamp. Policy content, identifiers/versions, and placeholder link destinations are supplied by the service owner; see [Docker deployment](deployment.md) for the environment variables and where to replace the Terms and Privacy Policy URLs. Users can update their own display name while signed in. Account recovery is a separate time-limited email flow; see [hosted authentication, MFA, and recovery](hosted-authentication.md). Verification, invitation, and recovery messages are covered in [transactional email](transactional-email.md).
+
+The Symfony Workflow state machine includes `new`, `pending_verification`, `invited`, `active`, `expired`, and `disabled` states. Invalid transitions are rejected. Trusted-shell command `php bin/console app:account:grant-admin <email>` grants `ROLE_ADMIN` to an existing active account; the separate, one-time `php bin/console app:account:bootstrap-superadmin <email>` bootstrap grants `ROLE_SUPER_ADMIN` only when no superadmin exists and serializes concurrent attempts.
+
+For local setup and operational account-service requirements, see [Docker deployment](deployment.md) and [security operations](security-deployment.md).

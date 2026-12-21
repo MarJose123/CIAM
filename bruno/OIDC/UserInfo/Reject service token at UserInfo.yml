@@ -1,0 +1,30 @@
+info:
+  name: Reject Service Token
+  type: http
+  seq: 3
+  tags:
+    - UserInfo
+
+http:
+  method: GET
+  url: "{{baseUrl}}/userinfo"
+  auth:
+    type: bearer
+    token: "{{serviceAccessToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("rejects machine-to-machine tokens for user claims", function() {
+          expect(res.status).to.equal(401);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Expected result is 401 because client-credentials tokens identify a service client, not an authenticated user. Run Client credentials token first and paste its access_token into serviceAccessToken.

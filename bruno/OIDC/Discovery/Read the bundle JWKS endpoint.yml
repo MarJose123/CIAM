@@ -1,0 +1,44 @@
+info:
+  name: JWKS (Legacy)
+  type: http
+  seq: 3
+  tags:
+    - Discovery
+
+http:
+  method: GET
+  url: "{{baseUrl}}/jwks"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Public RSA signing keys.
+    request:
+      url: "{{baseUrl}}/jwks"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "keys": [
+              {
+                "kty": "",
+                "kid": "",
+                "n": "",
+                "e": ""
+              }
+            ]
+          }
+docs: Compatibility endpoint; prefer `/.well-known/jwks.json` from discovery metadata.

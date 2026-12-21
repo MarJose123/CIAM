@@ -1,0 +1,106 @@
+info:
+  name: Provider Metadata
+  type: http
+  seq: 1
+  tags:
+    - Discovery
+
+http:
+  method: GET
+  url: "{{baseUrl}}/.well-known/openid-configuration"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("publishes the configured OIDC endpoints and capabilities", function() {
+          expect(res.status).to.equal(200);
+          expect(res.body.issuer).to.be.a("string");
+          expect(res.body.authorization_endpoint).to.be.a("string");
+          expect(res.body.token_endpoint).to.be.a("string");
+          expect(res.body.revocation_endpoint).to.be.a("string");
+          expect(res.body.jwks_uri).to.be.a("string");
+          expect(res.body.end_session_endpoint).to.be.a("string");
+          expect(res.body.userinfo_endpoint).to.be.a("string");
+          expect(res.body.response_types_supported).to.deep.equal(["code"]);
+          expect(res.body.subject_types_supported).to.deep.equal(["public"]);
+          expect(res.body.id_token_signing_alg_values_supported).to.include("RS256");
+          expect(res.body.grant_types_supported).to.include.members(["authorization_code", "client_credentials", "refresh_token"]);
+          expect(res.body.scopes_supported).to.deep.equal(["openid", "profile", "email", "api:read", "api:write", "offline_access"]);
+          expect(res.body.token_endpoint_auth_methods_supported).to.include.members(["client_secret_basic", "client_secret_post", "none"]);
+          expect(res.body.code_challenge_methods_supported).to.deep.equal(["S256"]);
+          expect(res.body.claims_supported).to.include.members(["sub", "name", "email", "iss", "aud", "exp", "iat", "nonce"]);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: OIDC Provider metadata; cacheable for five minutes.
+    request:
+      url: "{{baseUrl}}/.well-known/openid-configuration"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "issuer": "",
+            "authorization_endpoint": "",
+            "token_endpoint": "",
+            "revocation_endpoint": "",
+            "jwks_uri": "",
+            "end_session_endpoint": "",
+            "userinfo_endpoint": "",
+            "response_types_supported": [
+              "code"
+            ],
+            "subject_types_supported": [
+              "public"
+            ],
+            "id_token_signing_alg_values_supported": [
+              "RS256"
+            ],
+            "grant_types_supported": [
+              "authorization_code",
+              "client_credentials",
+              "refresh_token"
+            ],
+            "scopes_supported": [
+              "openid",
+              "profile",
+              "email",
+              "api:read",
+              "api:write",
+              "offline_access"
+            ],
+            "token_endpoint_auth_methods_supported": [
+              "client_secret_basic",
+              "client_secret_post",
+              "none"
+            ],
+            "code_challenge_methods_supported": [
+              "S256"
+            ],
+            "claims_supported": [
+              "sub",
+              "name",
+              "email",
+              "iss",
+              "aud",
+              "exp",
+              "iat",
+              "nonce"
+            ]
+          }
+docs: Returns issuer-relative absolute endpoints and configured OIDC capabilities, including the RFC 7009 `revocation_endpoint` and globally allowed scopes. The `issuer` is the canonical request origin; configure trusted hosts and proxy headers before relying on it in production. Public discovery metadata allows wildcard CORS without credentials.

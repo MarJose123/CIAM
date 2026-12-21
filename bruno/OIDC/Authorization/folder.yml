@@ -1,0 +1,10 @@
+info:
+  name: Authorization
+  type: folder
+
+request:
+  auth: inherit
+
+docs:
+  content: Browser-mediated OpenID Connect authorization.
+  type: text/markdown

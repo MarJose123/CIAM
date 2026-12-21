@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../schema.json
+parameters:
+    messenger_consumer_name: messenger
+
+messenger:
+    failure_transport: failed
+
+    transports:
+        async:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            options:
+                consumer: '%env(default:messenger_consumer_name:HOSTNAME)%'
+            retry_strategy:
+                max_retries: 5
+                delay: 1000
+                multiplier: 2
+                max_delay: 30000
+        failed: 'doctrine://default?queue_name=failed&auto_setup=1'
+
+    routing:
+        App\Message\DeliverIdentityEmail: async
+        App\Message\RequestPasswordRecovery: async
+
+when@prod:
+    messenger:
+        transports:
+            async:
+                dsn: 'redis://:%env(file:REDIS_PASSWORD_FILE)%@redis:6379/async/messenger'
+
+when@test:
+    messenger:
+        transports:
+            async: 'in-memory://'

@@ -1,0 +1,10 @@
+info:
+  name: Tokens
+  type: folder
+
+request:
+  auth: inherit
+
+docs:
+  content: OAuth token exchange, grants, and RFC 7009 revocation.
+  type: text/markdown

@@ -1,0 +1,157 @@
+name: centralized-identity-production
+
+x-production-build: &production-build
+  context: ../..
+  dockerfile: docker/production/Dockerfile
+
+x-app-environment: &app-environment
+  APP_ENV: prod
+  APP_DEBUG: "0"
+  APP_SECRET: ${APP_SECRET:?Inject APP_SECRET from the deployment secret manager}
+  APP_SHARE_DIR: var/share
+  DATABASE_URL: ${DATABASE_URL:?Inject the production PostgreSQL DATABASE_URL}
+  DEFAULT_URI: ${IDENTITY_PUBLIC_BASE_URL:?Set the canonical HTTPS identity-provider URL}
+  IDENTITY_FROM_EMAIL: ${IDENTITY_FROM_EMAIL:?Set IDENTITY_FROM_EMAIL to a verified sender address}
+  IDENTITY_PUBLIC_BASE_URL: ${IDENTITY_PUBLIC_BASE_URL:?Set the canonical HTTPS identity-provider URL}
+  IDENTITY_TERMS_POLICY_URL: ${IDENTITY_TERMS_POLICY_URL:?Set the approved Terms policy URL}
+  IDENTITY_PRIVACY_POLICY_URL: ${IDENTITY_PRIVACY_POLICY_URL:?Set the approved Privacy policy URL}
+  IDP_MFA_ENCRYPTION_KEY: ${IDP_MFA_ENCRYPTION_KEY:?Inject IDP_MFA_ENCRYPTION_KEY from the deployment secret manager}
+  MAILER_DSN: ${MAILER_DSN:?Inject the production MAILER_DSN}
+  OIDC_API_AUDIENCE: ${OIDC_API_AUDIENCE:-urn:centralized-identity:api}
+  OIDC_CORS_ORIGINS: ${OIDC_CORS_ORIGINS:-[]}
+  OIDC_PREVIOUS_PUBLIC_KEYS: ${OIDC_PREVIOUS_PUBLIC_KEYS:-[]}
+  OAUTH_ENCRYPTION_KEY: ${OAUTH_ENCRYPTION_KEY:?Inject OAUTH_ENCRYPTION_KEY from the deployment secret manager}
+  OAUTH_PASSPHRASE: ${OAUTH_PASSPHRASE:?Inject OAUTH_PASSPHRASE from the deployment secret manager}
+  REDIS_PASSWORD_FILE: /run/secrets/redis_password
+  OAUTH_PRIVATE_KEY: /run/secrets/oauth_private_key
+  OAUTH_PUBLIC_KEY: /run/secrets/oauth_public_key
+  SOCIAL_GOOGLE_ENABLED: ${SOCIAL_GOOGLE_ENABLED:-0}
+  SOCIAL_GOOGLE_CLIENT_ID: ${SOCIAL_GOOGLE_CLIENT_ID:-}
+  SOCIAL_GOOGLE_CLIENT_SECRET: ${SOCIAL_GOOGLE_CLIENT_SECRET:-}
+  SOCIAL_FACEBOOK_ENABLED: ${SOCIAL_FACEBOOK_ENABLED:-0}
+  SOCIAL_FACEBOOK_CLIENT_ID: ${SOCIAL_FACEBOOK_CLIENT_ID:-}
+  SOCIAL_FACEBOOK_CLIENT_SECRET: ${SOCIAL_FACEBOOK_CLIENT_SECRET:-}
+  SOCIAL_FACEBOOK_GRAPH_API_VERSION: ${SOCIAL_FACEBOOK_GRAPH_API_VERSION:-}
+  SOCIAL_GITHUB_ENABLED: ${SOCIAL_GITHUB_ENABLED:-0}
+  SOCIAL_GITHUB_CLIENT_ID: ${SOCIAL_GITHUB_CLIENT_ID:-}
+  SOCIAL_GITHUB_CLIENT_SECRET: ${SOCIAL_GITHUB_CLIENT_SECRET:-}
+  SOCIAL_MICROSOFT_ENABLED: ${SOCIAL_MICROSOFT_ENABLED:-0}
+  SOCIAL_MICROSOFT_CLIENT_ID: ${SOCIAL_MICROSOFT_CLIENT_ID:-}
+  SOCIAL_MICROSOFT_CLIENT_SECRET: ${SOCIAL_MICROSOFT_CLIENT_SECRET:-}
+  SOCIAL_MICROSOFT_TENANT: ${SOCIAL_MICROSOFT_TENANT:-}
+  S6_KILL_GRACETIME: "60000"
+  PHP_OPCACHE_ENABLE: "1"
+  PHP_POST_MAX_SIZE: 16K
+  PHP_MAX_INPUT_VARS: "100"
+  NGINX_CLIENT_MAX_BODY_SIZE: 16k
+  SSL_MODE: off
+  TRUSTED_HOSTS: ${TRUSTED_HOSTS:?Set an anchored TRUSTED_HOSTS pattern for the public IdP host}
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:?Set the exact trusted reverse-proxy address or CIDR}
+
+services:
+  database:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-identity}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_USER: ${POSTGRES_USER:-identity}
+    secrets:
+      - postgres_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d \"$${POSTGRES_DB}\" -U \"$${POSTGRES_USER}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 512M
+
+  redis:
+    image: redis:8.2.13-alpine@sha256:c2f846a0f0768d6b8049518442de3de14b71e07e12a1450fcb2573602ac0dcf3
+    restart: unless-stopped
+    command:
+      - sh
+      - -ec
+      - exec redis-server --appendonly yes --appendfsync everysec --maxmemory 256mb --maxmemory-policy noeviction --requirepass "$$(cat /run/secrets/redis_password)"
+    secrets:
+      - redis_password
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/redis_password)\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - redis_internal
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - redis_data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 384M
+
+  app:
+    build:
+      <<: *production-build
+      target: web
+    image: ${IDP_APP_IMAGE:-centralized-identity-provider:production}
+    restart: unless-stopped
+    stop_signal: SIGTERM
+    stop_grace_period: 2m
+    environment: *app-environment
+    networks:
+      - default
+      - redis_internal
+    ports:
+      - "127.0.0.1:${IDP_HTTP_PORT:-8080}:8080"
+    secrets:
+      - redis_password
+      - oauth_private_key
+      - oauth_public_key
+    healthcheck:
+      test: ["CMD-SHELL", "curl --insecure --silent --location --show-error --fail http://localhost:8080/healthcheck >/dev/null && php /usr/local/bin/messenger-worker-healthcheck.php"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.50"
+          memory: 896M
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  redis_internal:
+    internal: true
+
+secrets:
+  postgres_password:
+    environment: POSTGRES_PASSWORD
+  redis_password:
+    environment: REDIS_PASSWORD
+  oauth_private_key:
+    file: ${OAUTH_PRIVATE_KEY_FILE:?Set the host path to the OIDC private-key file}
+  oauth_public_key:
+    file: ${OAUTH_PUBLIC_KEY_FILE:?Set the host path to the OIDC public-key file}

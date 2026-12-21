@@ -1,0 +1,15 @@
+.git
+.idea
+.junie
+.env
+.env.*
+/.tmp-*
+/tmp/
+vendor
+node_modules
+var
+tests
+phpunit.dist.xml
+docker/local/keys
+docker/local/conformance-keys
+docker/production/secrets

@@ -1,0 +1,117 @@
+{
+    "type": "project",
+    "license": "MIT",
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "authors": [
+        {
+            "name": "Marjose Darang",
+            "email": "hypernate1@gmail.com",
+            "role": "Developer/Owner"
+        }
+    ],
+    "support": {
+        "email": "hypernate1@gmail.com"
+    },
+    "require": {
+        "php": ">=8.5",
+        "ext-ctype": "*",
+        "ext-iconv": "*",
+        "ext-openssl": "*",
+        "ext-pdo_pgsql": "*",
+        "ext-redis": "*",
+        "ajgarlag/openid-connect-provider-bundle": "^0.3.1",
+        "defuse/php-encryption": "^2.4",
+        "doctrine/doctrine-bundle": "^3.4",
+        "doctrine/doctrine-migrations-bundle": "^4.0",
+        "doctrine/orm": "^3.8",
+        "knpuniversity/oauth2-client-bundle": "^2.20",
+        "league/oauth2-facebook": "^2.3",
+        "league/oauth2-github": "^3.1",
+        "league/oauth2-google": "^5.0",
+        "spomky-labs/otphp": "^11",
+        "symfony/asset": "8.2.*",
+        "symfony/console": "8.2.*",
+        "symfony/doctrine-messenger": "8.2.*",
+        "symfony/dotenv": "8.2.*",
+        "symfony/flex": "^2",
+        "symfony/form": "8.2.*",
+        "symfony/framework-bundle": "8.2.*",
+        "symfony/mailer": "8.2.*",
+        "symfony/messenger": "8.2.*",
+        "symfony/rate-limiter": "8.2.*",
+        "symfony/redis-messenger": "8.2.*",
+        "symfony/requirements-checker": "^2.0",
+        "symfony/runtime": "8.2.*",
+        "symfony/security-bundle": "8.2.*",
+        "symfony/security-csrf": "8.2.*",
+        "symfony/stimulus-bundle": "^3.9",
+        "symfony/twig-bundle": "8.2.*",
+        "symfony/ux-turbo": "^3.9",
+        "symfony/validator": "8.2.*",
+        "symfony/webpack-encore-bundle": "^2.4",
+        "symfony/workflow": "8.2.*",
+        "symfony/yaml": "8.2.*",
+        "thenetworg/oauth2-azure": "^2.2"
+    },
+    "require-dev": {
+        "nelmio/api-doc-bundle": "^5.14",
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^13.5",
+        "symfony/browser-kit": "8.2.*",
+        "symfony/css-selector": "8.2.*"
+    },
+    "config": {
+        "allow-plugins": {
+            "php-http/discovery": true,
+            "symfony/flex": true,
+            "symfony/runtime": true
+        },
+        "bump-after-update": true,
+        "sort-packages": true
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "App\\Tests\\": "tests/"
+        }
+    },
+    "replace": {
+        "symfony/polyfill-ctype": "*",
+        "symfony/polyfill-iconv": "*",
+        "symfony/polyfill-php72": "*",
+        "symfony/polyfill-php73": "*",
+        "symfony/polyfill-php74": "*",
+        "symfony/polyfill-php80": "*",
+        "symfony/polyfill-php81": "*",
+        "symfony/polyfill-php82": "*",
+        "symfony/polyfill-php83": "*",
+        "symfony/polyfill-php84": "*"
+    },
+    "scripts": {
+        "auto-scripts": {
+            "cache:clear": "symfony-cmd",
+            "assets:install %PUBLIC_DIR%": "symfony-cmd",
+            "requirements-checker": "script"
+        },
+        "post-install-cmd": [
+            "@auto-scripts"
+        ],
+        "post-update-cmd": [
+            "@auto-scripts"
+        ]
+    },
+    "conflict": {
+        "symfony/symfony": "*"
+    },
+    "extra": {
+        "symfony": {
+            "allow-contrib": false,
+            "require": "8.2.*"
+        }
+    }
+}

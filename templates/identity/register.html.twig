@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Create account{% endblock %}
+
+{% block body %}
+    <section class="mx-auto w-full max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
+        <div class="mb-8 flex items-center gap-3">
+            <span class="grid size-11 place-items-center rounded-xl bg-blue-950 text-sm font-black text-white shadow-sm" aria-hidden="true">CI</span>
+            <span class="text-sm font-bold tracking-wide text-slate-700">CENTRALIZED IDENTITY</span>
+        </div>
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-800">Join your apps securely</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Create your account</h1>
+        <p class="mb-7 text-slate-600">We will send an email verification link before your account can sign in.</p>
+        {% if rate_limited %}
+            <p class="notice notice-error my-5 rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950" role="alert">Please try again later.</p>
+        {% endif %}
+        {% if legal_policy_stale %}
+            <p class="notice notice-error my-5 rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950" role="alert">The legal policy changed while this form was open. Review the current Terms and Privacy Policy and submit again.</p>
+        {% endif %}
+        {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'space-y-5', 'aria-labelledby': 'page-title'}}) }}
+            {{ form_errors(form) }}
+            {{ form_errors(form._token) }}
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {{ form_row(form.given_name) }}
+                {{ form_row(form.family_name) }}
+            </div>
+            {{ form_row(form.email) }}
+            {{ form_row(form.password) }}
+            <div class="space-y-2">
+                <div class="flex items-start gap-3">
+                    {{ form_widget(form.policy_acknowledged, {attr: {class: 'mt-1 size-4 shrink-0', 'aria-label': 'I agree to the Terms and Privacy Policy'}}) }}
+                    <div class="policy-acknowledgement-text min-h-11 flex-1 text-sm leading-6 text-slate-700"><label class="cursor-pointer" for="{{ form.policy_acknowledged.vars.id }}">I agree to the</label> <a class="font-semibold text-blue-800 underline underline-offset-2" href="{{ terms_policy_url|default('https://example.invalid/terms') }}">Terms</a> and <a class="font-semibold text-blue-800 underline underline-offset-2" href="{{ privacy_policy_url|default('https://example.invalid/privacy') }}">Privacy Policy</a>.</div>
+                </div>
+                {{ form_errors(form.policy_acknowledged) }}
+            </div>
+            <button class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white shadow-md transition hover:border-blue-900 hover:bg-blue-900" type="submit">Create account</button>
+        {{ form_end(form) }}
+        {% include 'identity/_social_providers.html.twig' with {social_providers: social_providers} %}
+        <p class="mb-0 mt-7 text-center text-sm text-slate-600">Already registered? <a class="inline-flex min-h-11 items-center font-semibold" href="{{ path('browser_identity_signin') }}">Sign in</a>.</p>
+    </section>
+{% endblock %}

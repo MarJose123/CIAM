@@ -1,0 +1,160 @@
+info:
+  name: Logout (POST query-only)
+  type: http
+  seq: 2
+  tags:
+    - Session
+
+http:
+  method: POST
+  url: "{{baseUrl}}/end-session"
+  params:
+    - name: id_token_hint
+      value: ""
+      type: query
+      description: Previously issued ID token used to identify the IdP session.
+      disabled: true
+    - name: logout_hint
+      value: ""
+      type: query
+      description: Opaque session identifier hint used by the provider bundle.
+      disabled: true
+    - name: client_id
+      value: ""
+      type: query
+      disabled: true
+    - name: post_logout_redirect_uri
+      value: ""
+      type: query
+      description: Must be registered for the client; requires `client_id` or `id_token_hint`.
+      disabled: true
+    - name: state
+      value: ""
+      type: query
+      description: Opaque state appended to the validated post-logout URI.
+      disabled: true
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Confirmation page is shown when user confirmation is needed.
+    request:
+      url: "{{baseUrl}}/end-session"
+      method: POST
+      params:
+        - name: id_token_hint
+          value: ""
+          type: query
+          description: Previously issued ID token used to identify the IdP session.
+          disabled: true
+        - name: logout_hint
+          value: ""
+          type: query
+          description: Opaque session identifier hint used by the provider bundle.
+          disabled: true
+        - name: client_id
+          value: ""
+          type: query
+          disabled: true
+        - name: post_logout_redirect_uri
+          value: ""
+          type: query
+          description: Must be registered for the client; requires `client_id` or `id_token_hint`.
+          disabled: true
+        - name: state
+          value: ""
+          type: query
+          description: Opaque state appended to the validated post-logout URI.
+          disabled: true
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: text/html
+      body:
+        type: html
+        data: ""
+  - name: 302 Response
+    description: Redirect to the IdP logout route or validated post-logout URI.
+    request:
+      url: "{{baseUrl}}/end-session"
+      method: POST
+      params:
+        - name: id_token_hint
+          value: ""
+          type: query
+          description: Previously issued ID token used to identify the IdP session.
+          disabled: true
+        - name: logout_hint
+          value: ""
+          type: query
+          description: Opaque session identifier hint used by the provider bundle.
+          disabled: true
+        - name: client_id
+          value: ""
+          type: query
+          disabled: true
+        - name: post_logout_redirect_uri
+          value: ""
+          type: query
+          description: Must be registered for the client; requires `client_id` or `id_token_hint`.
+          disabled: true
+        - name: state
+          value: ""
+          type: query
+          description: Opaque state appended to the validated post-logout URI.
+          disabled: true
+    response:
+      status: 302
+      statusText: Found
+      body:
+        type: text
+        data: ""
+  - name: 400 Response
+    description: Invalid ID token hint, client, or post-logout redirect URI.
+    request:
+      url: "{{baseUrl}}/end-session"
+      method: POST
+      params:
+        - name: id_token_hint
+          value: ""
+          type: query
+          description: Previously issued ID token used to identify the IdP session.
+          disabled: true
+        - name: logout_hint
+          value: ""
+          type: query
+          description: Opaque session identifier hint used by the provider bundle.
+          disabled: true
+        - name: client_id
+          value: ""
+          type: query
+          disabled: true
+        - name: post_logout_redirect_uri
+          value: ""
+          type: query
+          description: Must be registered for the client; requires `client_id` or `id_token_hint`.
+          disabled: true
+        - name: state
+          value: ""
+          type: query
+          description: Opaque state appended to the validated post-logout URI.
+          disabled: true
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: text/html
+      body:
+        type: html
+        data: ""
+
+docs: Same behavior as `GET /end-session`. Although this route accepts POST, the current provider controller binds all logout parameters from the query string for both methods; it does not read a form body. Sending `id_token_hint` with this request still places the ID token in the URL, so keep that parameter disabled and do not treat POST as concealing it. Use this request only when its query parameters are acceptable; otherwise prefer a browser-mediated logout flow that does not send an ID-token hint through this route.

@@ -1,0 +1,189 @@
+info:
+  name: Authorize (PKCE)
+  type: http
+  seq: 1
+  tags:
+    - Authorization
+
+http:
+  method: GET
+  url: "{{baseUrl}}/authorize"
+  params:
+    - name: response_type
+      value: code
+      type: query
+      description: Only the Authorization Code response is enabled.
+    - name: client_id
+      value: "{{userClientId}}"
+      type: query
+    - name: redirect_uri
+      value: "{{userClientRedirectUri}}"
+      type: query
+      description: Must exactly match a redirect URI registered for the client.
+    - name: scope
+      value: openid,profile,offline_access
+      type: query
+      description: Scope names must be comma-delimited; every scope must be allowed globally and for the client. `offline_access` requires client registration and user consent.
+    - name: prompt
+      value: consent
+      type: query
+      description: Optional; `consent` forces the consent page even when prior approval exists.
+    - name: access_type
+      value: ""
+      type: query
+      description: Optional compatibility alias; set to `offline` to request `offline_access` after client-scope validation.
+    - name: state
+      value: "{{oidcState}}"
+      type: query
+      description: Opaque relying-party state returned with the authorization result.
+    - name: nonce
+      value: "{{oidcNonce}}"
+      type: query
+      description: Opaque value returned in the ID token when supplied.
+    - name: code_challenge
+      value: "{{pkceCodeChallenge}}"
+      type: query
+      description: Base64url-encoded SHA-256 challenge derived from the PKCE verifier.
+    - name: code_challenge_method
+      value: S256
+      type: query
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 302 Response
+    description: Redirect to hosted sign-in or consent, or to the registered callback after authorization.
+    request:
+      url: "{{baseUrl}}/authorize"
+      method: GET
+      params:
+        - name: response_type
+          value: ""
+          type: query
+          description: Only the Authorization Code response is enabled.
+        - name: client_id
+          value: ""
+          type: query
+        - name: redirect_uri
+          value: ""
+          type: query
+          description: Must exactly match a redirect URI registered for the client.
+        - name: scope
+          value: ""
+          type: query
+          description: Supplied scope names must be comma-delimited. If omitted, the configured defaults are `openid profile email`.
+          disabled: true
+        - name: state
+          value: ""
+          type: query
+          description: Opaque relying-party state returned with the authorization result.
+          disabled: true
+        - name: nonce
+          value: ""
+          type: query
+          description: Opaque value returned in the ID token when supplied.
+          disabled: true
+        - name: code_challenge
+          value: ""
+          type: query
+          description: Base64url-encoded SHA-256 challenge derived from the PKCE verifier.
+        - name: code_challenge_method
+          value: ""
+          type: query
+    response:
+      status: 302
+      statusText: Found
+      body:
+        type: text
+        data: ""
+  - name: 400 Response
+    description: Malformed or unsupported request, missing PKCE, or unsupported/disallowed scope.
+    request:
+      url: "{{baseUrl}}/authorize"
+      method: GET
+      params:
+        - name: response_type
+          value: ""
+          type: query
+          description: Only the Authorization Code response is enabled.
+        - name: client_id
+          value: ""
+          type: query
+        - name: redirect_uri
+          value: ""
+          type: query
+          description: Must exactly match a redirect URI registered for the client.
+        - name: scope
+          value: ""
+          type: query
+          description: Supplied scope names must be comma-delimited. If omitted, the configured defaults are `openid profile email`.
+          disabled: true
+        - name: state
+          value: ""
+          type: query
+          description: Opaque relying-party state returned with the authorization result.
+          disabled: true
+        - name: nonce
+          value: ""
+          type: query
+          description: Opaque value returned in the ID token when supplied.
+          disabled: true
+        - name: code_challenge
+          value: ""
+          type: query
+          description: Base64url-encoded SHA-256 challenge derived from the PKCE verifier.
+        - name: code_challenge_method
+          value: ""
+          type: query
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: text/html
+      body:
+        type: html
+        data: ""
+  - name: 401 Response
+    description: Invalid client or redirect URI; the safe error page does not redirect to an unregistered destination.
+    request:
+      url: "{{baseUrl}}/authorize"
+      method: GET
+      params:
+        - name: response_type
+          value: code
+          type: query
+        - name: client_id
+          value: "{{userClientId}}"
+          type: query
+        - name: redirect_uri
+          value: https://unregistered.example.test/callback
+          type: query
+        - name: scope
+          value: openid
+          type: query
+        - name: state
+          value: "{{oidcState}}"
+          type: query
+        - name: code_challenge
+          value: "{{pkceCodeChallenge}}"
+          type: query
+        - name: code_challenge_method
+          value: S256
+          type: query
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: text/html
+      body:
+        type: html
+        data: ""
+
+docs: Interactive browser endpoint for registered clients. The `/authorize` scope parameter accepts comma-delimited scope names only; validated scopes are converted to League's internal space-delimited representation. Every requested scope must be configured globally and for that client; unsupported or malformed values reject the whole request. Requires an active IdP session or redirects the browser to the hosted sign-in page; a consent page may be shown before redirecting to the exact registered redirect URI. `prompt=consent` forces a new consent page. `offline_access` must be registered and approved before a refresh token is returned; `access_type=offline` is a checked compatibility alias. Authorization Code requires `response_type=code` and `code_challenge_method=S256`; authorization codes expire after five minutes and are single use. Relying parties should send and validate `state` and `nonce`. Authorization failures show a branded safe page; a registered callback return is offered only as a user action. This is a browser redirect flow, not a JSON API.

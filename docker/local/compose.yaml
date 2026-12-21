@@ -1,0 +1,135 @@
+name: centralized-identity-local
+
+x-app-environment: &app-environment
+  APP_ENV: dev
+  APP_DEBUG: "1"
+  APP_SECRET: ${APP_SECRET:?Set APP_SECRET in root .env; initializer creates it only for a fresh setup}
+  DATABASE_URL: postgresql://app:local-development-only@database:5432/identity?serverVersion=16&charset=utf8
+  DEFAULT_URI: http://localhost:8080
+  IDENTITY_FROM_EMAIL: ${IDENTITY_FROM_EMAIL:-no-reply@example.test}
+  IDENTITY_PUBLIC_BASE_URL: http://localhost:8080
+  IDENTITY_TERMS_POLICY_URL: ${IDENTITY_TERMS_POLICY_URL:-https://example.invalid/terms}
+  IDENTITY_PRIVACY_POLICY_URL: ${IDENTITY_PRIVACY_POLICY_URL:-https://example.invalid/privacy}
+  IDP_MFA_ENCRYPTION_KEY: ${IDP_MFA_ENCRYPTION_KEY:?Set IDP_MFA_ENCRYPTION_KEY in root .env; initializer creates it only for a fresh setup}
+  MAILER_DSN: smtp://mailer:1025
+  MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:?Set MESSENGER_TRANSPORT_DSN in root .env}
+  OIDC_API_AUDIENCE: ${OIDC_API_AUDIENCE:-urn:centralized-identity:api}
+  OIDC_CORS_ORIGINS: ${OIDC_CORS_ORIGINS:-[]}
+  OIDC_PREVIOUS_PUBLIC_KEYS: ${OIDC_PREVIOUS_PUBLIC_KEYS:-[]}
+  OAUTH_ENCRYPTION_KEY: ${OAUTH_ENCRYPTION_KEY:?Set OAUTH_ENCRYPTION_KEY in root .env; initializer creates it only for a fresh setup}
+  OAUTH_PASSPHRASE: ${OAUTH_PASSPHRASE:?Set OAUTH_PASSPHRASE in root .env; initializer creates it only for a fresh setup}
+  OAUTH_PRIVATE_KEY: /run/keys/private.pem
+  OAUTH_PUBLIC_KEY: /run/keys/public.pem
+  PHP_POST_MAX_SIZE: 16K
+  PHP_MAX_INPUT_VARS: "100"
+  SOCIAL_GOOGLE_ENABLED: ${SOCIAL_GOOGLE_ENABLED:-0}
+  SOCIAL_GOOGLE_CLIENT_ID: ${SOCIAL_GOOGLE_CLIENT_ID:-}
+  SOCIAL_GOOGLE_CLIENT_SECRET: ${SOCIAL_GOOGLE_CLIENT_SECRET:-}
+  SOCIAL_FACEBOOK_ENABLED: ${SOCIAL_FACEBOOK_ENABLED:-0}
+  SOCIAL_FACEBOOK_CLIENT_ID: ${SOCIAL_FACEBOOK_CLIENT_ID:-}
+  SOCIAL_FACEBOOK_CLIENT_SECRET: ${SOCIAL_FACEBOOK_CLIENT_SECRET:-}
+  SOCIAL_FACEBOOK_GRAPH_API_VERSION: ${SOCIAL_FACEBOOK_GRAPH_API_VERSION:-}
+  SOCIAL_GITHUB_ENABLED: ${SOCIAL_GITHUB_ENABLED:-0}
+  SOCIAL_GITHUB_CLIENT_ID: ${SOCIAL_GITHUB_CLIENT_ID:-}
+  SOCIAL_GITHUB_CLIENT_SECRET: ${SOCIAL_GITHUB_CLIENT_SECRET:-}
+  SOCIAL_MICROSOFT_ENABLED: ${SOCIAL_MICROSOFT_ENABLED:-0}
+  SOCIAL_MICROSOFT_CLIENT_ID: ${SOCIAL_MICROSOFT_CLIENT_ID:-}
+  SOCIAL_MICROSOFT_CLIENT_SECRET: ${SOCIAL_MICROSOFT_CLIENT_SECRET:-}
+  SOCIAL_MICROSOFT_TENANT: ${SOCIAL_MICROSOFT_TENANT:-}
+  S6_KILL_GRACETIME: "60000"
+  NGINX_CLIENT_MAX_BODY_SIZE: 16k
+
+x-app-volumes: &app-volumes
+  - type: bind
+    source: ../..
+    target: /workspace
+    bind:
+      create_host_path: false
+  - local_var:/workspace/var
+  - ./keys:/run/keys:ro
+  - ./zzz-identity-request-limits.ini:/usr/local/etc/php/conf.d/zzz-identity-request-limits.ini:ro
+
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: identity
+      POSTGRES_PASSWORD: local-development-only
+      POSTGRES_USER: app
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "identity", "-U", "app"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - database_data:/var/lib/postgresql/data:rw
+
+  redis:
+    image: redis:8.2.13-alpine@sha256:c2f846a0f0768d6b8049518442de3de14b71e07e12a1450fcb2573602ac0dcf3
+    restart: unless-stopped
+    command:
+      - sh
+      - -ec
+      - exec redis-server --appendonly yes --appendfsync everysec --requirepass "$${REDIS_PASSWORD}"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in root .env}
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - redis_internal
+    volumes:
+      - redis_data:/data
+
+  mailer:
+    image: axllent/mailpit
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  app:
+    build:
+      context: ../..
+      dockerfile: docker/local/Dockerfile
+      target: web
+    image: centralized-identity-provider-local
+    restart: unless-stopped
+    stop_signal: SIGTERM
+    stop_grace_period: 2m
+    environment: *app-environment
+    networks:
+      - default
+      - redis_internal
+    volumes: *app-volumes
+    healthcheck:
+      test: ["CMD-SHELL", "curl --insecure --silent --location --show-error --fail http://localhost:8080/healthcheck >/dev/null && php /usr/local/bin/messenger-worker-healthcheck.php"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailer:
+        condition: service_healthy
+
+networks:
+  redis_internal:
+    internal: true
+
+volumes:
+  database_data:
+  local_var:
+  redis_data:

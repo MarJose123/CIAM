@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../schema.json
+# Use session-backed synchronizer tokens for browser forms and authenticators.
+framework:
+    csrf_protection:
+        stateless_token_ids: []

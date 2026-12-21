@@ -1,0 +1,14 @@
+
+services:
+  app:
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  database:
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+
+  mailer:
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"

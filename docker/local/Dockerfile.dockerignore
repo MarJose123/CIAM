@@ -1,0 +1,6 @@
+**
+!docker/
+!docker/s6-overlay/
+!docker/s6-overlay/messenger-consumer/
+!docker/s6-overlay/messenger-consumer/run
+!docker/s6-overlay/messenger-worker-healthcheck.php

@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=../schema.json
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+parameters:
+    trusted_hosts_default: '^(?:localhost|127\.0\.0\.1)$'
+    trusted_proxies_default: ''
+    trusted_forwarded_for_header_default: 'x-forwarded-for'
+    trusted_forwarded_proto_header_default: 'x-forwarded-proto'
+
+framework:
+    secret: '%env(APP_SECRET)%'
+    trusted_hosts: '%env(default:trusted_hosts_default:TRUSTED_HOSTS)%'
+    trusted_proxies: '%env(default:trusted_proxies_default:TRUSTED_PROXIES)%'
+    trusted_headers:
+        - '%env(default:trusted_forwarded_for_header_default:TRUSTED_FORWARDED_FOR_HEADER)%'
+        - '%env(default:trusted_forwarded_proto_header_default:TRUSTED_FORWARDED_PROTO_HEADER)%'
+
+    rate_limiter:
+        identity_signup:
+            policy: fixed_window
+            limit: 5
+            interval: '1 minute'
+        identity_verification:
+            policy: fixed_window
+            limit: 10
+            interval: '1 minute'
+        identity_recovery:
+            policy: fixed_window
+            limit: 5
+            interval: '1 hour'
+        identity_recovery_recipient:
+            policy: fixed_window
+            limit: 5
+            interval: '1 hour'
+        identity_authentication:
+            policy: fixed_window
+            limit: 10
+            interval: '1 minute'
+        identity_authentication_ip:
+            policy: fixed_window
+            limit: 10
+            interval: '1 minute'
+        identity_mfa:
+            policy: fixed_window
+            limit: 5
+            interval: '1 minute'
+        identity_audit_failures:
+            policy: fixed_window
+            limit: 60
+            interval: '1 minute'
+        identity_audit_suppression_notice:
+            policy: fixed_window
+            limit: 1
+            interval: '1 minute'
+
+    # Note that the session will be started ONLY if you read or write from it.
+    session:
+        isolate_attributes: true
+        cookie_httponly: true
+        cookie_secure: auto
+        cookie_samesite: lax
+
+    #esi: true
+    #fragments: true
+
+when@test:
+    framework:
+        test: true
+
+when@prod:
+    framework:
+        session:
+            cookie_secure: true

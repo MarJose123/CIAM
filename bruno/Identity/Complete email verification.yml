@@ -1,0 +1,153 @@
+info:
+  name: Verify Email
+  type: http
+  seq: 2
+  tags:
+    - Identity
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/identity/verify-email"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{verificationToken}}"
+      }
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("processes verification without disclosing token validity", function() {
+          expect(res.status).to.equal(200);
+          expect(res.body.message).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Verification was processed without disclosing token validity.
+    request:
+      url: "{{baseUrl}}/api/identity/verify-email"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "If the token is valid, the account state has been updated."
+          }
+  - name: 400 Response
+    description: Malformed JSON or invalid/missing request values.
+    request:
+      url: "{{baseUrl}}/api/identity/verify-email"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "not-a-valid-token"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "Invalid request."
+          }
+  - name: 413 Response
+    description: Set `oversizedPayload` to more than 16,384 characters before sending this example; the request body then exceeds the limit.
+    request:
+      url: "{{baseUrl}}/api/identity/verify-email"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "padding": "{{oversizedPayload}}"
+          }
+    response:
+      status: 413
+      statusText: Payload Too Large
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "Request body too large."
+          }
+  - name: 415 Response
+    description: Request Content-Type must be application/json.
+    request:
+      url: "{{baseUrl}}/api/identity/verify-email"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          {"token":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}
+    response:
+      status: 415
+      statusText: Unsupported Media Type
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "Unsupported media type."
+          }
+  - name: 429 Response
+    description: Response after repeating requests until the shared verification/invitation rate limit is exceeded; no Retry-After header is returned.
+    request:
+      url: "{{baseUrl}}/api/identity/verify-email"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          }
+    response:
+      status: 429
+      statusText: Too Many Requests
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "Please try again later."
+          }
+
+docs: Submits the one-time 64-character lowercase hexadecimal verification token. A syntactically valid token receives the same response whether it is current, expired, unknown, or already used. Rate limited to 10 requests per minute per source IP.

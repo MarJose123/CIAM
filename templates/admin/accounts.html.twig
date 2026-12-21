@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Manage accounts{% endblock %}
+
+{% block body %}
+    <section class="mx-auto w-full max-w-6xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-800">Administration</p>
+        <h1 id="page-title" class="mb-7 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Manage accounts</h1>
+
+        <section class="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6" aria-labelledby="invite-title">
+            <h2 id="invite-title" class="mt-8 mb-4 text-xl font-semibold text-slate-900">Invite an account</h2>
+            {{ form_start(invite_form, {attr: {class: 'space-y-5', 'aria-labelledby': 'invite-title'}}) }}
+                {{ form_errors(invite_form) }}
+                {{ form_errors(invite_form._token) }}
+                {{ form_row(invite_form.email) }}
+                {{ form_end(invite_form) }}
+        </section>
+
+        <section class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6" aria-labelledby="provision-title">
+            <h2 id="provision-title" class="mt-8 mb-4 text-xl font-semibold text-slate-900">Provision an account</h2>
+            {{ form_start(provision_form, {attr: {class: 'space-y-5', 'aria-labelledby': 'provision-title'}}) }}
+                {{ form_errors(provision_form) }}
+                {{ form_errors(provision_form._token) }}
+                {{ form_row(provision_form.email) }}
+                {{ form_row(provision_form.password) }}
+                {{ form_end(provision_form) }}
+        </section>
+
+        <section class="mt-8" aria-labelledby="accounts-title">
+            <h2 id="accounts-title" class="mt-8 mb-4 text-xl font-semibold text-slate-900">Existing accounts</h2>
+            {% if accounts is empty %}
+                <p>No accounts have been created.</p>
+            {% else %}
+                <div tabindex="0" role="region" aria-labelledby="accounts-title" class="overflow-x-auto rounded-lg border border-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800">
+                <table class="min-w-[42rem] border-collapse text-left text-sm">
+                    <caption class="sr-only">Existing accounts</caption>
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="border-b border-slate-200 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-slate-700" scope="col">Email address</th>
+                            <th class="border-b border-slate-200 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-slate-700" scope="col">State</th>
+                            <th class="border-b border-slate-200 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-slate-700" scope="col">Created</th>
+                            <th class="border-b border-slate-200 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-slate-700" scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for account in accounts %}
+                            {% set account_id = account.id %}
+                            <tr class="transition-colors hover:bg-slate-50 motion-reduce:transition-none">
+                                <th id="account-{{ account_id }}-email" scope="row" class="break-all border-b border-slate-200 px-3 py-3 text-left align-top font-normal text-slate-800">{{ account.email }}</th>
+                                <td class="border-b border-slate-200 px-3 py-3 align-top text-slate-800">{{ account.workflowState }}</td>
+                                <td class="whitespace-nowrap border-b border-slate-200 px-3 py-3 align-top text-slate-800">{{ account.createdAt|date('Y-m-d H:i') }}</td>
+                                <td class="min-w-72 space-y-3 border-b border-slate-200 px-3 py-3 align-top">
+                                    {{ form_start(email_forms[account_id], {attr: {class: 'space-y-2', 'aria-labelledby': 'account-' ~ account_id ~ '-email account-' ~ account_id ~ '-email-form-title'}}) }}
+                                        <span id="account-{{ account_id }}-email-form-title" class="sr-only">Update email</span>
+                                        {{ form_errors(email_forms[account_id]) }}
+                                        {{ form_errors(email_forms[account_id]._token) }}
+                                        {{ form_row(email_forms[account_id].email) }}
+                                        {{ form_end(email_forms[account_id]) }}
+                                    {% if activation_forms[account_id] is defined %}
+                                        {{ form_start(activation_forms[account_id], {attr: {class: 'space-y-2', 'aria-labelledby': 'account-' ~ account_id ~ '-email account-' ~ account_id ~ '-activation-form-title'}}) }}
+                                            <span id="account-{{ account_id }}-activation-form-title" class="sr-only">Activate account</span>
+                                            {{ form_errors(activation_forms[account_id]._token) }}
+                                            {{ form_end(activation_forms[account_id]) }}
+                                    {% endif %}
+                                    {% if disable_forms[account_id] is defined %}
+                                        {{ form_start(disable_forms[account_id], {attr: {class: 'space-y-2', 'aria-labelledby': 'account-' ~ account_id ~ '-email account-' ~ account_id ~ '-disable-form-title'}}) }}
+                                            <span id="account-{{ account_id }}-disable-form-title" class="sr-only">Disable account</span>
+                                            {{ form_errors(disable_forms[account_id]._token) }}
+                                            {{ form_end(disable_forms[account_id]) }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            {% endif %}
+        </section>
+    </section>
+{% endblock %}

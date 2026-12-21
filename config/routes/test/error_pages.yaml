@@ -1,0 +1,6 @@
+test_error_preview:
+    path: /__test/errors/{code}
+    controller: error_controller::preview
+    requirements:
+        code: '\d+'
+    methods: [GET]

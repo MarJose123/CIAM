@@ -1,0 +1,10 @@
+info:
+  name: UserInfo
+  type: folder
+
+request:
+  auth: inherit
+
+docs:
+  content: Scope-filtered authenticated user claims.
+  type: text/markdown

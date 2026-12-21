@@ -1,0 +1,10 @@
+info:
+  name: Session
+  type: folder
+
+request:
+  auth: inherit
+
+docs:
+  content: OpenID Connect relying-party logout.
+  type: text/markdown

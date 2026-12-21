@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../schema.json
+# Use Symfony CSRF protection for browser forms.
+framework:
+    form:
+        csrf_protection:
+            token_id: submit

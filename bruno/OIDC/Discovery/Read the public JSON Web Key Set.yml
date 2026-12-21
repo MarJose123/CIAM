@@ -1,0 +1,54 @@
+info:
+  name: JWKS
+  type: http
+  seq: 2
+  tags:
+    - Discovery
+
+http:
+  method: GET
+  url: "{{baseUrl}}/.well-known/jwks.json"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("publishes at least one public signing key", function() {
+          expect(res.status).to.equal(200);
+          expect(res.body.keys).to.be.an("array");
+          expect(res.body.keys.length).to.be.greaterThan(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Public RSA keys; response may be cached for five minutes.
+    request:
+      url: "{{baseUrl}}/.well-known/jwks.json"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "keys": [
+              {
+                "kty": "",
+                "kid": "",
+                "n": "",
+                "e": ""
+              }
+            ]
+          }
+docs: Publishes the active RSA signing key and any configured retiring public keys during rotation. Consumers validate token signatures locally and refresh this document when an unknown `kid` is encountered. No private key material is returned.

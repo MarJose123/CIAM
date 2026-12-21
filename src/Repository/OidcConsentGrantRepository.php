@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repository;
+
+use App\Entity\LocalAccount;
+use App\Entity\OidcConsentGrant;
+use App\Entity\RegisteredOidcClient;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+
+/** @extends ServiceEntityRepository<OidcConsentGrant> */
+final class OidcConsentGrantRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, OidcConsentGrant::class);
+    }
+
+    public function findForAccountAndClient(LocalAccount $account, RegisteredOidcClient $client): ?OidcConsentGrant
+    {
+        /** @var OidcConsentGrant|null $grant */
+        $grant = $this->findOneBy(['account' => $account, 'client' => $client]);
+
+        return $grant;
+    }
+}

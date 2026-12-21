@@ -1,0 +1,11 @@
+nelmio_api_doc_scalar:
+    path: /api/doc
+    methods: [GET]
+    defaults:
+        _controller: nelmio_api_doc.controller.scalar
+
+nelmio_api_doc_json:
+    path: /api/doc.json
+    methods: [GET]
+    defaults:
+        _controller: nelmio_api_doc.controller.swagger

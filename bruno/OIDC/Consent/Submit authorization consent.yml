@@ -1,0 +1,30 @@
+info:
+  name: Submit Consent
+  type: http
+  seq: 2
+  tags:
+    - Consent
+
+http:
+  method: POST
+  url: "{{baseUrl}}/oidc/consent/{{consentTicket}}"
+  headers:
+    - name: Cookie
+      value: "PHPSESSID={{idpSessionCookie}}"
+      description: Local Symfony browser session cookie; use only with the local issuer.
+  body:
+    type: form-urlencoded
+    data:
+      - name: _token
+        value: "{{consentCsrfToken}}"
+      - name: decision
+        value: "{{consentDecision}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Leave consentDecision blank unless intentionally submitting approve or deny for a local authorization request. This request is not a substitute for browser sign-in, MFA, or consent review.

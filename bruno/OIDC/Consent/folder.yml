@@ -1,0 +1,10 @@
+info:
+  name: Consent
+  type: folder
+
+request:
+  auth: inherit
+
+docs:
+  content: Browser-only consent requests. Sign-in, MFA, and consent are completed in a local browser; do not automate this flow or place a production session cookie here.
+  type: text/markdown

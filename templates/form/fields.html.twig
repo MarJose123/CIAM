@@ -1,0 +1,81 @@
+{% extends 'form_div_layout.html.twig' %}
+
+{% block form_row %}
+    {% set row_attr = row_attr|merge({class: (row_attr.class|default('') ~ ' my-5 grid gap-2')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block form_row_render %}
+    <div{% if row_attr %}{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}{% endif %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_errors(form) -}}
+        {{- form_help(form) -}}
+    </div>
+{% endblock %}
+
+{% block form_label %}
+    {% set label_attr = label_attr|merge({class: (label_attr.class|default('') ~ ' inline-flex min-h-11 items-center text-sm font-semibold text-slate-800')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block form_widget_simple %}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' min-h-12 w-full rounded-xl border border-slate-500 bg-slate-50 px-4 py-3 text-base text-slate-950 shadow-sm transition aria-invalid:border-red-700 aria-invalid:bg-red-50 hover:border-slate-600 focus-visible:border-blue-800 focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-blue-100')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block password_widget %}
+    {% set type = type|default('password') %}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' pr-14')|trim}) %}
+    <div class="relative">
+        {{ block('form_widget_simple') }}
+        <button class="absolute inset-y-0 right-0 grid min-h-12 w-12 place-items-center rounded-r-xl text-slate-700 transition hover:bg-slate-50 focus-visible:border-blue-800 focus-visible:ring-4 focus-visible:ring-blue-100" type="button" data-password-toggle aria-controls="{{ id }}" aria-label="Show password" aria-pressed="false">
+            <svg class="size-5" data-password-icon="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false">
+                <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
+                <circle cx="12" cy="12" r="2.5"/>
+            </svg>
+            <svg class="size-5" data-password-icon="hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false" hidden>
+                <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
+                <circle cx="12" cy="12" r="2.5"/>
+                <path d="m3 3 18 18"/>
+            </svg>
+        </button>
+    </div>
+{% endblock %}
+
+{% block checkbox_widget %}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' size-5 accent-blue-800')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block radio_widget %}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' size-5 accent-blue-800')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block choice_widget_collapsed %}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' min-h-12 w-full rounded-xl border border-slate-500 bg-slate-50 px-4 py-3 text-base text-slate-950 shadow-sm transition aria-invalid:border-red-700 aria-invalid:bg-red-50 hover:border-slate-600 focus-visible:border-blue-800 focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-blue-100')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block textarea_widget %}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' min-h-32 w-full rounded-xl border border-slate-500 bg-slate-50 px-4 py-3 text-base text-slate-950 shadow-sm transition aria-invalid:border-red-700 aria-invalid:bg-red-50 hover:border-slate-600 focus-visible:border-blue-800 focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-blue-100')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block button_widget %}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white shadow-md transition hover:border-blue-900 hover:bg-blue-900 sm:w-auto')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block form_errors %}
+    {% if errors|length > 0 %}
+        <ul id="{{ form.vars.id }}_errors" class="field-errors my-1 list-disc rounded-md border-l-4 border-red-800 bg-red-50 py-2 pl-8 pr-3 text-sm text-red-950" role="alert">
+            {% for error in errors %}
+                <li id="{{ form.vars.id }}_error{{ loop.index }}">{{ error.message }}</li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <span id="{{ form.vars.id }}_errors" class="sr-only"></span>
+    {% endif %}
+{% endblock %}

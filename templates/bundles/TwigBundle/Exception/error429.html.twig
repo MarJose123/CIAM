@@ -1,0 +1,6 @@
+{% extends 'bundles/TwigBundle/Exception/error.html.twig' %}
+
+{% block title %}Too many requests | Centralized Identity{% endblock %}
+{% block error_status %}429 | Too Many Requests{% endblock %}
+{% block error_heading %}Too many requests{% endblock %}
+{% block error_message %}Please wait a moment before trying again.{% endblock %}

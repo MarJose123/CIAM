@@ -1,0 +1,1447 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Identity;
+
+use App\Entity\LocalAccount;
+use App\Entity\AccountLegalConsent;
+use App\Identity\AccountRecoveryService;
+use App\Identity\AccountState;
+use App\Identity\IdentityTokenManager;
+use App\Identity\LegalPolicy;
+use App\Identity\LegalPolicyConfiguration;
+use App\Identity\SecretCipher;
+use App\Identity\TokenPurpose;
+use App\Message\DeliverIdentityEmail;
+use App\Message\RequestPasswordRecovery;
+use App\MessageHandler\RequestPasswordRecoveryHandler;
+use App\Security\PendingMfaSession;
+use App\Tests\Support\PostgreSqlDatabaseCleaner;
+use Doctrine\ORM\EntityManagerInterface;
+use OTPHP\TOTP;
+use Psr\Clock\ClockInterface;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Workflow\Registry;
+
+final class IdentityBrowserTest extends WebTestCase
+{
+    private KernelBrowser $client;
+    private EntityManagerInterface $entityManager;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        PostgreSqlDatabaseCleaner::clean();
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+
+        $kernel = self::$kernel;
+        self::assertNotNull($kernel);
+        $migrations = new CommandTester((new Application($kernel))->find('doctrine:migrations:migrate'));
+        self::assertSame(Command::SUCCESS, $migrations->execute(['--no-interaction' => true]));
+        $this->entityManager = $this->service(EntityManagerInterface::class);
+    }
+
+    public function testRootRedirectsDirectlyToSignIn(): void
+    {
+        $this->client->request('GET', '/');
+
+        self::assertResponseRedirects('/signin');
+
+        $this->client->followRedirect();
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('form[data-email-first-signin]');
+    }
+
+    public function testSignInRouteShowsEmailChangeControl(): void
+    {
+        $this->client->request('GET', '/signin');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('form[data-email-first-signin]');
+        self::assertSelectorExists('[data-signin-email-summary][hidden]');
+        self::assertSelectorTextSame('button[data-signin-back]', 'Change');
+    }
+
+    public function testLegacySignInRoutesRedirectToCanonicalPaths(): void
+    {
+        $this->client->request('GET', '/login?next=https%3A%2F%2Fattacker.example');
+        self::assertResponseRedirects('/signin', Response::HTTP_MOVED_PERMANENTLY);
+
+        $this->client->request('GET', '/login/mfa');
+        self::assertResponseRedirects('/signin/mfa', Response::HTTP_MOVED_PERMANENTLY);
+    }
+
+    public function testBrowserPagesExposeAccessibleResponsiveMarkup(): void
+    {
+        foreach (['/signin', '/register', '/recovery'] as $path) {
+            $this->client->request('GET', $path);
+
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('meta[name="referrer"][content="no-referrer"]');
+            self::assertSelectorExists('meta[name="viewport"]');
+            self::assertSelectorExists('main#main-content');
+            self::assertSelectorExists('a.skip-link[href="#main-content"]');
+            self::assertSelectorExists('body.min-h-screen');
+            self::assertStringContainsString(
+                'supports-[height:100dvh]:min-h-dvh',
+                (string) $this->client->getCrawler()->filter('body')->attr('class'),
+            );
+            self::assertSelectorExists('footer');
+            self::assertSelectorTextContains('footer', 'Secure access to your identity-provider account.');
+            self::assertSame('footer', $this->client->getCrawler()->filter('footer')->getNode(0)?->nodeName);
+            self::assertStringNotContainsString('bg-', (string) $this->client->getCrawler()->filter('footer')->attr('class'));
+            self::assertStringNotContainsString('border', (string) $this->client->getCrawler()->filter('footer')->attr('class'));
+            self::assertSelectorNotExists('footer nav');
+            if ('/signin' === $path) {
+                self::assertSelectorExists('main#main-content.grid.place-content-center');
+            } else {
+                self::assertSelectorNotExists('main#main-content.grid.place-content-center');
+            }
+            self::assertSelectorNotExists('header');
+            self::assertSelectorNotExists('nav[aria-label="Main navigation"]');
+            self::assertSelectorExists('link[rel="stylesheet"][href^="/build/app"]');
+            self::assertSelectorNotExists('link[rel="stylesheet"][href="/styles/identity.css"]');
+            self::assertSelectorExists('body.bg-slate-100');
+            self::assertSelectorExists('main#main-content section.rounded-2xl');
+            self::assertSelectorExists('link[rel="icon"][type="image/svg+xml"][href="/favicon.svg"]');
+        }
+
+        $login = $this->client->request('GET', '/signin');
+        self::assertSame('Email address', trim($login->filter('label[for="email"]')->text()));
+        self::assertSame('username', $login->filter('#email')->attr('autocomplete'));
+        self::assertSame('off', $login->filter('#email')->attr('autocorrect'));
+        self::assertSame('none', $login->filter('#email')->attr('autocapitalize'));
+        self::assertSame('false', $login->filter('#email')->attr('spellcheck'));
+        self::assertSame('next', $login->filter('#email')->attr('enterkeyhint'));
+        self::assertSame('current-password', $login->filter('#password')->attr('autocomplete'));
+        self::assertSame('done', $login->filter('#password')->attr('enterkeyhint'));
+        self::assertSelectorExists('#email.min-h-12');
+        self::assertSelectorExists('form button.min-h-12');
+        self::assertSelectorExists('form[data-email-first-signin][data-has-error="false"]');
+        self::assertSelectorExists('[data-signin-next][type="button"][hidden]');
+        self::assertSelectorExists('[data-signin-email-summary][hidden] button[data-signin-back][type="button"]');
+        self::assertSelectorExists('[data-password-toggle][aria-controls="password"][aria-pressed="false"]');
+        self::assertSelectorExists('script[src^="/build/app"]');
+        self::assertSelectorExists('a.min-h-11[href="/recovery"]');
+        self::assertSelectorExists('a.min-h-11[href="/register"]');
+        self::assertSelectorExists('main#main-content section.lg\\:grid-cols-\\[1\\.08fr_0\\.92fr\\]');
+        self::assertSelectorExists('aside[aria-label="Secure access information"] svg[aria-hidden="true"]');
+        $register = $this->client->request('GET', '/register');
+        self::assertSelectorExists('main#main-content section.max-w-2xl');
+        self::assertSame('Email address', trim($register->filter('label[for="form_email"]')->text()));
+        self::assertSame('Password', trim($register->filter('label[for="form_password"]')->text()));
+        self::assertSelectorExists('#form_email.min-h-12');
+        self::assertSelectorExists('#form_password.min-h-12');
+        self::assertSelectorExists('[data-password-toggle][aria-controls="form_password"][aria-pressed="false"]');
+        self::assertSelectorTextContains('#form_password_help', '12 and 1024 bytes');
+        self::assertStringContainsString(
+            'form_password_help',
+            (string) $register->filter('#form_password')->attr('aria-describedby'),
+        );
+        self::assertSame('new-password', $register->filter('#form_password')->attr('autocomplete'));
+        self::assertSame('Given name', trim($register->filter('label[for="form_given_name"]')->text()));
+        self::assertSame('Family name', trim($register->filter('label[for="form_family_name"]')->text()));
+        self::assertCount(1, $register->filter('form input[type="checkbox"]'));
+        self::assertSame(
+            'I agree to the Terms and Privacy Policy',
+            $register->filter('#form_policy_acknowledged')->attr('aria-label'),
+        );
+        self::assertSame('I agree to the Terms and Privacy Policy.', trim($register->filter('.policy-acknowledgement-text')->text()));
+        self::assertSame('https://terms.example.test/policy', $register->filter('form a')->eq(0)->attr('href'));
+        self::assertSame('https://privacy.example.test/policy', $register->filter('form a')->eq(1)->attr('href'));
+        self::assertSame('Terms', trim($register->filter('form a')->eq(0)->text()));
+        self::assertSame('Privacy Policy', trim($register->filter('form a')->eq(1)->text()));
+
+        $consentTemplate = file_get_contents(dirname(__DIR__, 3).'/templates/oidc/consent.html.twig');
+        self::assertIsString($consentTemplate);
+        self::assertStringContainsString('Continue to', $consentTemplate);
+        self::assertStringContainsString('name="_token"', $consentTemplate);
+        self::assertStringContainsString('name="decision"', $consentTemplate);
+
+        $favicon = file_get_contents(dirname(__DIR__, 3).'/public/favicon.svg');
+        self::assertIsString($favicon);
+        self::assertStringContainsString('<svg', $favicon);
+    }
+
+    public function testSignedInRootRedirectsToAccountWithoutTopbar(): void
+    {
+        $account = $this->createActiveAccount(
+            sprintf('browser-navigation-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long navigation password',
+        );
+        $this->client->loginUser($account);
+
+        $this->client->request('GET', '/');
+
+        self::assertResponseRedirects('/account');
+
+        $this->client->followRedirect();
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('header');
+        self::assertSelectorNotExists('nav[aria-label="Main navigation"]');
+        self::assertSelectorTextContains('main', 'Your account');
+    }
+
+    public function testRegistrationOmitsUnavailablePolicyNoticeAndReturnsServiceUnavailable(): void
+    {
+        static::getContainer()->set(
+            LegalPolicyConfiguration::class,
+            new LegalPolicyConfiguration('', '', '', '', '', '', '', ''),
+        );
+        $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_signup', $remoteAddress);
+
+        $crawler = $this->client->request('GET', '/register');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        self::assertSelectorNotExists('[role="note"]');
+        self::assertCount(1, $crawler->filter('form input[type="checkbox"]'));
+        self::assertSelectorExists('form input[type="checkbox"][required]');
+        self::assertSame('https://example.invalid/terms', $crawler->filter('form a')->eq(0)->attr('href'));
+        self::assertSame('https://example.invalid/privacy', $crawler->filter('form a')->eq(1)->attr('href'));
+    }
+
+    public function testExpiredAndConsumedRecoveryLinksDoNotShowTheResetForm(): void
+    {
+        $account = $this->createActiveAccount(
+            sprintf('browser-recovery-link-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long recovery-link password',
+        );
+        $clock = $this->service(ClockInterface::class);
+        $tokens = $this->service(IdentityTokenManager::class);
+        $expiredToken = $tokens->issue(
+            $account,
+            TokenPurpose::PasswordRecovery,
+            $clock->now()->modify('-1 minute'),
+        );
+        $consumedToken = $tokens->issue(
+            $account,
+            TokenPurpose::PasswordRecovery,
+            $clock->now()->modify('+10 minutes'),
+        );
+        $this->entityManager->flush();
+        $tokens->consume($consumedToken, TokenPurpose::PasswordRecovery, $clock->now());
+
+        foreach ([$expiredToken, $consumedToken] as $token) {
+            $this->client->request('GET', '/recovery/reset/'.$token);
+
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('main', 'This recovery link is invalid or has expired.');
+            self::assertSelectorNotExists('input[type="password"]');
+        }
+    }
+
+    public function testRegistrationValidationCsrfAndEmailVerificationJourney(): void
+    {
+        $email = sprintf('browser-signup-%s@example.test', bin2hex(random_bytes(6)));
+        $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->client->setServerParameter('HTTP_HOST', 'localhost');
+        $this->client->setServerParameter('HTTP_X_FORWARDED_HOST', 'attacker.example');
+        $this->resetLimiter('limiter.identity_signup', $remoteAddress);
+
+        $crawler = $this->client->request('GET', '/register');
+        $invalidForm = $crawler->selectButton('Create account')->form([
+            'form[email]' => 'not-an-email',
+            'form[password]' => 'short',
+        ]);
+        $crawler = $this->client->submit($invalidForm);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#form_policy_acknowledged_errors', 'You must agree to the Terms and Privacy Policy');
+        self::assertSame('true', $crawler->filter('#form_email')->attr('aria-invalid'));
+        self::assertSame('true', $crawler->filter('#form_password')->attr('aria-invalid'));
+        self::assertStringContainsString(
+            'form_email_error1',
+            (string) $crawler->filter('#form_email')->attr('aria-describedby'),
+        );
+        self::assertStringContainsString(
+            'form_password_error1',
+            (string) $crawler->filter('#form_password')->attr('aria-describedby'),
+        );
+
+        $this->client->request('POST', '/register', [
+            'form' => [
+                'email' => $email,
+                'password' => 'a sufficiently long signup password',
+            ],
+        ]);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.field-errors');
+
+        $crawler = $this->client->request('GET', '/register');
+        $form = $crawler->selectButton('Create account')->form([
+            'form[given_name]' => 'Ada',
+            'form[family_name]' => 'Lovelace',
+            'form[email]' => $email,
+            'form[password]' => 'a sufficiently long signup password',
+        ] + $this->legalConsentFields());
+        $this->client->submit($form);
+        $payload = $this->identityEmailPayload();
+        $html = $payload['html'] ?? null;
+        $text = $payload['text'] ?? null;
+        self::assertIsString($html);
+        self::assertIsString($text);
+        self::assertStringContainsString('/verify-email/', $html);
+        self::assertStringContainsString($this->identityPublicBaseUrl().'/verify-email/', $text);
+        self::assertStringNotContainsString('attacker.example', $html.$text);
+        self::assertStringNotContainsString('/api/', $html.$text);
+        $verifyPath = $this->emailPath($text);
+
+        self::assertResponseRedirects('/register');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[role="status"]', 'If an account can be registered');
+
+        $account = $this->service(EntityManagerInterface::class)
+            ->getRepository(LocalAccount::class)
+            ->findOneBy(['email' => $email]);
+        self::assertInstanceOf(LocalAccount::class, $account);
+        self::assertSame(AccountState::PendingVerification, $account->getState());
+        self::assertSame('Ada', $account->getGivenName());
+        self::assertSame('Lovelace', $account->getFamilyName());
+        self::assertSame('Ada Lovelace', $account->getDisplayName());
+        $consent = $this->entityManager->getRepository(AccountLegalConsent::class)->findOneBy(['account' => $account]);
+        self::assertInstanceOf(AccountLegalConsent::class, $consent);
+        self::assertSame('test-terms-policy', $consent->getTermsPolicyIdentifier());
+        self::assertSame('test-privacy-policy', $consent->getPrivacyPolicyIdentifier());
+        self::assertNotContains('ROLE_SUPER_ADMIN', $account->getRoles());
+
+        $crawler = $this->client->request('GET', $verifyPath);
+        self::assertResponseIsSuccessful();
+        $this->client->submit($crawler->selectButton('Confirm')->form());
+        self::assertResponseRedirects('/signin');
+        $this->client->followRedirect();
+
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $this->entityManager->clear();
+        $account = $this->entityManager->getRepository(LocalAccount::class)->find($accountId);
+        self::assertInstanceOf(LocalAccount::class, $account);
+        self::assertSame(AccountState::Active, $account->getState());
+        self::assertNotContains('ROLE_SUPER_ADMIN', $account->getRoles());
+    }
+
+    public function testRegistrationFailsClosedWithoutConfiguredLegalPoliciesEvenWithAcknowledgement(): void
+    {
+        static::getContainer()->set(
+            LegalPolicyConfiguration::class,
+            new LegalPolicyConfiguration('', '', '', '', '', '', '', ''),
+        );
+        $email = sprintf('browser-signup-no-policies-%s@example.test', bin2hex(random_bytes(6)));
+        $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_signup', $remoteAddress);
+
+        $crawler = $this->client->request('GET', '/register');
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        $form = $crawler->selectButton('Create account')->form([
+            'form[given_name]' => 'Grace',
+            'form[family_name]' => 'Hopper',
+            'form[email]' => $email,
+            'form[password]' => 'a sufficiently long signup password',
+            'form[policy_acknowledged]' => '1',
+        ]);
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
+        self::assertSame(0, $this->entityManager->getRepository(AccountLegalConsent::class)->count([]));
+    }
+
+    public function testSelfSignupCannotSubmitSuperadminRole(): void
+    {
+        $email = sprintf('browser-role-escalation-%s@example.test', bin2hex(random_bytes(6)));
+        $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_signup', $remoteAddress);
+        $crawler = $this->client->request('GET', '/register');
+        $form = $crawler->selectButton('Create account')->form([
+            'form[given_name]' => 'Role',
+            'form[family_name]' => 'Attempt',
+            'form[email]' => $email,
+            'form[password]' => 'a sufficiently long signup password',
+        ] + $this->legalConsentFields());
+        $values = $form->getPhpValues();
+        $values['form']['roles'] = ['ROLE_SUPER_ADMIN'];
+        $this->client->request('POST', '/register', $values);
+
+        self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
+    }
+
+    public function testInvalidRegistrationCsrfDoesNotConsumeIpQuota(): void
+    {
+        $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_signup', $remoteAddress);
+
+        $this->client->request('POST', '/register', [
+            'form' => [
+                'email' => 'csrf-quota@example.test',
+                'password' => 'a sufficiently long signup password',
+            ],
+        ]);
+        self::assertResponseIsSuccessful();
+
+        $limiter = static::getContainer()->get('limiter.identity_signup');
+        self::assertInstanceOf(RateLimiterFactoryInterface::class, $limiter);
+        $accepted = 0;
+
+        for ($attempt = 0; $attempt < 5; ++$attempt) {
+            if ($limiter->create($remoteAddress)->consume()->isAccepted()) {
+                ++$accepted;
+            }
+        }
+
+        self::assertSame(5, $accepted);
+    }
+
+    public function testInvitationAcceptanceUsesBrowserFormAndLifecycle(): void
+    {
+        $account = new LocalAccount(sprintf('browser-invitation-%s@example.test', bin2hex(random_bytes(6))));
+        $workflow = $this->service(Registry::class)->get($account, 'identity_account');
+        $workflow->apply($account, 'admin_invite');
+        $this->entityManager->persist($account);
+        $this->entityManager->flush();
+
+        $token = $this->service(IdentityTokenManager::class)->issue(
+            $account,
+            TokenPurpose::Invitation,
+            $this->service(ClockInterface::class)->now()->modify('+1 hour'),
+        );
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/invitation/accept/'.$token);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('form input[type="checkbox"]'));
+        self::assertSame('https://terms.example.test/policy', $crawler->filter('form a')->eq(0)->attr('href'));
+        self::assertSame('https://privacy.example.test/policy', $crawler->filter('form a')->eq(1)->attr('href'));
+        self::assertSame('Terms', trim($crawler->filter('form a')->eq(0)->text()));
+        self::assertSame('Privacy Policy', trim($crawler->filter('form a')->eq(1)->text()));
+        self::assertSelectorTextContains('#form_password_help', '12 and 1024 bytes');
+        self::assertStringContainsString(
+            'form_password_help',
+            (string) $crawler->filter('#form_password')->attr('aria-describedby'),
+        );
+        self::assertSame('new-password', $crawler->filter('#form_password')->attr('autocomplete'));
+        $form = $crawler->selectButton('Accept invitation')->form([
+            'form[given_name]' => 'Invited',
+            'form[family_name]' => 'Person',
+            'form[password]' => 'a sufficiently long invited password',
+        ] + $this->legalConsentFields());
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/signin');
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $this->entityManager->clear();
+        $account = $this->entityManager->getRepository(LocalAccount::class)->find($accountId);
+        self::assertInstanceOf(LocalAccount::class, $account);
+        self::assertSame(AccountState::Active, $account->getState());
+        self::assertSame('Invited', $account->getGivenName());
+        self::assertSame('Person', $account->getFamilyName());
+        self::assertSame('Invited Person', $account->getDisplayName());
+        self::assertInstanceOf(AccountLegalConsent::class, $this->entityManager
+            ->getRepository(AccountLegalConsent::class)
+            ->findOneBy(['account' => $account]));
+        self::assertTrue($this->service(UserPasswordHasherInterface::class)->isPasswordValid(
+            $account,
+            'a sufficiently long invited password',
+        ));
+        self::assertNull($this->service(IdentityTokenManager::class)->consume(
+            $token,
+            TokenPurpose::Invitation,
+            $this->service(ClockInterface::class)->now(),
+        ));
+    }
+
+    public function testRecoveryRequestIsGenericAndCompletesThroughBrowserReset(): void
+    {
+        $email = sprintf('browser-recovery-%s@example.test', bin2hex(random_bytes(6)));
+        $account = $this->createActiveAccount($email, 'an existing recovery password');
+        $remoteAddress = sprintf('203.0.113.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_recovery', $remoteAddress);
+
+        $unknownRequest = $this->submitRecoveryRequest('missing-'.$email);
+        $knownRequest = $this->submitRecoveryRequest($email);
+        self::assertSame($unknownRequest['response'], $knownRequest['response']);
+        $recoveryMessage = $knownRequest['message'];
+        $sentMessageTypes = array_map(
+            static fn ($envelope): string => get_debug_type($envelope->getMessage()),
+            $this->transport()->getSent(),
+        );
+        self::assertInstanceOf(
+            RequestPasswordRecovery::class,
+            $recoveryMessage,
+            'Queued message types: '.implode(', ', $sentMessageTypes),
+        );
+        self::assertStringNotContainsString($email, serialize($recoveryMessage));
+        $this->service(RequestPasswordRecoveryHandler::class)($recoveryMessage);
+
+        $payload = $this->identityEmailPayload();
+        $html = $payload['html'] ?? null;
+        $text = $payload['text'] ?? null;
+        self::assertIsString($html);
+        self::assertIsString($text);
+        self::assertStringContainsString('/recovery/reset/', $html);
+        self::assertStringContainsString($this->identityPublicBaseUrl().'/recovery/reset/', $text);
+        self::assertStringNotContainsString('/api/', $html.$text);
+
+        $crawler = $this->client->request('GET', $this->emailPath($text));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#form_password_help', '12 and 1024 bytes');
+        self::assertStringContainsString(
+            'form_password_help',
+            (string) $crawler->filter('#form_password')->attr('aria-describedby'),
+        );
+        self::assertSame('new-password', $crawler->filter('#form_password')->attr('autocomplete'));
+        $form = $crawler->selectButton('Reset password')->form([
+            'form[password]' => 'a new and stronger recovery password',
+        ]);
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/signin');
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $this->entityManager->clear();
+        $account = $this->entityManager->getRepository(LocalAccount::class)->find($accountId);
+        self::assertInstanceOf(LocalAccount::class, $account);
+        self::assertTrue($this->service(UserPasswordHasherInterface::class)->isPasswordValid(
+            $account,
+            'a new and stronger recovery password',
+        ));
+    }
+
+    public function testUncheckedAndStaleSignupConsentAreRejected(): void
+    {
+        $email = sprintf('browser-consent-%s@example.test', bin2hex(random_bytes(6)));
+        $crawler = $this->client->request('GET', '/register');
+        $form = $crawler->selectButton('Create account')->form([
+            'form[given_name]' => 'Consent',
+            'form[family_name]' => 'Person',
+            'form[email]' => $email,
+            'form[password]' => 'a sufficiently long signup password',
+        ]);
+        $this->client->submit($form);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.field-errors');
+        self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
+        self::assertSame(0, $this->entityManager->getRepository(AccountLegalConsent::class)->count([]));
+
+        $crawler = $this->client->request('GET', '/register');
+        $form = $crawler->selectButton('Create account')->form([
+            'form[given_name]' => 'Consent',
+            'form[family_name]' => 'Person',
+            'form[email]' => $email,
+            'form[password]' => 'a sufficiently long signup password',
+        ] + $this->legalConsentFields(termsVersion: 'stale-version'));
+        $this->client->submit($form);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSelectorTextContains('[role="alert"]', 'policy changed');
+        self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
+        self::assertSame(0, $this->entityManager->getRepository(AccountLegalConsent::class)->count([]));
+    }
+
+    public function testUnavailablePoliciesKeepPlaceholderLinksWithoutNotice(): void
+    {
+        static::getContainer()->set(LegalPolicyConfiguration::class, new LegalPolicyConfiguration(
+            '',
+            '',
+            '',
+            'https://example.invalid/terms',
+            '',
+            '',
+            '',
+            'https://example.invalid/privacy',
+        ));
+
+        $this->client->request('GET', '/terms');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[role="status"]', 'does not represent legal terms');
+        $this->client->request('GET', '/privacy');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[role="status"]', 'does not represent a privacy policy');
+
+        $this->client->request('GET', '/register');
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        self::assertSelectorNotExists('[role="note"]');
+        self::assertSame('https://example.invalid/terms', $this->client->getCrawler()->filter('form a')->eq(0)->attr('href'));
+        self::assertSame('https://example.invalid/privacy', $this->client->getCrawler()->filter('form a')->eq(1)->attr('href'));
+        self::assertCount(1, $this->client->getCrawler()->filter('form input[type="checkbox"]'));
+        self::assertSelectorExists('form button[type="submit"]:not([disabled])');
+    }
+
+    public function testInvalidPolicyUrlsUseSafePlaceholdersWhenPoliciesAreUnavailable(): void
+    {
+        static::getContainer()->set(LegalPolicyConfiguration::class, new LegalPolicyConfiguration(
+            '',
+            '',
+            '',
+            'javascript:alert(1)',
+            '',
+            '',
+            '',
+            '/privacy',
+        ));
+
+        $crawler = $this->client->request('GET', '/register');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        self::assertSame('https://example.invalid/terms', $crawler->filter('form a')->eq(0)->attr('href'));
+        self::assertSame('https://example.invalid/privacy', $crawler->filter('form a')->eq(1)->attr('href'));
+        self::assertCount(1, $crawler->filter('form input[type="checkbox"]'));
+        self::assertSelectorNotExists('[role="note"]');
+        self::assertStringNotContainsString('javascript:alert(1)', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('href="/privacy"', (string) $this->client->getResponse()->getContent());
+        self::assertSelectorExists('form button[type="submit"]:not([disabled])');
+    }
+
+    public function testLegalPolicyPagesEscapeConfiguredContent(): void
+    {
+        $content = '<script>legal-policy-marker</script> & marker';
+        static::getContainer()->set(LegalPolicyConfiguration::class, new LegalPolicyConfiguration(
+            'test-terms-policy',
+            'test-terms-version',
+            $content,
+            'https://terms.example.test/policy',
+            'test-privacy-policy',
+            'test-privacy-version',
+            $content,
+            'https://privacy.example.test/policy',
+        ));
+
+        foreach (['/terms', '/privacy'] as $path) {
+            $this->client->request('GET', $path);
+
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString(
+                '&lt;script&gt;legal-policy-marker&lt;/script&gt; &amp; marker',
+                (string) $this->client->getResponse()->getContent(),
+            );
+            self::assertSelectorTextContains('.whitespace-pre-line', $content);
+            self::assertSelectorNotExists('.whitespace-pre-line script');
+        }
+    }
+
+    public function testLegalPolicyUrlsAreAvailableToRegistrationRendering(): void
+    {
+        $this->client->request('GET', '/register');
+
+        self::assertResponseIsSuccessful();
+        $policies = $this->service(LegalPolicyConfiguration::class);
+        $terms = $policies->terms();
+        $privacy = $policies->privacy();
+        self::assertInstanceOf(LegalPolicy::class, $terms);
+        self::assertInstanceOf(LegalPolicy::class, $privacy);
+        self::assertSame('https://terms.example.test/policy', $terms->url);
+        self::assertSame('https://privacy.example.test/policy', $privacy->url);
+    }
+
+    public function testLegalPoliciesRequireAbsoluteHttpUrls(): void
+    {
+        $content = 'Test fixture only; not approved legal content.';
+        $policies = new LegalPolicyConfiguration(
+            'test-terms-policy',
+            'test-version-1',
+            $content,
+            'https://terms.example.test/policy',
+            'test-privacy-policy',
+            'test-version-1',
+            $content,
+            'http://privacy.example.test/policy',
+        );
+
+        self::assertTrue($policies->isAvailable());
+        self::assertSame('https://terms.example.test/policy', $policies->terms()?->url);
+        self::assertSame('http://privacy.example.test/policy', $policies->privacy()?->url);
+
+        $unapprovedPolicies = new LegalPolicyConfiguration(
+            '',
+            '',
+            '',
+            'https://terms.example.test/policy',
+            '',
+            '',
+            '',
+            'https://privacy.example.test/policy',
+        );
+        self::assertFalse($unapprovedPolicies->isAvailable());
+
+        foreach (['', '/terms', 'javascript:alert(1)', 'data:text/html,policy', 'ftp://example.test/terms', 'https://'] as $url) {
+            $policies = new LegalPolicyConfiguration(
+                'test-terms-policy',
+                'test-version-1',
+                $content,
+                $url,
+                'test-privacy-policy',
+                'test-version-1',
+                $content,
+                'https://privacy.example.test/policy',
+            );
+
+            self::assertFalse($policies->isAvailable());
+            self::assertNull($policies->terms());
+            self::assertInstanceOf(LegalPolicy::class, $policies->privacy());
+        }
+    }
+
+    public function testLoginRejectsInvalidPendingAndDisabledAccountsWithGenericErrors(): void
+    {
+        $valid = $this->createActiveAccount(
+            sprintf('browser-login-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long correct password',
+        );
+        $pending = new LocalAccount(sprintf('browser-pending-%s@example.test', bin2hex(random_bytes(6))));
+        $pending->setPasswordHash($this->service(UserPasswordHasherInterface::class)->hashPassword($pending, 'a sufficiently long correct password'));
+        $disabled = new LocalAccount(sprintf('browser-disabled-%s@example.test', bin2hex(random_bytes(6))));
+        $disabled->setWorkflowState(AccountState::Disabled->value);
+        $disabled->setPasswordHash($this->service(UserPasswordHasherInterface::class)->hashPassword($disabled, 'a sufficiently long correct password'));
+        $this->entityManager->persist($pending);
+        $this->entityManager->persist($disabled);
+        $this->entityManager->flush();
+
+        $this->postLogin($valid->getEmail(), 'incorrect password');
+        self::assertResponseRedirects('/signin');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.notice-error', 'Sign-in failed. Check your email and password');
+
+        foreach ([$pending, $disabled] as $account) {
+            $this->postLogin($account->getEmail(), 'a sufficiently long correct password');
+            self::assertResponseRedirects('/signin');
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('.notice-error', 'Sign-in failed. Check your email and password');
+        }
+
+        $this->client->request('GET', '/signin');
+        self::assertSelectorExists('input[name="_csrf_token"]');
+    }
+
+    public function testLoginRateLimitAppliesAcrossDifferentEmailAddresses(): void
+    {
+        $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication_ip', $remoteAddress);
+
+        for ($attempt = 0; $attempt < 10; ++$attempt) {
+            $this->postLogin(
+                sprintf('browser-ip-limit-%d-%s@example.test', $attempt, bin2hex(random_bytes(6))),
+                'incorrect password',
+            );
+            self::assertResponseRedirects('/signin');
+        }
+
+        $this->postLogin(sprintf('browser-ip-limit-final-%s@example.test', bin2hex(random_bytes(6))), 'incorrect password');
+        self::assertResponseRedirects('/signin');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.notice-error', 'Sign-in failed. Check your email and password');
+
+        $limiter = static::getContainer()->get('limiter.identity_authentication_ip');
+        self::assertInstanceOf(RateLimiterFactoryInterface::class, $limiter);
+        self::assertFalse($limiter->create($remoteAddress)->consume()->isAccepted());
+    }
+
+    public function testLoginRejectsOversizedEmailAndPasswordBeforeAuthenticating(): void
+    {
+        $password = 'a sufficiently long boundary password';
+        $email = str_repeat('a', 240).'@example.test';
+        $account = $this->createActiveAccount($email, $password);
+        $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication_ip', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication', hash('sha256', $email));
+
+        $this->postLogin($email.'  ', $password);
+        self::assertResponseRedirects('/signin');
+
+        for ($attempt = 0; $attempt < 10; ++$attempt) {
+            $this->postLogin($email, str_repeat('x', 1025));
+            self::assertResponseRedirects('/signin');
+        }
+
+        $this->resetLimiter('limiter.identity_authentication_ip', $remoteAddress);
+        $this->postLogin($account->getEmail(), $password);
+        self::assertResponseRedirects('/');
+        $this->client->request('GET', '/account');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testStandardLoginRedirectDropsHostFromAbsoluteTargetPath(): void
+    {
+        $email = sprintf('browser-target-%s@example.test', bin2hex(random_bytes(6)));
+        $password = 'a sufficiently long target password';
+        $account = $this->createActiveAccount($email, $password);
+        $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication_ip', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication', hash('sha256', $email));
+
+        $this->client->request('GET', '/account?tab=settings');
+        self::assertResponseRedirects('/signin');
+        $crawler = $this->client->followRedirect();
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $session = $this->client->getRequest()->getSession();
+        $session->set('_security_main.target_path', 'https://attacker.example/account?tab=settings');
+        $session->save();
+
+        $this->client->request('POST', '/signin', [
+            'email' => $account->getEmail(),
+            'password' => $password,
+            '_csrf_token' => $csrfToken,
+        ]);
+
+        self::assertSame('/account?tab=settings', $this->client->getResponse()->headers->get('Location'));
+    }
+
+    public function testLoginUsesSafeTargetPathAndMfaDoesNotAuthenticateBeforeVerification(): void
+    {
+        $plainPassword = 'a sufficiently long MFA password';
+        $secret = TOTP::create(clock: $this->service(ClockInterface::class))->getSecret();
+        $account = $this->createActiveAccount(
+            sprintf('browser-mfa-%s@example.test', bin2hex(random_bytes(6))),
+            $plainPassword,
+        );
+        $account->setTotpSecret($this->service(SecretCipher::class)->encrypt($secret));
+        $account->setTotpEnabled(true);
+        $this->entityManager->flush();
+        $this->resetLimiter('limiter.identity_authentication', hash('sha256', $account->getEmail()));
+        $this->resetLimiter('limiter.identity_mfa', (string) $account->getId());
+
+        $this->client->request('GET', '/account?tab=settings');
+        self::assertResponseRedirects('/signin');
+        $crawler = $this->client->followRedirect();
+        $initialSessionId = $this->client->getRequest()->getSession()->getId();
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+
+        $this->client->request('POST', '/signin?next=https%3A%2F%2Fattacker.example', [
+            'email' => $account->getEmail(),
+            'password' => $plainPassword,
+            '_csrf_token' => $csrfToken,
+        ]);
+        self::assertResponseRedirects('/signin/mfa');
+        $pendingSession = $this->client->getRequest()->getSession();
+        self::assertNotSame($initialSessionId, $pendingSession->getId());
+        self::assertArrayNotHasKey('_security_main', $pendingSession->all());
+        self::assertSame($account->getId(), $this->service(PendingMfaSession::class)->accountId($pendingSession));
+
+        $crawler = $this->client->request('GET', '/signin/mfa');
+        self::assertResponseIsSuccessful();
+        self::assertSame('text', $crawler->filter('#code')->attr('inputmode'));
+        self::assertSame('one-time-code', $crawler->filter('#code')->attr('autocomplete'));
+
+        $pending = $pendingSession->get(PendingMfaSession::KEY);
+        self::assertIsArray($pending);
+        self::assertSame(['account_id', 'security_version', 'expires_at'], array_keys($pending));
+        $pending['expires_at'] = $this->service(ClockInterface::class)->now()->getTimestamp() - 1;
+        $pendingSession->set(PendingMfaSession::KEY, $pending);
+        $pendingSession->save();
+        $this->client->request('GET', '/signin/mfa');
+        self::assertResponseRedirects('/signin');
+        self::assertArrayNotHasKey(PendingMfaSession::KEY, $this->client->getRequest()->getSession()->all());
+
+        $crawler = $this->client->followRedirect();
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $this->client->request('POST', '/signin', [
+            'email' => $account->getEmail(),
+            'password' => $plainPassword,
+            '_csrf_token' => $csrfToken,
+        ]);
+        self::assertResponseRedirects('/signin/mfa');
+
+        $this->client->request('POST', '/signin/mfa', ['code' => 'not-a-code', '_csrf_token' => 'invalid']);
+        self::assertResponseRedirects('/signin/mfa');
+        self::assertArrayNotHasKey('_security_main', $this->client->getRequest()->getSession()->all());
+
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.notice-error', 'We could not verify your sign-in');
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $this->client->request('POST', '/signin/mfa', ['code' => 'not-a-code', '_csrf_token' => $csrfToken]);
+        self::assertResponseRedirects('/signin/mfa');
+        self::assertArrayNotHasKey('_security_main', $this->client->getRequest()->getSession()->all());
+
+        $crawler = $this->client->followRedirect();
+        for ($attempt = 0; $attempt < 5; ++$attempt) {
+            $crawler = $this->client->request('GET', '/signin/mfa');
+            $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+            self::assertIsString($csrfToken);
+            $this->client->request('POST', '/signin/mfa', [
+                'code' => str_repeat('1', 33),
+                '_csrf_token' => $csrfToken,
+            ]);
+            self::assertResponseRedirects('/signin/mfa');
+        }
+
+        $crawler = $this->client->request('GET', '/signin/mfa');
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $session = $this->client->getRequest()->getSession();
+        $session->set('_security_main.target_path', 'https://attacker.example/account?tab=settings');
+        $session->save();
+        $code = TOTP::createFromSecret($secret, $this->service(ClockInterface::class))
+            ->at(max(0, $this->service(ClockInterface::class)->now()->getTimestamp()));
+        $this->client->request('POST', '/signin/mfa', ['code' => $code, '_csrf_token' => $csrfToken]);
+
+        $location = $this->client->getResponse()->headers->get('Location');
+        self::assertIsString($location);
+        self::assertSame('/account?tab=settings', $location);
+        self::assertSame('/account', parse_url($location, PHP_URL_PATH));
+        self::assertSame('tab=settings', parse_url($location, PHP_URL_QUERY));
+        self::assertArrayNotHasKey(PendingMfaSession::KEY, $this->client->getRequest()->getSession()->all());
+        $this->client->request('GET', '/account');
+        self::assertResponseIsSuccessful();
+
+        $serializedSession = serialize($this->client->getRequest()->getSession()->all());
+        self::assertStringNotContainsString((string) $account->getPassword(), $serializedSession);
+        self::assertStringNotContainsString((string) $account->getTotpSecret(), $serializedSession);
+        self::assertStringNotContainsString($secret, $serializedSession);
+    }
+
+    public function testMfaEnrollmentRequiresAuthenticationAndValidCsrfTokens(): void
+    {
+        $this->client->request('GET', '/account/mfa');
+        self::assertResponseRedirects('/signin');
+
+        $password = 'a sufficiently long enrollment password';
+        $account = $this->createActiveAccount(
+            sprintf('browser-enrollment-csrf-%s@example.test', bin2hex(random_bytes(6))),
+            $password,
+        );
+        $this->signInForMfaEnrollment($account, $password);
+
+        $this->client->request('POST', '/account/mfa/enroll', ['_csrf_token' => 'invalid']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertNull($account->getTotpSecret());
+    }
+
+    public function testMfaEnrollmentConfirmsCodeAndDisplaysRecoveryCodesOnlyOnce(): void
+    {
+        $password = 'a sufficiently long enrollment password';
+        $account = $this->createActiveAccount(
+            sprintf('browser-enrollment-success-%s@example.test', bin2hex(random_bytes(6))),
+            $password,
+        );
+        $this->signInForMfaEnrollment($account, $password);
+
+        $this->client->request('GET', '/account');
+        self::assertSelectorExists('a[href="/account/mfa"]');
+        $crawler = $this->client->request('GET', '/account/mfa');
+        $startToken = $crawler->filter('form[action="/account/mfa/enroll"] input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($startToken);
+
+        $crawler = $this->client->request('POST', '/account/mfa/enroll', ['_csrf_token' => $startToken]);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        $secret = $crawler->filter('#mfa-manual-secret code')->text();
+        $uri = $crawler->filter('#mfa-provisioning-uri code')->text();
+        self::assertStringStartsWith('otpauth://totp/', $uri);
+        if ($secret === '') {
+            self::fail('The enrollment page did not expose a manual secret.');
+        }
+        $confirmToken = $crawler->filter('form[action="/account/mfa/confirm"] input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($confirmToken);
+
+        $clock = $this->service(ClockInterface::class);
+        $code = TOTP::createFromSecret($secret, $clock)->at(max(0, $clock->now()->getTimestamp()));
+        $this->resetLimiter('limiter.identity_mfa', (string) $account->getId());
+        $crawler = $this->client->request('POST', '/account/mfa/confirm', [
+            'code' => $code,
+            '_csrf_token' => $confirmToken,
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        self::assertSelectorTextContains('[role="status"]', 'Store these recovery codes securely');
+        self::assertSelectorCount(10, 'ul[aria-label="One-time recovery codes"] li code');
+        $firstRecoveryCode = $crawler->filter('ul[aria-label="One-time recovery codes"] li code')->first()->text();
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $this->entityManager = $this->service(EntityManagerInterface::class);
+        $this->entityManager->clear();
+        $account = $this->entityManager->getRepository(LocalAccount::class)->find($accountId);
+        self::assertInstanceOf(LocalAccount::class, $account);
+        self::assertTrue($account->isTotpEnabled());
+
+        $this->client->request('POST', '/account/mfa/confirm', [
+            'code' => $code,
+            '_csrf_token' => $confirmToken,
+        ]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertStringNotContainsString($firstRecoveryCode, (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testMfaEnrollmentRejectsInvalidCodesAndKeepsPendingEnrollmentAvailable(): void
+    {
+        $password = 'a sufficiently long enrollment password';
+        $account = $this->createActiveAccount(
+            sprintf('browser-enrollment-invalid-%s@example.test', bin2hex(random_bytes(6))),
+            $password,
+        );
+        $this->signInForMfaEnrollment($account, $password);
+
+        $crawler = $this->client->request('GET', '/account/mfa');
+        $startToken = $crawler->filter('form[action="/account/mfa/enroll"] input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($startToken);
+        $crawler = $this->client->request('POST', '/account/mfa/enroll', ['_csrf_token' => $startToken]);
+        self::assertResponseIsSuccessful();
+
+        $secret = $crawler->filter('#mfa-manual-secret code')->text();
+        if ($secret === '') {
+            self::fail('The enrollment page did not expose a manual secret.');
+        }
+        $confirmToken = $crawler->filter('form[action="/account/mfa/confirm"] input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($confirmToken);
+        $clock = $this->service(ClockInterface::class);
+        $validCode = TOTP::createFromSecret($secret, $clock)->at(max(0, $clock->now()->getTimestamp()));
+        $invalidCode = $validCode === '000000' ? '000001' : '000000';
+
+        $crawler = $this->client->request('POST', '/account/mfa/confirm', [
+            'code' => $invalidCode,
+            '_csrf_token' => $confirmToken,
+        ]);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[role="alert"]', 'We could not verify the code');
+        self::assertStringContainsString($secret, (string) $this->client->getResponse()->getContent());
+        self::assertFalse($account->isTotpEnabled());
+    }
+
+    public function testMfaEnrollmentIsUnavailableForDisabledAndAlreadyEnabledAccounts(): void
+    {
+        $enabled = $this->createActiveAccount(
+            sprintf('browser-enrollment-enabled-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long enabled password',
+        );
+        $secret = TOTP::create(clock: $this->service(ClockInterface::class))->getSecret();
+        $enabled->setTotpSecret($this->service(SecretCipher::class)->encrypt($secret));
+        $enabled->setTotpEnabled(true);
+        $this->entityManager->flush();
+
+        $this->client->loginUser($enabled);
+        $this->client->request('GET', '/account');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Multi-factor authentication is enabled');
+        self::assertSelectorNotExists('a[href="/account/mfa"]');
+        $this->client->request('GET', '/account/mfa');
+        self::assertResponseStatusCodeSame(403);
+
+        $disabled = new LocalAccount(sprintf('browser-enrollment-disabled-%s@example.test', bin2hex(random_bytes(6))));
+        $disabled->setWorkflowState(AccountState::Disabled->value);
+        $this->entityManager->persist($disabled);
+        $this->entityManager->flush();
+        $this->client->loginUser($disabled);
+        $this->client->request('GET', '/account/mfa');
+        self::assertResponseRedirects('/signin');
+    }
+
+    public function testAccountPageRequiresAuthentication(): void
+    {
+        $this->client->request('GET', '/account');
+
+        self::assertResponseRedirects('/signin');
+    }
+
+    public function testAccountPagePrefillsTheCurrentDisplayName(): void
+    {
+        $account = $this->createActiveAccount(
+            sprintf('browser-profile-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long profile password',
+        );
+        $account->setDisplayName('Current display name');
+        $this->entityManager->flush();
+        $this->client->loginUser($account);
+
+        $crawler = $this->client->request('GET', '/account');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            'Current display name',
+            $crawler->filter('input[name="form[display_name]"]')->attr('value'),
+        );
+        self::assertSelectorExists('input[name="form[_token]"]');
+    }
+
+    public function testAccountProfileUpdateChangesOnlyTheAuthenticatedAccount(): void
+    {
+        $account = $this->createActiveAccount(
+            sprintf('browser-profile-owner-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long profile owner password',
+        );
+        $account->setDisplayName('Original owner name');
+        $otherAccount = $this->createActiveAccount(
+            sprintf('browser-profile-other-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long other profile password',
+        );
+        $otherAccount->setDisplayName('Other account name');
+        $this->entityManager->flush();
+        $accountId = $account->getId();
+        $otherAccountId = $otherAccount->getId();
+        self::assertNotNull($accountId);
+        self::assertNotNull($otherAccountId);
+        $this->client->loginUser($account);
+
+        $crawler = $this->client->request('GET', '/account');
+        $csrfToken = $crawler->filter('input[name="form[_token]"]')->attr('value');
+        $newDisplayName = str_repeat('n', 120);
+        self::assertIsString($csrfToken);
+        $this->client->request('POST', '/account?account_id='.$otherAccountId, [
+            'form' => [
+                'display_name' => $newDisplayName,
+                '_token' => $csrfToken,
+            ],
+        ]);
+
+        self::assertResponseRedirects('/account');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[role="status"]', 'Your display name has been updated.');
+        $this->entityManager->clear();
+        $updatedAccount = $this->entityManager->getRepository(LocalAccount::class)->find($accountId);
+        $unchangedAccount = $this->entityManager->getRepository(LocalAccount::class)->find($otherAccountId);
+
+        self::assertInstanceOf(LocalAccount::class, $updatedAccount);
+        self::assertInstanceOf(LocalAccount::class, $unchangedAccount);
+        self::assertSame($newDisplayName, $updatedAccount->getDisplayName());
+        self::assertSame('Other account name', $unchangedAccount->getDisplayName());
+    }
+
+    public function testAccountProfileRejectsBlankAndOverlongDisplayNames(): void
+    {
+        $account = $this->createActiveAccount(
+            sprintf('browser-profile-validation-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long profile validation password',
+        );
+        $account->setDisplayName('Original display name');
+        $this->entityManager->flush();
+        $this->client->loginUser($account);
+
+        foreach (['', str_repeat('x', 121)] as $invalidDisplayName) {
+            $crawler = $this->client->request('GET', '/account');
+            $form = $crawler->selectButton('Save display name')->form([
+                'form[display_name]' => $invalidDisplayName,
+            ]);
+            $this->client->submit($form);
+
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('#form_display_name_errors.field-errors');
+            self::assertNotSame('', trim($this->client->getCrawler()->filter('#form_display_name_errors')->text()));
+            self::assertSame('Original display name', $account->getDisplayName());
+        }
+    }
+
+    public function testAccountProfileRejectsMissingCsrfToken(): void
+    {
+        $account = $this->createActiveAccount(
+            sprintf('browser-profile-csrf-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long profile csrf password',
+        );
+        $account->setDisplayName('Original display name');
+        $this->entityManager->flush();
+        $this->client->loginUser($account);
+
+        $this->client->request('POST', '/account', [
+            'form' => ['display_name' => 'Attempted change'],
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.field-errors');
+        self::assertSame('Original display name', $account->getDisplayName());
+    }
+
+    public function testRecoveryResetInvalidatesPendingMfaChallenge(): void
+    {
+        $email = sprintf('browser-mfa-recovery-%s@example.test', bin2hex(random_bytes(6)));
+        $password = 'a sufficiently long MFA recovery password';
+        $secret = TOTP::create(clock: $this->service(ClockInterface::class))->getSecret();
+        $account = $this->createActiveAccount($email, $password);
+        $account->setTotpSecret($this->service(SecretCipher::class)->encrypt($secret));
+        $account->setTotpEnabled(true);
+        $this->entityManager->flush();
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication_ip', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication', hash('sha256', $email));
+        $this->resetLimiter('limiter.identity_mfa', (string) $accountId);
+
+        $crawler = $this->client->request('GET', '/signin');
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $this->client->request('POST', '/signin', [
+            'email' => $email,
+            'password' => $password,
+            '_csrf_token' => $csrfToken,
+        ]);
+        self::assertResponseRedirects('/signin/mfa');
+        $session = $this->client->getRequest()->getSession();
+        $pending = $session->get(PendingMfaSession::KEY);
+        self::assertIsArray($pending);
+        self::assertSame(0, $pending['security_version']);
+
+        $this->entityManager = $this->service(EntityManagerInterface::class);
+        $account = $this->entityManager->getRepository(LocalAccount::class)->find($accountId);
+        self::assertInstanceOf(LocalAccount::class, $account);
+        $token = $this->service(IdentityTokenManager::class)->issue(
+            $account,
+            TokenPurpose::PasswordRecovery,
+            $this->service(ClockInterface::class)->now()->modify('+30 minutes'),
+        );
+        $this->entityManager->flush();
+        self::assertTrue($this->service(AccountRecoveryService::class)->reset(
+            $token,
+            'a sufficiently long replacement MFA password',
+        ));
+        self::assertSame(1, $account->getSecurityVersion());
+
+        $crawler = $this->client->request('GET', '/signin/mfa');
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $code = TOTP::createFromSecret($secret, $this->service(ClockInterface::class))
+            ->at(max(0, $this->service(ClockInterface::class)->now()->getTimestamp()));
+        $this->client->request('POST', '/signin/mfa', ['code' => $code, '_csrf_token' => $csrfToken]);
+
+        self::assertResponseRedirects('/signin');
+        self::assertArrayNotHasKey('_security_main', $this->client->getRequest()->getSession()->all());
+        self::assertArrayNotHasKey(PendingMfaSession::KEY, $this->client->getRequest()->getSession()->all());
+    }
+
+    public function testLoginCsrfFailureDoesNotAuthenticateOrClearPendingMfaChallenge(): void
+    {
+        $account = $this->createActiveAccount(
+            sprintf('browser-csrf-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long CSRF password',
+        );
+
+        $this->client->request('GET', '/signin');
+        self::assertSelectorExists('input[name="_csrf_token"]');
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $pendingMfa = $this->service(PendingMfaSession::class);
+        $session = $this->client->getRequest()->getSession();
+        $session->set(PendingMfaSession::KEY, [
+            'account_id' => $accountId,
+            'security_version' => $account->getSecurityVersion(),
+            'expires_at' => $this->service(ClockInterface::class)->now()->getTimestamp() + 300,
+        ]);
+        $session->save();
+        $this->client->request('POST', '/signin', [
+            'email' => $account->getEmail(),
+            'password' => 'a sufficiently long CSRF password',
+        ]);
+
+        self::assertResponseRedirects('/signin');
+        self::assertArrayNotHasKey('_security_main', $this->client->getRequest()->getSession()->all());
+        self::assertSame($accountId, $pendingMfa->accountId($this->client->getRequest()->getSession()));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.notice-error', 'Sign-in failed. Check your email and password');
+    }
+
+    public function testPasswordRecoveryResetInvalidatesExistingAuthenticatedSession(): void
+    {
+        $email = sprintf('browser-session-recovery-%s@example.test', bin2hex(random_bytes(6)));
+        $password = 'a sufficiently long original password';
+        $account = $this->createActiveAccount($email, $password);
+        $remoteAddress = sprintf('203.0.113.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication_ip', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication', hash('sha256', $email));
+
+        $this->postLogin($email, $password);
+        self::assertResponseRedirects('/');
+        $this->client->followRedirect();
+        $this->client->request('GET', '/account');
+        self::assertResponseIsSuccessful();
+
+        $this->entityManager = $this->service(EntityManagerInterface::class);
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $account = $this->entityManager->getRepository(LocalAccount::class)->find($accountId);
+        self::assertInstanceOf(LocalAccount::class, $account);
+        $token = $this->service(IdentityTokenManager::class)->issue(
+            $account,
+            TokenPurpose::PasswordRecovery,
+            $this->service(ClockInterface::class)->now()->modify('+30 minutes'),
+        );
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/recovery/reset/'.$token);
+        $form = $crawler->selectButton('Reset password')->form([
+            'form[password]' => 'a sufficiently long replacement password',
+        ]);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/signin');
+
+        $this->entityManager = $this->service(EntityManagerInterface::class);
+        $this->entityManager->clear();
+        $account = $this->entityManager->getRepository(LocalAccount::class)->find($accountId);
+        self::assertInstanceOf(LocalAccount::class, $account);
+        self::assertSame(1, $account->getSecurityVersion());
+
+        $this->client->request('GET', '/account');
+        self::assertResponseRedirects('/signin');
+    }
+
+    private function postLogin(string $email, string $password): void
+    {
+        $crawler = $this->client->request('GET', '/signin');
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $this->client->request('POST', '/signin', [
+            'email' => $email,
+            'password' => $password,
+            '_csrf_token' => $csrfToken,
+        ]);
+    }
+
+    private function signInForMfaEnrollment(LocalAccount $account, string $password): void
+    {
+        $remoteAddress = sprintf('203.0.113.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication_ip', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication', hash('sha256', $account->getEmail()));
+
+        $this->postLogin($account->getEmail(), $password);
+        self::assertResponseRedirects();
+        for ($redirect = 0; $redirect < 3 && $this->client->getResponse()->isRedirect(); ++$redirect) {
+            $this->client->followRedirect();
+        }
+        self::assertResponseIsSuccessful();
+    }
+
+    /** @return array{response: string, message: RequestPasswordRecovery} */
+    private function submitRecoveryRequest(string $email): array
+    {
+        $crawler = $this->client->request('GET', '/recovery');
+        $form = $crawler->selectButton('Send recovery instructions')->form(['form[email]' => $email]);
+        $this->client->submit($form);
+        $recoveryMessage = null;
+
+        foreach ($this->transport()->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+
+            if ($message instanceof RequestPasswordRecovery) {
+                $recoveryMessage = $message;
+            }
+        }
+
+        self::assertInstanceOf(RequestPasswordRecovery::class, $recoveryMessage, 'No recovery message was queued.');
+        self::assertResponseRedirects('/recovery');
+        $crawler = $this->client->followRedirect();
+
+        return [
+            'response' => trim($crawler->filter('[role="status"]')->text()),
+            'message' => $recoveryMessage,
+        ];
+    }
+
+    private function createActiveAccount(string $email, string $password): LocalAccount
+    {
+        $account = new LocalAccount($email);
+        $account->setWorkflowState(AccountState::Active->value);
+        $account->setPasswordHash($this->service(UserPasswordHasherInterface::class)->hashPassword($account, $password));
+        $this->entityManager->persist($account);
+        $this->entityManager->flush();
+
+        return $account;
+    }
+
+    private function resetLimiter(string $serviceId, string $key): void
+    {
+        $limiter = static::getContainer()->get($serviceId);
+        self::assertInstanceOf(RateLimiterFactoryInterface::class, $limiter);
+        $limiter->create($key)->reset();
+    }
+
+    /** @return array<string, string> */
+    private function legalConsentFields(?string $termsVersion = null): array
+    {
+        $policies = $this->service(LegalPolicyConfiguration::class);
+        $terms = $policies->terms();
+        $privacy = $policies->privacy();
+        self::assertInstanceOf(LegalPolicy::class, $terms);
+        self::assertInstanceOf(LegalPolicy::class, $privacy);
+
+        return [
+            'form[policy_acknowledged]' => '1',
+            'form[terms_policy_identifier]' => $terms->identifier,
+            'form[terms_policy_version]' => $termsVersion ?? $terms->version,
+            'form[privacy_policy_identifier]' => $privacy->identifier,
+            'form[privacy_policy_version]' => $privacy->version,
+        ];
+    }
+
+    private function emailPath(string $body): string
+    {
+        self::assertSame(1, preg_match('~https?://\S+~', $body, $matches));
+
+        if (!isset($matches[0])) {
+            self::fail('No URL was found in the recovery email body.');
+        }
+
+        $path = parse_url($matches[0], PHP_URL_PATH);
+        self::assertIsString($path);
+
+        return $path;
+    }
+
+    private function identityPublicBaseUrl(): string
+    {
+        $baseUrl = $_SERVER['IDENTITY_PUBLIC_BASE_URL'] ?? $_ENV['IDENTITY_PUBLIC_BASE_URL'] ?? null;
+        self::assertIsString($baseUrl);
+
+        return rtrim($baseUrl, '/');
+    }
+
+    /** @return array<string, mixed> */
+    private function identityEmailPayload(): array
+    {
+        foreach ($this->transport()->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+
+            if ($message instanceof DeliverIdentityEmail) {
+                $payload = json_decode($this->service(SecretCipher::class)->decrypt($message->ciphertext), true, flags: JSON_THROW_ON_ERROR);
+                self::assertIsArray($payload);
+
+                /** @var array<string, mixed> $payload */
+                return $payload;
+            }
+        }
+
+        self::fail('No encrypted identity email was queued.');
+    }
+
+    private function transport(): InMemoryTransport
+    {
+        $transport = static::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+
+        return $transport;
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $class
+     * @return T
+     */
+    private function service(string $class): object
+    {
+        $service = static::getContainer()->get($class);
+        self::assertInstanceOf($class, $service);
+
+        return $service;
+    }
+}

@@ -1,0 +1,10 @@
+info:
+  name: Discovery
+  type: folder
+
+request:
+  auth: inherit
+
+docs:
+  content: Public OIDC metadata and signing keys.
+  type: text/markdown

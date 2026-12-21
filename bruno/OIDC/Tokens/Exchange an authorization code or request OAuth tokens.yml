@@ -1,0 +1,262 @@
+info:
+  name: Token Exchange
+  type: http
+  seq: 1
+  tags:
+    - Tokens
+
+http:
+  method: POST
+  url: "{{baseUrl}}/token"
+  body:
+    type: form-urlencoded
+    data:
+      - name: grant_type
+        value: authorization_code
+      - name: client_id
+        value: "{{userClientId}}"
+      - name: code
+        value: "{{authorizationCode}}"
+      - name: redirect_uri
+        value: "{{userClientRedirectUri}}"
+      - name: code_verifier
+        value: "{{pkceCodeVerifier}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response (Public Authorization Code + PKCE exchange)
+    description: OIDC code exchange; `id_token` requires `openid`, and `refresh_token` requires `offline_access`, client permission, and user consent.
+    request:
+      url: "{{baseUrl}}/token"
+      method: POST
+      body:
+        type: form-urlencoded
+        data:
+          - name: grant_type
+            value: authorization_code
+          - name: client_id
+            value: "{{userClientId}}"
+          - name: code
+            value: "{{authorizationCode}}"
+          - name: redirect_uri
+            value: "{{userClientRedirectUri}}"
+          - name: code_verifier
+            value: "{{pkceCodeVerifier}}"
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "access_token": "",
+            "token_type": "",
+            "expires_in": 0,
+            "refresh_token": "",
+            "id_token": "",
+            "scope": ""
+          }
+  - name: 200 Response (Confidential service client)
+    description: Client credentials do not issue an ID token or refresh token.
+    request:
+      url: "{{baseUrl}}/token"
+      method: POST
+      body:
+        type: form-urlencoded
+        data:
+          - name: grant_type
+            value: client_credentials
+          - name: scope
+            value: api:read
+      auth:
+        type: basic
+        username: "{{serviceClientId}}"
+        password: "{{serviceClientSecret}}"
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "access_token": "",
+            "token_type": "",
+            "expires_in": 0,
+            "scope": ""
+          }
+  - name: 200 Response (Refresh a user-client token)
+    description: Issues a new access token and rotated refresh token; this OAuth refresh response does not include an ID token.
+    request:
+      url: "{{baseUrl}}/token"
+      method: POST
+      body:
+        type: form-urlencoded
+        data:
+          - name: grant_type
+            value: refresh_token
+          - name: client_id
+            value: "{{userClientId}}"
+          - name: refresh_token
+            value: "{{refreshToken}}"
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "access_token": "",
+            "token_type": "",
+            "expires_in": 0,
+            "refresh_token": "",
+            "scope": ""
+          }
+  - name: 400 Response (Public Authorization Code + PKCE exchange)
+    description: The registered public client sends an unknown authorization code with its matching redirect and PKCE parameters.
+    request:
+      url: "{{baseUrl}}/token"
+      method: POST
+      body:
+        type: form-urlencoded
+        data:
+          - name: grant_type
+            value: authorization_code
+          - name: client_id
+            value: "{{userClientId}}"
+          - name: code
+            value: invalid-authorization-code
+          - name: redirect_uri
+            value: "{{userClientRedirectUri}}"
+          - name: code_verifier
+            value: "{{pkceCodeVerifier}}"
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "invalid_grant"
+          }
+  - name: 400 Response (Confidential service client)
+    description: The authenticated service client requests a scope that is not supported or permitted.
+    request:
+      url: "{{baseUrl}}/token"
+      method: POST
+      body:
+        type: form-urlencoded
+        data:
+          - name: grant_type
+            value: client_credentials
+          - name: scope
+            value: api:invalid
+      auth:
+        type: basic
+        username: "{{serviceClientId}}"
+        password: "{{serviceClientSecret}}"
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "invalid_scope"
+          }
+  - name: 400 Response (Refresh a user-client token)
+    description: The public user client submits a malformed or unknown refresh token.
+    request:
+      url: "{{baseUrl}}/token"
+      method: POST
+      body:
+        type: form-urlencoded
+        data:
+          - name: grant_type
+            value: refresh_token
+          - name: client_id
+            value: "{{userClientId}}"
+          - name: refresh_token
+            value: not-a-valid-refresh-token
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "invalid_grant"
+          }
+  - name: 401 Response (Missing service-client credentials)
+    description: Client credentials are required for this confidential service-client request.
+    request:
+      url: "{{baseUrl}}/token"
+      method: POST
+      body:
+        type: form-urlencoded
+        data:
+          - name: grant_type
+            value: client_credentials
+          - name: scope
+            value: api:read
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "invalid_client"
+          }
+  - name: 401 Response (Missing refresh-client identity)
+    description: A public client_id or valid confidential client credentials are required for a refresh request.
+    request:
+      url: "{{baseUrl}}/token"
+      method: POST
+      body:
+        type: form-urlencoded
+        data:
+          - name: grant_type
+            value: refresh_token
+          - name: refresh_token
+            value: not-a-valid-refresh-token
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "invalid_client"
+          }
+
+docs: OAuth 2.0 token endpoint using `application/x-www-form-urlencoded`. Supports `authorization_code` with PKCE, `refresh_token`, and `client_credentials` for provisioned clients. Public clients send `client_id` without a client secret; Authorization Code requests also send the original PKCE verifier. Confidential clients authenticate with HTTP Basic or `client_secret_post`; use Basic where possible. Authorization Code returns a refresh token only when `offline_access` is permitted by the client, requested, and explicitly approved. A refresh token revoked at `/revoke` cannot be used to obtain another access token. Client credentials are machine-to-machine grants and do not produce an ID or refresh token. Access tokens are signed JWTs with a five-minute lifetime; refresh tokens expire after 30 days. The disabled password and implicit grants are not supported.

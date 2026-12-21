@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Your account{% endblock %}
+
+{% block body %}
+    <section class="mx-auto w-full max-w-3xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-800">Account settings</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Your account</h1>
+        <p class="mb-7 text-slate-600">Signed in as <span class="font-semibold text-slate-900">{{ account.email }}</span></p>
+        {% if account.isActive %}
+            <section class="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6" aria-labelledby="profile-title">
+            <h2 id="profile-title" class="mb-4 text-xl font-semibold text-slate-900">Profile</h2>
+            {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'space-y-5', 'aria-labelledby': 'profile-title'}}) }}
+                {{ form_errors(form) }}
+                {{ form_errors(form._token) }}
+                {{ form_row(form.display_name) }}
+                <button class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white shadow-md transition hover:border-blue-900 hover:bg-blue-900 motion-reduce:transition-none" type="submit">Save display name</button>
+            {{ form_end(form) }}
+            </section>
+        {% endif %}
+        {% if mfa_available %}
+            <p class="mt-6"><a class="inline-flex min-h-11 items-center font-semibold" href="{{ path('browser_identity_mfa_enrollment') }}">Set up multi-factor authentication</a></p>
+        {% elseif totp_enabled %}
+            <p>Multi-factor authentication is enabled for your account.</p>
+        {% endif %}
+        {% if account.isActive %}
+            <section class="mt-8 rounded-xl border border-slate-200 p-5 sm:p-6" aria-labelledby="social-accounts-title">
+                <h2 id="social-accounts-title" class="mb-3 text-xl font-semibold text-slate-900">Connected social accounts</h2>
+                {% if linked_social_providers is not empty %}
+                    <ul class="mb-4 list-disc pl-5">
+                        {% for provider in linked_social_providers %}
+                            <li>{{ provider }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>No social accounts are linked.</p>
+                {% endif %}
+                {% for provider in linkable_social_providers %}
+                    <form class="mb-3" method="post" action="{{ path('browser_identity_social_link_start', {provider: provider.id}) }}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('social_link_' ~ provider.id) }}">
+                        <button class="inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 font-semibold text-blue-950 transition hover:bg-blue-100 motion-reduce:transition-none" type="submit">Link {{ provider.label }}</button>
+                    </form>
+                {% endfor %}
+            </section>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -1,0 +1,23 @@
+info:
+  name: Consent Page
+  type: http
+  seq: 1
+  tags:
+    - Consent
+
+http:
+  method: GET
+  url: "{{baseUrl}}/oidc/consent/{{consentTicket}}"
+  headers:
+    - name: Cookie
+      value: "PHPSESSID={{idpSessionCookie}}"
+      description: Local Symfony browser session cookie; use only with the local issuer.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Requires an authenticated local browser session and a current session-bound consent ticket. Prefer completing this page in the browser rather than copying session cookies into Bruno.

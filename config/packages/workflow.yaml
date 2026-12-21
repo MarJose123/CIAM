@@ -1,0 +1,42 @@
+framework:
+    workflows:
+        identity_account:
+            type: state_machine
+            supports:
+                - App\Entity\LocalAccount
+            marking_store:
+                type: method
+                property: workflowState
+            initial_marking: new
+            places:
+                - new
+                - pending_verification
+                - invited
+                - active
+                - expired
+                - disabled
+            transitions:
+                self_signup:
+                    from: new
+                    to: pending_verification
+                admin_invite:
+                    from: new
+                    to: invited
+                admin_provision:
+                    from: new
+                    to: active
+                verify_email:
+                    from: pending_verification
+                    to: active
+                accept_invitation:
+                    from: invited
+                    to: active
+                expire:
+                    from: [pending_verification, invited]
+                    to: expired
+                disable:
+                    from: [new, pending_verification, invited, active, expired]
+                    to: disabled
+                activate:
+                    from: disabled
+                    to: active

@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Authorization request could not be completed{% endblock %}
+
+{% block body %}
+    <section class="mx-auto w-full max-w-2xl rounded-2xl border border-red-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-red-800">Authorization error</p>
+        <h1 id="page-title" class="mb-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">We couldn't complete this sign-in</h1>
+        <p role="alert" class="rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950">{{ error_message }}</p>
+        {% if return_url %}
+            <p class="mt-5 text-slate-700">The application return address was verified. Choose below to continue with the authorization error.</p>
+            <a class="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white no-underline shadow-md transition hover:border-blue-900 hover:bg-blue-900 hover:text-white motion-reduce:transition-none" href="{{ return_url }}">Return to the application</a>
+        {% else %}
+            <p class="mt-5 text-slate-700">For your safety, we did not return you to an unverified application address.</p>
+        {% endif %}
+    </section>
+{% endblock %}

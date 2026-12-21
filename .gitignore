@@ -1,0 +1,58 @@
+
+###> symfony/framework-bundle ###
+.env.local
+.env.local.php
+.env.*.local
+/config/secrets/*/*.decrypt.private.php
+!/config/secrets/dev/dev.decrypt.private.php
+!/config/secrets/test/test.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+/.env
+/.env.prod
+!/.env.example
+.junie
+.phpunit.cache
+###< symfony/framework-bundle ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
+
+###> league/oauth2-server-bundle ###
+/config/jwt/*.pem
+###< league/oauth2-server-bundle ###
+
+###> symfony/webpack-encore-bundle ###
+/node_modules/
+/public/build/
+###< symfony/webpack-encore-bundle ###
+
+# Local secrets and generated files
+/docker/*/keys/
+/docker/local/.env
+/docker/production/.env
+/docker/local/runtime.env
+/bruno/environments/*.private.yml
+*.log
+coverage/
+.DS_Store
+
+# Local test and validation scratch
+/tmp/
+/.tmp-*/
+
+# Machine-specific IDE state
+/.idea/workspace.xml
+/.idea/tasks.xml
+/.idea/shelf/
+/.idea/httpRequests/
+/.idea/dataSources/
+.idea
+
+# Package-manager debug logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*

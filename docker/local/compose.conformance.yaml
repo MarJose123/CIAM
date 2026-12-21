@@ -1,0 +1,56 @@
+services:
+  mailer:
+    networks:
+      default: {}
+      conformance: {}
+
+  app:
+    environment:
+      DEFAULT_URI: https://idp.test:9443
+      IDENTITY_PUBLIC_BASE_URL: https://idp.test:9443
+      TRUSTED_HOSTS: '^idp\.test$'
+      TRUSTED_PROXIES: 172.30.255.250
+      OAUTH_PRIVATE_KEY: /run/conformance-keys/${CONFORMANCE_KEY_PREFIX:-conformance}-private.pem
+      OAUTH_PUBLIC_KEY: /run/conformance-keys/${CONFORMANCE_KEY_PREFIX:-conformance}-public.pem
+    networks:
+      default: {}
+      conformance:
+        ipv4_address: 172.30.255.3
+    volumes:
+      - ./conformance-keys:/run/conformance-keys:ro
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    profiles: [conformance]
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:9443:9443'
+    volumes:
+      - ./Caddyfile.conformance:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: [CMD-SHELL, "curl --fail --insecure --silent --show-error --resolve idp.test:9443:127.0.0.1 https://idp.test:9443/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      conformance:
+        ipv4_address: 172.30.255.250
+        aliases: [idp.test]
+
+networks:
+  default: {}
+  conformance:
+    name: centralized-identity-conformance
+    ipam:
+      config:
+        - subnet: 172.30.255.0/24
+
+volumes:
+  caddy_data:
+  caddy_config:

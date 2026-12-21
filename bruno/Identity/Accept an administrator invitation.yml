@@ -1,0 +1,230 @@
+info:
+  name: Accept Invitation
+  type: http
+  seq: 3
+  tags:
+    - Identity
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/identity/invitations/accept"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{invitationToken}}",
+        "password": "{{identityPassword}}",
+        "given_name": "{{identityGivenName}}",
+        "family_name": "{{identityFamilyName}}",
+        "terms_accepted": true,
+        "terms_policy_identifier": "{{termsPolicyIdentifier}}",
+        "terms_policy_version": "{{termsPolicyVersion}}",
+        "privacy_accepted": true,
+        "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
+        "privacy_policy_version": "{{privacyPolicyVersion}}"
+      }
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("processes an invitation without disclosing token validity", function() {
+          expect(res.status).to.equal(200);
+          expect(res.body.message).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Invitation acceptance was processed without disclosing token validity.
+    request:
+      url: "{{baseUrl}}/api/identity/invitations/accept"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "password": "set-a-disposable-test-password",
+            "given_name": "Example",
+            "family_name": "Account",
+            "terms_accepted": true,
+            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
+            "terms_policy_version": "{{termsPolicyVersion}}",
+            "privacy_accepted": true,
+            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
+            "privacy_policy_version": "{{privacyPolicyVersion}}"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "If the invitation is valid, the account is ready."
+          }
+  - name: 400 Response
+    description: Malformed JSON or invalid/missing request values.
+    request:
+      url: "{{baseUrl}}/api/identity/invitations/accept"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "password": "short",
+            "given_name": "Example",
+            "family_name": "Account",
+            "terms_accepted": true,
+            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
+            "terms_policy_version": "{{termsPolicyVersion}}",
+            "privacy_accepted": true,
+            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
+            "privacy_policy_version": "{{privacyPolicyVersion}}"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "Invalid request."
+          }
+  - name: 413 Response
+    description: Set `oversizedPayload` to more than 16,384 characters before sending this example; the request body then exceeds the limit.
+    request:
+      url: "{{baseUrl}}/api/identity/invitations/accept"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "password": "set-a-disposable-test-password",
+            "given_name": "Example",
+            "family_name": "Account",
+            "terms_accepted": true,
+            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
+            "terms_policy_version": "{{termsPolicyVersion}}",
+            "privacy_accepted": true,
+            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
+            "privacy_policy_version": "{{privacyPolicyVersion}}",
+            "padding": "{{oversizedPayload}}"
+          }
+    response:
+      status: 413
+      statusText: Payload Too Large
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "Request body too large."
+          }
+  - name: 415 Response
+    description: Request Content-Type must be application/json.
+    request:
+      url: "{{baseUrl}}/api/identity/invitations/accept"
+      method: POST
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          {"token":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","password":"set-a-disposable-test-password","given_name":"Example","family_name":"Account","terms_accepted":true,"terms_policy_identifier":"{{termsPolicyIdentifier}}","terms_policy_version":"{{termsPolicyVersion}}","privacy_accepted":true,"privacy_policy_identifier":"{{privacyPolicyIdentifier}}","privacy_policy_version":"{{privacyPolicyVersion}}"}
+    response:
+      status: 415
+      statusText: Unsupported Media Type
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "Unsupported media type."
+          }
+  - name: 429 Response
+    description: Response after repeating requests until the shared verification/invitation rate limit is exceeded; no Retry-After header is returned.
+    request:
+      url: "{{baseUrl}}/api/identity/invitations/accept"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "password": "set-a-disposable-test-password",
+            "given_name": "Example",
+            "family_name": "Account",
+            "terms_accepted": true,
+            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
+            "terms_policy_version": "{{termsPolicyVersion}}",
+            "privacy_accepted": true,
+            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
+            "privacy_policy_version": "{{privacyPolicyVersion}}"
+          }
+    response:
+      status: 429
+      statusText: Too Many Requests
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "Please try again later."
+          }
+  - name: 503 Response
+    description: Owner-approved Terms and Privacy policy content or current versions are not configured.
+    request:
+      url: "{{baseUrl}}/api/identity/invitations/accept"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "password": "set-a-disposable-test-password",
+            "given_name": "Example",
+            "family_name": "Account",
+            "terms_accepted": true,
+            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
+            "terms_policy_version": "{{termsPolicyVersion}}",
+            "privacy_accepted": true,
+            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
+            "privacy_policy_version": "{{privacyPolicyVersion}}"
+          }
+    response:
+      status: 503
+      statusText: Service Unavailable
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "Registration is unavailable because approved legal policies are not configured."
+          }
+
+docs: Accepts a one-time invitation token, sets the invited account's password, saves given/family names, and records the explicit current Terms and Privacy acknowledgement. Passwords must be 12–1024 bytes. Names must be nonblank and at most 120 characters. Policy identifiers and versions must match the service owner's configured values; incomplete policy configuration returns 503. The message does not disclose whether the token is current, expired, or already used. Shares the verification limit of 10 requests per minute per source IP.

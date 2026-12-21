@@ -1,0 +1,605 @@
+nelmio_api_doc:
+    documentation:
+        openapi: 3.1.0
+        info:
+            title: Centralized Identity Provider API
+            version: '1.0.0'
+            summary: Implemented identity JSON and OpenID Connect provider contract
+            description: >-
+                Generated from documented Symfony routes. Identity account recovery is non-enumerating.
+                The device-code grant is disabled and is not part of this contract.
+        servers:
+            - url: http://localhost:8080
+              description: Local development issuer only.
+        tags:
+            - name: Identity
+              description: Public JSON account onboarding and recovery operations.
+            - name: Discovery
+              description: Public OIDC metadata and signing keys.
+            - name: Authorization
+              description: Browser-mediated OpenID Connect authorization.
+            - name: Consent
+              description: Session-bound browser consent for authorization scopes.
+            - name: Tokens
+              description: OAuth token exchange, grants, and revocation.
+            - name: Revocation
+              description: RFC 7009 authenticated token revocation.
+            - name: UserInfo
+              description: Scope-filtered authenticated user claims.
+            - name: Session
+              description: OpenID Connect relying-party logout.
+        components:
+            securitySchemes:
+                oidc:
+                    type: oauth2
+                    description: >-
+                        User clients use Authorization Code with S256 PKCE. Service clients use
+                        client credentials and API scopes only; client registrations are provisioned
+                        by administrators.
+                    flows:
+                        authorizationCode:
+                            authorizationUrl: http://localhost:8080/authorize
+                            tokenUrl: http://localhost:8080/token
+                            scopes: '%app.oidc.openapi_scopes%'
+                        clientCredentials:
+                            tokenUrl: http://localhost:8080/token
+                            scopes: '%app.oidc.openapi_api_scopes%'
+                userAccessToken:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+                    description: >-
+                        Present an end-user access token with the openid scope. The profile and email
+                        scopes additionally enable their respective UserInfo claims.
+                browserSession:
+                    type: apiKey
+                    in: cookie
+                    name: PHPSESSID
+                    description: Authenticated Symfony browser session; consent also requires a ticket-bound CSRF token.
+                clientSecretBasic:
+                    type: http
+                    scheme: basic
+                    description: Confidential OAuth client authentication; public PKCE clients omit this scheme.
+            parameters:
+                IdTokenHint:
+                    name: id_token_hint
+                    in: query
+                    required: false
+                    schema:
+                        type: string
+                    description: Previously issued ID token used to identify the IdP session.
+                LogoutHint:
+                    name: logout_hint
+                    in: query
+                    required: false
+                    schema:
+                        type: string
+                    description: Opaque session identifier hint used by the provider bundle.
+                ClientId:
+                    name: client_id
+                    in: query
+                    required: false
+                    schema:
+                        type: string
+                PostLogoutRedirectUri:
+                    name: post_logout_redirect_uri
+                    in: query
+                    required: false
+                    schema:
+                        type: string
+                        format: uri
+                    description: Must be registered for the client; requires client_id or id_token_hint.
+                LogoutState:
+                    name: state
+                    in: query
+                    required: false
+                    schema:
+                        type: string
+                    description: Opaque state appended to the validated post-logout URI.
+            responses:
+                InvalidRequest:
+                    description: Malformed JSON or invalid or missing request values.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/IdentityMessage'
+                            example:
+                                message: Invalid request.
+                RequestTooLarge:
+                    description: JSON body exceeds the 16,384-byte request limit.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/IdentityMessage'
+                            example:
+                                message: Request body too large.
+                UnsupportedMediaType:
+                    description: Request Content-Type must be application/json.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/IdentityMessage'
+                            example:
+                                message: Unsupported media type.
+                RateLimited:
+                    description: Endpoint rate limit exceeded; no Retry-After header is currently returned.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/IdentityMessage'
+                            example:
+                                message: Please try again later.
+            schemas:
+                IdentityMessage:
+                    type: object
+                    required: [message]
+                    properties:
+                        message:
+                            type: string
+                SignupRequest:
+                    type: object
+                    description: >-
+                        email, password, given_name, and family_name are always required. When approved Terms and Privacy policies are configured,
+                        all policy acknowledgement fields are required and must match the exact current policy identifiers and versions. When
+                        policies are unavailable, acknowledgement fields may be omitted and are not validated or recorded.
+                    required: [email, password, given_name, family_name]
+                    properties:
+                        email:
+                            type: string
+                            maxLength: 254
+                            format: email
+                            description: Valid email address; surrounding whitespace is trimmed for validation.
+                        password:
+                            $ref: '#/components/schemas/NewPassword'
+                        given_name:
+                            type: string
+                            minLength: 1
+                            maxLength: 120
+                        family_name:
+                            type: string
+                            minLength: 1
+                            maxLength: 120
+                        terms_accepted:
+                            type: boolean
+                            description: Must be true when policies are configured; ignored when they are unavailable.
+                        terms_policy_identifier:
+                            type: string
+                            maxLength: 120
+                            description: Exact configured Terms identifier; ignored when policies are unavailable.
+                        terms_policy_version:
+                            type: string
+                            maxLength: 80
+                            description: Exact current Terms version; ignored when policies are unavailable.
+                        privacy_accepted:
+                            type: boolean
+                            description: Must be true when policies are configured; ignored when they are unavailable.
+                        privacy_policy_identifier:
+                            type: string
+                            maxLength: 120
+                            description: Exact configured Privacy Policy identifier; ignored when policies are unavailable.
+                        privacy_policy_version:
+                            type: string
+                            maxLength: 80
+                            description: Exact current Privacy Policy version; ignored when policies are unavailable.
+                EmailRequest:
+                    type: object
+                    required: [email]
+                    properties:
+                        email:
+                            type: string
+                            maxLength: 254
+                            format: email
+                            description: Valid email address; surrounding whitespace is trimmed for validation.
+                VerifyEmailRequest:
+                    type: object
+                    required: [token]
+                    properties:
+                        token:
+                            $ref: '#/components/schemas/IdentityToken'
+                AcceptInvitationRequest:
+                    type: object
+                    required: [token, password, given_name, family_name, terms_accepted, terms_policy_identifier, terms_policy_version, privacy_accepted, privacy_policy_identifier, privacy_policy_version]
+                    properties:
+                        token:
+                            $ref: '#/components/schemas/IdentityToken'
+                        password:
+                            $ref: '#/components/schemas/NewPassword'
+                        given_name:
+                            type: string
+                            minLength: 1
+                            maxLength: 120
+                        family_name:
+                            type: string
+                            minLength: 1
+                            maxLength: 120
+                        terms_accepted:
+                            type: boolean
+                            enum: [true]
+                        terms_policy_identifier:
+                            type: string
+                            maxLength: 120
+                        terms_policy_version:
+                            type: string
+                            maxLength: 80
+                        privacy_accepted:
+                            type: boolean
+                            enum: [true]
+                        privacy_policy_identifier:
+                            type: string
+                            maxLength: 120
+                        privacy_policy_version:
+                            type: string
+                            maxLength: 80
+                ResetPasswordRequest:
+                    type: object
+                    required: [token, password]
+                    properties:
+                        token:
+                            $ref: '#/components/schemas/IdentityToken'
+                        password:
+                            $ref: '#/components/schemas/NewPassword'
+                IdentityToken:
+                    type: string
+                    pattern: '^[a-f0-9]{64}$'
+                    description: One-time, 64-character lowercase hexadecimal token.
+                NewPassword:
+                    type: string
+                    format: password
+                    writeOnly: true
+                    minLength: 12
+                    maxLength: 1024
+                    x-minBytes: 12
+                    x-maxBytes: 1024
+                    description: Password length is validated as 12–1024 bytes and plaintext is never logged or persisted.
+                OpenIdConfiguration:
+                    type: object
+                    required:
+                        - issuer
+                        - authorization_endpoint
+                        - token_endpoint
+                        - revocation_endpoint
+                        - jwks_uri
+                        - end_session_endpoint
+                        - userinfo_endpoint
+                        - response_types_supported
+                        - subject_types_supported
+                        - id_token_signing_alg_values_supported
+                        - grant_types_supported
+                        - scopes_supported
+                        - token_endpoint_auth_methods_supported
+                        - code_challenge_methods_supported
+                        - claims_supported
+                    properties:
+                        issuer: {type: string, format: uri}
+                        authorization_endpoint: {type: string, format: uri}
+                        token_endpoint: {type: string, format: uri}
+                        revocation_endpoint: {type: string, format: uri}
+                        jwks_uri: {type: string, format: uri}
+                        end_session_endpoint: {type: string, format: uri}
+                        userinfo_endpoint: {type: string, format: uri}
+                        response_types_supported:
+                            type: array
+                            items: {const: code}
+                        subject_types_supported:
+                            type: array
+                            items: {const: public}
+                        id_token_signing_alg_values_supported:
+                            type: array
+                            items: {const: RS256}
+                        grant_types_supported:
+                            type: array
+                            items:
+                                type: string
+                                enum: [authorization_code, client_credentials, refresh_token]
+                        scopes_supported:
+                            type: array
+                            items:
+                                type: string
+                                enum: '%app.oidc.available_scopes%'
+                        token_endpoint_auth_methods_supported:
+                            type: array
+                            items:
+                                type: string
+                                enum: [client_secret_basic, client_secret_post, none]
+                        code_challenge_methods_supported:
+                            type: array
+                            items: {const: S256}
+                        claims_supported:
+                            type: array
+                            items:
+                                type: string
+                                enum: [sub, name, email, iss, aud, exp, iat, nonce]
+                TokenRequest:
+                    oneOf:
+                        - {$ref: '#/components/schemas/AuthorizationCodeTokenRequest'}
+                        - {$ref: '#/components/schemas/RefreshTokenRequest'}
+                        - {$ref: '#/components/schemas/ClientCredentialsTokenRequest'}
+                    description: Choose the form fields matching the selected OAuth grant.
+                AuthorizationCodeTokenRequest:
+                    type: object
+                    required: [grant_type, code, redirect_uri, code_verifier]
+                    properties:
+                        grant_type: {const: authorization_code}
+                        client_id: {type: string, description: "Required in the form for public clients; confidential clients may authenticate with Basic."}
+                        client_secret: {type: string, format: password, writeOnly: true, description: "Optional client_secret_post authentication; prefer HTTP Basic."}
+                        code: {type: string, description: "Single-use authorization code."}
+                        redirect_uri: {type: string, format: uri, description: "Must exactly match the URI used in the authorization request."}
+                        code_verifier:
+                            type: string
+                            minLength: 43
+                            maxLength: 128
+                            pattern: '^[A-Za-z0-9._~-]{43,128}$'
+                            description: Original PKCE verifier corresponding to the S256 challenge.
+                RefreshTokenRequest:
+                    type: object
+                    required: [grant_type, refresh_token]
+                    properties:
+                        grant_type: {const: refresh_token}
+                        client_id: {type: string, description: "Required in the form for public clients; confidential clients may authenticate with Basic."}
+                        client_secret: {type: string, format: password, writeOnly: true, description: "Optional client_secret_post authentication; prefer HTTP Basic."}
+                        refresh_token: {type: string}
+                RevocationRequest:
+                    type: object
+                    required: [token]
+                    properties:
+                        token:
+                            type: string
+                            maxLength: 8192
+                            description: Opaque refresh token or signed access token to revoke.
+                        token_type_hint:
+                            type: string
+                            enum: [access_token, refresh_token]
+                            description: Optional RFC 7009 hint; unknown hints are ignored.
+                        client_id:
+                            type: string
+                            description: Required for public clients; optional with HTTP Basic.
+                        client_secret:
+                            type: string
+                            format: password
+                            writeOnly: true
+                            description: Confidential clients may use client_secret_post; HTTP Basic is preferred.
+                ClientCredentialsTokenRequest:
+                    type: object
+                    required: [grant_type]
+                    properties:
+                        grant_type: {const: client_credentials}
+                        client_id: {type: string, description: "Required when using client_secret_post authentication."}
+                        client_secret: {type: string, format: password, writeOnly: true, description: "Optional client_secret_post authentication; prefer HTTP Basic."}
+                        scope: {type: string, description: "Space-delimited subset of scopes registered for the client."}
+                TokenResponse:
+                    type: object
+                    required: [access_token, token_type, expires_in]
+                    properties:
+                        access_token: {type: string, description: "Signed access token; validate issuer, audience, expiry, signature, and scope."}
+                        token_type: {const: Bearer}
+                        expires_in: {type: integer, const: 300}
+                        refresh_token: {type: string, description: Returned for an Authorization Code grant only when offline_access was requested and explicitly consented to by a client that permits the scope.}
+                        id_token: {type: string, description: "Returned for OIDC Authorization Code grants, not client_credentials."}
+                        scope: {type: string}
+                OAuthError:
+                    type: object
+                    properties:
+                        error: {type: string}
+                        error_description: {type: string}
+                        message: {type: string}
+                    description: OAuth error payload returned by the League provider.
+                UserInfo:
+                    type: object
+                    required: [sub]
+                    properties:
+                        sub: {type: string, description: "Stable account subject; combine with the exact issuer to identify a person."}
+                        name: {type: string, description: Present only when profile is granted and a display name is configured.}
+                        email: {type: string, format: email, description: Present only when email is granted.}
+                JsonWebKeySet:
+                    type: object
+                    required: [keys]
+                    properties:
+                        keys:
+                            type: array
+                            items: {$ref: '#/components/schemas/RsaSigningKey'}
+                RsaSigningKey:
+                    type: object
+                    required: [kty, kid, n, e]
+                    properties:
+                        kty: {const: RSA}
+                        kid: {type: string, description: Selects the verification key for access tokens.}
+                        n: {type: string, description: Base64url-encoded RSA modulus.}
+                        e: {type: string, description: Base64url-encoded RSA exponent.}
+        paths:
+            /.well-known/openid-configuration:
+                get:
+                    tags: [Discovery]
+                    operationId: getOpenIdConfiguration
+                    summary: Read OpenID Provider metadata
+                    description: >-
+                        Returns issuer-relative absolute endpoints and configured OIDC capabilities.
+                        The issuer is the canonical request origin; configure trusted hosts and proxy
+                        headers before relying on it in production. Public metadata allows wildcard
+                        CORS without credentials.
+                    security: []
+                    responses:
+                        '200':
+                            description: OIDC Provider metadata; cacheable for five minutes.
+                            headers:
+                                Cache-Control:
+                                    schema: {type: string}
+                                    example: public, max-age=300
+                                Access-Control-Allow-Origin:
+                                    schema: {type: string}
+                                    example: '*'
+                            content:
+                                application/json:
+                                    schema: {$ref: '#/components/schemas/OpenIdConfiguration'}
+                        '400': {description: Request rejected by the configured trusted-host policy.}
+            /authorize:
+                get:
+                    tags: [Authorization]
+                    operationId: startAuthorization
+                    summary: Start browser-mediated OIDC authorization
+                    description: >-
+                        Interactive browser endpoint for registered clients. Scopes must be supplied as
+                        a comma-delimited list; space-delimited values are rejected. Requires an active
+                        IdP session or redirects the browser to hosted sign-in; a consent page may be
+                        shown before redirecting to the exact registered redirect URI. Authorization
+                        Code requires response_type=code and code_challenge_method=S256; codes expire
+                        after five minutes and are single use. Relying parties should send and validate
+                        state and nonce. This is a browser redirect flow, not a JSON API.
+                    security: []
+                    parameters:
+                        - {name: response_type, in: query, required: true, schema: {type: string, enum: [code]}, description: "Only the Authorization Code response is enabled."}
+                        - {name: client_id, in: query, required: true, schema: {type: string}}
+                        - {name: redirect_uri, in: query, required: true, schema: {type: string, format: uri}, description: "Must exactly match a redirect URI registered for the client."}
+                        - {name: scope, in: query, required: false, schema: {type: string, example: 'openid,profile,offline_access'}, description: "Comma-delimited requested scopes. Every scope must be in the global allowlist and registered for this client. Any malformed, unsupported, or disallowed scope rejects the whole request."}
+                        - {name: prompt, in: query, required: false, schema: {type: string, enum: [consent]}, description: "Use consent to show the consent page even when all requested scopes were previously approved."}
+                        - {name: access_type, in: query, required: false, schema: {type: string, enum: [offline]}, description: "Optional compatibility alias for offline_access; the client must permit the scope and the user must consent. Prefer requesting offline_access directly."}
+                        - {name: state, in: query, required: false, schema: {type: string}, description: "Opaque relying-party state returned with the authorization result."}
+                        - {name: nonce, in: query, required: false, schema: {type: string}, description: "Opaque value returned in the ID token when supplied."}
+                        - {name: code_challenge, in: query, required: true, schema: {type: string, minLength: 43, maxLength: 43, pattern: '^[A-Za-z0-9_-]{43}$'}, description: "Base64url-encoded SHA-256 challenge derived from the PKCE verifier."}
+                        - {name: code_challenge_method, in: query, required: true, schema: {type: string, enum: [S256]}}
+                    responses:
+                        '302':
+                            description: Redirect to hosted sign-in, consent, or the registered client redirect URI.
+                            headers:
+                                Location:
+                                    schema: {type: string, format: uri-reference}
+                        '400':
+                            description: Invalid authorization request.
+                            content:
+                                text/html:
+                                    schema: {type: string}
+                        '401':
+                            description: Invalid or inactive client, or unregistered redirect URI. Returns a branded HTML error page.
+                            content:
+                                text/html:
+                                    schema: {type: string}
+            /token:
+                post:
+                    tags: [Tokens]
+                    operationId: exchangeOAuthToken
+                    summary: Exchange an authorization code or request OAuth tokens
+                    description: >-
+                        OAuth 2.0 token endpoint using application/x-www-form-urlencoded. Supports
+                        authorization_code with PKCE, refresh_token, and client_credentials for
+                        provisioned clients. Public clients send client_id without a secret; code
+                        exchanges also require the original PKCE verifier. Confidential clients
+                        authenticate with HTTP Basic or client_secret_post; use Basic where possible.
+                        An Authorization Code response includes a refresh token only when the client
+                        permits offline_access, it was requested, and the user explicitly consented.
+                        Client credentials do not produce an ID or refresh token. Access tokens last
+                        five minutes and refresh tokens expire after 30 days. Password and implicit
+                        grants are disabled.
+                    security:
+                        - {clientSecretBasic: []}
+                        - {}
+                    requestBody:
+                        required: true
+                        content:
+                            application/x-www-form-urlencoded:
+                                schema: {$ref: '#/components/schemas/TokenRequest'}
+                                examples:
+                                    authorizationCode:
+                                        summary: Public Authorization Code + PKCE exchange
+                                        value: {grant_type: authorization_code, client_id: local-web-client, code: authorization-code-from-redirect, redirect_uri: http://localhost:3000/callback, code_verifier: abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG}
+                                    clientCredentials:
+                                        summary: Confidential service client
+                                        value: {grant_type: client_credentials, scope: api:read}
+                                    refreshToken:
+                                        summary: Refresh a user-client token
+                                        value: {grant_type: refresh_token, client_id: local-web-client, refresh_token: refresh-token-from-prior-response}
+                    responses:
+                        '200':
+                            description: Access token response; a refresh token is returned for Authorization Code only when offline_access is permitted, requested, and explicitly consented to.
+                            headers:
+                                Cache-Control:
+                                    schema: {type: string}
+                                    example: no-store
+                                Pragma:
+                                    schema: {type: string}
+                                    example: no-cache
+                            content:
+                                application/json:
+                                    schema: {$ref: '#/components/schemas/TokenResponse'}
+                        '400':
+                            description: Invalid request, authorization code, verifier, grant, or scope.
+                            content:
+                                application/json:
+                                    schema: {$ref: '#/components/schemas/OAuthError'}
+                        '401':
+                            description: Client authentication failed or required client credentials are missing.
+                            headers:
+                                WWW-Authenticate:
+                                    schema: {type: string}
+                            content:
+                                application/json:
+                                    schema: {$ref: '#/components/schemas/OAuthError'}
+            /jwks:
+                get:
+                    tags: [Discovery]
+                    operationId: getLegacyBundleSigningKeys
+                    summary: Read the bundle JWKS endpoint
+                    description: "Compatibility endpoint; prefer /.well-known/jwks.json from discovery metadata."
+                    security: []
+                    responses:
+                        '200':
+                            description: Public RSA signing keys.
+                            content:
+                                application/json:
+                                    schema: {$ref: '#/components/schemas/JsonWebKeySet'}
+                        '400': {description: Request rejected by the configured trusted-host policy.}
+            /end-session:
+                get:
+                    tags: [Session]
+                    operationId: endUserSessionGet
+                    summary: Start OIDC relying-party logout
+                    description: >-
+                        Browser endpoint that validates the ID-token hint and registered post-logout
+                        URI, may ask the user to confirm logout, and terminates the IdP session. For
+                        safety, clients should prefer POST where possible. post_logout_redirect_uri
+                        requires client_id or id_token_hint and must be registered for that client.
+                        Parameters are read from the query string.
+                    security: []
+                    parameters:
+                        - {ref: '#/components/parameters/IdTokenHint'}
+                        - {ref: '#/components/parameters/LogoutHint'}
+                        - {ref: '#/components/parameters/ClientId'}
+                        - {ref: '#/components/parameters/PostLogoutRedirectUri'}
+                        - {ref: '#/components/parameters/LogoutState'}
+                    responses:
+                        '200': {description: "Confirmation page is shown when user confirmation is needed.", content: {text/html: {schema: {type: string}}}}
+                        '302':
+                            description: Redirect to the IdP logout route or validated post-logout URI.
+                            headers:
+                                Location: {schema: {type: string, format: uri-reference}}
+                        '400': {description: "Invalid ID token hint, client, or post-logout redirect URI.", content: {text/html: {schema: {type: string}}}}
+                post:
+                    tags: [Session]
+                    operationId: endUserSessionPost
+                    summary: Start OIDC relying-party logout without exposing the ID token in a URL
+                    description: "Same behavior as GET /end-session; logout parameters are read from the query string."
+                    security: []
+                    parameters:
+                        - {ref: '#/components/parameters/IdTokenHint'}
+                        - {ref: '#/components/parameters/LogoutHint'}
+                        - {ref: '#/components/parameters/ClientId'}
+                        - {ref: '#/components/parameters/PostLogoutRedirectUri'}
+                        - {ref: '#/components/parameters/LogoutState'}
+                    responses:
+                        '200': {description: "Confirmation page is shown when user confirmation is needed.", content: {text/html: {schema: {type: string}}}}
+                        '302':
+                            description: Redirect to the IdP logout route or validated post-logout URI.
+                            headers:
+                                Location: {schema: {type: string, format: uri-reference}}
+                        '400': {description: "Invalid ID token hint, client, or post-logout redirect URI.", content: {text/html: {schema: {type: string}}}}
+    areas:
+        default:
+            path_patterns:
+                - '^/api/identity/'
+                - '^/\.well-known/'
+                - '^/authorize$'
+                - '^/token$'
+                - '^/revoke$'
+                - '^/oidc/consent/'
+                - '^/userinfo$'
+                - '^/jwks$'
+                - '^/end-session$'
+            disable_default_routes: true

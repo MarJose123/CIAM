@@ -1,0 +1,61 @@
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      APP_ENV: test
+      APP_DEBUG: "1"
+      APP_SECRET: ciam-ci-only-not-for-deployments
+      DATABASE_URL: "postgresql://ciam_test:ciam_test@127.0.0.1:5432/ciam_test?serverVersion=16&charset=utf8"
+      DEFAULT_URI: http://identity.example.test
+      IDENTITY_PUBLIC_BASE_URL: http://identity.example.test
+      MAILER_DSN: null://null
+      MESSENGER_TRANSPORT_DSN: sync://
+      OAUTH_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+      OAUTH_PASSPHRASE: ""
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.5"
+          extensions: ctype, iconv, openssl, pdo_pgsql, redis
+          tools: composer:v2
+          coverage: none
+          fail-fast: true
+
+      - name: Validate Composer configuration
+        run: composer validate --strict --no-check-publish
+
+      - name: Install locked Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
+      - name: Create ephemeral OAuth test keys
+        run: |
+          openssl genrsa -out "$RUNNER_TEMP/identity-ci-private.pem" 2048 >/dev/null 2>&1
+          openssl pkey -in "$RUNNER_TEMP/identity-ci-private.pem" -pubout -out "$RUNNER_TEMP/identity-ci-public.pem" >/dev/null 2>&1
+          chmod 600 "$RUNNER_TEMP/identity-ci-private.pem" "$RUNNER_TEMP/identity-ci-public.pem"
+          printf 'OAUTH_PRIVATE_KEY=%s\n' "$RUNNER_TEMP/identity-ci-private.pem" >> "$GITHUB_ENV"
+          printf 'OAUTH_PUBLIC_KEY=%s\n' "$RUNNER_TEMP/identity-ci-public.pem" >> "$GITHUB_ENV"
+
+      - name: Lint Symfony YAML and Twig templates
+        run: |
+          bin/console lint:yaml config --env=test
+          bin/console lint:twig templates --env=test

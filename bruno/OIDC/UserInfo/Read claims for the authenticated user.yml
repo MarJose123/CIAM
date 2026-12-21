@@ -1,0 +1,92 @@
+info:
+  name: UserInfo (GET)
+  type: http
+  seq: 1
+  tags:
+    - UserInfo
+
+http:
+  method: GET
+  url: "{{baseUrl}}/userinfo"
+  auth:
+    type: bearer
+    token: "{{userAccessToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("returns the stable user subject", function() {
+          expect(res.status).to.equal(200);
+          expect(res.body.sub).to.be.a("string");
+          expect(res.body.sub.length).to.be.greaterThan(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Scope-filtered claims for the authenticated active account.
+    request:
+      url: "{{baseUrl}}/userinfo"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "sub": "",
+            "name": "",
+            "email": ""
+          }
+  - name: 401 Response
+    description: Missing, invalid, expired, service-client, or inactive-account access token.
+    request:
+      url: "{{baseUrl}}/userinfo"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "",
+            "error_description": "",
+            "message": ""
+          }
+  - name: 403 Response
+    description: Token lacks the required `openid` scope.
+    request:
+      url: "{{baseUrl}}/userinfo"
+      method: GET
+      auth:
+        type: bearer
+        token: "{{userAccessTokenWithoutOpenid}}"
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "insufficient_scope"
+          }
+
+docs: Requires a valid user access token with `openid`. Returns the stable subject and includes `email` or `name` only when the corresponding `email` or `profile` scope was granted. Machine-to-machine service tokens are not user tokens and are rejected. Responses are not cacheable.

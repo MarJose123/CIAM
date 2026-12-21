@@ -1,0 +1,34 @@
+knpu_oauth2_client:
+    clients:
+        google:
+            type: google
+            client_id: '%env(default:social_provider_empty:SOCIAL_GOOGLE_CLIENT_ID)%'
+            client_secret: '%env(default:social_provider_empty:SOCIAL_GOOGLE_CLIENT_SECRET)%'
+            redirect_route: browser_identity_social_callback
+            redirect_params: { provider: google }
+            use_state: true
+        facebook:
+            type: facebook
+            client_id: '%env(default:social_provider_empty:SOCIAL_FACEBOOK_CLIENT_ID)%'
+            client_secret: '%env(default:social_provider_empty:SOCIAL_FACEBOOK_CLIENT_SECRET)%'
+            graph_api_version: '%env(default:social_provider_empty:SOCIAL_FACEBOOK_GRAPH_API_VERSION)%'
+            redirect_route: browser_identity_social_callback
+            redirect_params: { provider: facebook }
+            use_state: true
+        github:
+            type: github
+            client_id: '%env(default:social_provider_empty:SOCIAL_GITHUB_CLIENT_ID)%'
+            client_secret: '%env(default:social_provider_empty:SOCIAL_GITHUB_CLIENT_SECRET)%'
+            redirect_route: browser_identity_social_callback
+            redirect_params: { provider: github }
+            use_state: true
+        microsoft:
+            type: azure
+            client_id: '%env(default:social_provider_empty:SOCIAL_MICROSOFT_CLIENT_ID)%'
+            client_secret: '%env(default:social_provider_placeholder_secret:SOCIAL_MICROSOFT_CLIENT_SECRET)%'
+            default_end_point_version: '2.0'
+            auth_with_resource: false
+            scope: [openid, email, profile]
+            redirect_route: browser_identity_social_callback
+            redirect_params: { provider: microsoft }
+            use_state: true

@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+# See also https://symfony.com/doc/current/service_container/import.html
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    oidc.keys_dir: '%env(resolve:OIDC_KEYS_DIR)%'
+    identity.from_email: 'no-reply@example.invalid'
+    oidc_previous_public_keys_default: '[]'
+    oidc_api_audience_default: 'urn:centralized-identity:api'
+    oidc_cors_origins_default: '[]'
+    identity_legal_policy_empty: ''
+    social_provider_empty: ''
+    social_provider_disabled: '0'
+    social_provider_placeholder_secret: 'social-auth-disabled-placeholder'
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+
+    App\Controller\OidcJwksController:
+        arguments:
+            $previousPublicKeysJson: '%env(default:oidc_previous_public_keys_default:OIDC_PREVIOUS_PUBLIC_KEYS)%'
+
+    App\Oidc\OidcCorsSubscriber:
+        arguments:
+            $allowedOriginsJson: '%env(default:oidc_cors_origins_default:OIDC_CORS_ORIGINS)%'
+
+    League\Bundle\OAuth2ServerBundle\Converter\UserConverterInterface:
+        alias: App\Oidc\LocalAccountUserConverter
+    League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface:
+        alias: App\Oidc\IssuerAwareAccessTokenRepository
+    App\Oidc\IssuerAwareAccessTokenRepository:
+        arguments:
+            $apiAudience: '%env(default:oidc_api_audience_default:OIDC_API_AUDIENCE)%'
+
+    App\Oidc\EnforcingScopeRepository:
+        decorates: league.oauth2_server.repository.scope
+        arguments:
+            $inner: '@App\Oidc\EnforcingScopeRepository.inner'
+            $availableScopes: '%app.oidc.available_scopes%'
+
+    App\Oidc\DiscoveryMetadataSubscriber:
+        arguments:
+            $availableScopes: '%app.oidc.available_scopes%'
+
+    App\Oidc\BrandedAuthorizationController:
+        decorates: league.oauth2_server.controller.authorization
+        arguments:
+            $leagueController: '@App\Oidc\BrandedAuthorizationController.inner'
+            $defaultScopes: '%league.oauth2_server.scopes.default%'
+            $availableScopes: '%app.oidc.available_scopes%'
+
+    App\Controller\OidcTokenRevocationController:
+        arguments:
+            $refreshTokenGrant: '@league.oauth2_server.grant.refresh_token'
+            $httpMessageFactory: '@league.oauth2_server.factory.psr_http'
+
+    App\Identity\SocialProviderConfiguration:
+        arguments:
+            $providers:
+                google:
+                    enabled: '%env(bool:default:social_provider_disabled:SOCIAL_GOOGLE_ENABLED)%'
+                    client_id: '%env(default:social_provider_empty:SOCIAL_GOOGLE_CLIENT_ID)%'
+                    client_secret: '%env(default:social_provider_empty:SOCIAL_GOOGLE_CLIENT_SECRET)%'
+                facebook:
+                    enabled: '%env(bool:default:social_provider_disabled:SOCIAL_FACEBOOK_ENABLED)%'
+                    client_id: '%env(default:social_provider_empty:SOCIAL_FACEBOOK_CLIENT_ID)%'
+                    client_secret: '%env(default:social_provider_empty:SOCIAL_FACEBOOK_CLIENT_SECRET)%'
+                    graph_api_version: '%env(default:social_provider_empty:SOCIAL_FACEBOOK_GRAPH_API_VERSION)%'
+                github:
+                    enabled: '%env(bool:default:social_provider_disabled:SOCIAL_GITHUB_ENABLED)%'
+                    client_id: '%env(default:social_provider_empty:SOCIAL_GITHUB_CLIENT_ID)%'
+                    client_secret: '%env(default:social_provider_empty:SOCIAL_GITHUB_CLIENT_SECRET)%'
+                microsoft:
+                    enabled: '%env(bool:default:social_provider_disabled:SOCIAL_MICROSOFT_ENABLED)%'
+                    client_id: '%env(default:social_provider_empty:SOCIAL_MICROSOFT_CLIENT_ID)%'
+                    client_secret: '%env(default:social_provider_empty:SOCIAL_MICROSOFT_CLIENT_SECRET)%'
+                    tenant: '%env(default:social_provider_empty:SOCIAL_MICROSOFT_TENANT)%'
+
+    App\Identity\LegalPolicyConfiguration:
+        arguments:
+            $termsIdentifier: '%env(default:identity_legal_policy_empty:IDENTITY_TERMS_POLICY_ID)%'
+            $termsVersion: '%env(default:identity_legal_policy_empty:IDENTITY_TERMS_POLICY_VERSION)%'
+            $termsContent: '%env(default:identity_legal_policy_empty:IDENTITY_TERMS_POLICY_CONTENT)%'
+            $termsUrl: '%env(default:identity_legal_policy_empty:IDENTITY_TERMS_POLICY_URL)%'
+            $privacyIdentifier: '%env(default:identity_legal_policy_empty:IDENTITY_PRIVACY_POLICY_ID)%'
+            $privacyVersion: '%env(default:identity_legal_policy_empty:IDENTITY_PRIVACY_POLICY_VERSION)%'
+            $privacyContent: '%env(default:identity_legal_policy_empty:IDENTITY_PRIVACY_POLICY_CONTENT)%'
+            $privacyUrl: '%env(default:identity_legal_policy_empty:IDENTITY_PRIVACY_POLICY_URL)%'
+
+    App\Identity\SecretCipher:
+        arguments:
+            $encodedKey: '%env(IDP_MFA_ENCRYPTION_KEY)%'
+
+    App\Identity\IdentityMailer:
+        arguments:
+            $sender: '%env(default:identity.from_email:IDENTITY_FROM_EMAIL)%'
+            $publicBaseUrl: '%env(IDENTITY_PUBLIC_BASE_URL)%'
+            $environment: '%kernel.environment%'

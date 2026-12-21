@@ -1,0 +1,39 @@
+name: Documentation issue
+description: Report missing, unclear, or inaccurate project documentation.
+title: "[Docs]: "
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Use synthetic examples only. Do not include credentials, personal
+        information, account data, production endpoints, or sensitive security
+        details in a public issue.
+  - type: input
+    id: page
+    attributes:
+      label: Documentation page or topic
+      description: Name a repository-relative Markdown page or documentation topic.
+      placeholder: wiki/oidc-integration.md
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: What is missing or unclear?
+      description: Describe the incorrect, incomplete, or confusing information.
+    validations:
+      required: true
+  - type: textarea
+    id: improvement
+    attributes:
+      label: Suggested improvement
+      description: Suggest a correction or the information readers need.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Related references
+      description: Optional repository paths or public documentation links; do not include private or production URLs.
+    validations:
+      required: false

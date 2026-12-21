@@ -1,0 +1,10 @@
+info:
+  name: Identity
+  type: folder
+
+request:
+  auth: inherit
+
+docs:
+  content: Public JSON account onboarding and recovery operations.
+  type: text/markdown

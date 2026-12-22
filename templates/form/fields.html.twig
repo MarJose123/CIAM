@@ -7,19 +7,18 @@
 
 {% block form_row %}
     {% set row_attr = row_attr|merge({
-        'data-slot': 'form-item',
-        class: ('group/form-item my-5 grid gap-2 ' ~ (row_attr.class|default('')))|tailwind_merge
+        class: ('my-5 ' ~ (row_attr.class|default('')))|tailwind_merge
     }) %}
     {{ parent() }}
 {% endblock %}
 
 {% block form_row_render %}
-    <div{% if row_attr %}{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}{% endif %}>
+    <twig:Field data-invalid="{{ form.vars.errors|length > 0 ? 'true' : 'false' }}" {{ ...row_attr }}>
         {{- form_label(form) -}}
         {{- form_widget(form, widget_attr) -}}
         {{- form_errors(form) -}}
         {{- form_help(form) -}}
-    </div>
+    </twig:Field>
 {% endblock %}
 
 {% block form_label %}
@@ -31,10 +30,9 @@
             {% set label_attr = label_attr|merge({class: (label_attr.class|default('') ~ ' required')|trim}) %}
         {% endif %}
         {% set label_attr = label_attr|merge({
-            'data-slot': 'form-label',
-            class: ('inline-flex min-h-11 items-center text-sm font-medium leading-none text-foreground group-has-[[data-slot=field-error]]/form-item:text-destructive ' ~ (label_attr.class|default('')))|tailwind_merge
+            class: ('inline-flex min-h-11 items-center text-sm font-medium leading-none text-foreground group-data-[invalid=true]/field:text-destructive ' ~ (label_attr.class|default('')))|tailwind_merge
         }) %}
-        {{ parent() }}
+        <twig:Field:Label {{ ...label_attr }}>{{ block(outerBlocks.form_label_content) }}</twig:Field:Label>
     {% else %}
         {{ parent() }}
     {% endif %}
@@ -45,11 +43,18 @@
     {% if type == 'range' or type == 'color' %}
         {% set required = false %}
     {% endif %}
-    {% set attr = attr|merge({
+    {% set widget_attr = attr|merge({
+        id: id,
+        name: full_name,
+        disabled: disabled,
+        required: required,
         'data-slot': 'input',
         class: ('h-8 min-h-12 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 ' ~ (attr.class|default('')))|tailwind_merge
     }) %}
-    {{ parent() }}
+    {% if value is not empty %}
+        {% set widget_attr = widget_attr|merge({value: value}) %}
+    {% endif %}
+    <twig:Input :type="type" {{ ...widget_attr }} />
 {% endblock %}
 
 {% block password_widget %}
@@ -57,7 +62,7 @@
     {% set attr = attr|merge({class: ('pr-14 ' ~ (attr.class|default('')))|tailwind_merge}) %}
     <div class="relative">
         {{ block('form_widget_simple') }}
-        <button class="absolute inset-y-0 right-0 grid min-h-12 w-12 place-items-center rounded-r-lg text-muted-foreground transition hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" type="button" data-slot="button" data-password-toggle aria-controls="{{ id }}" aria-label="Show password" aria-pressed="false">
+        <twig:Button size="icon" variant="ghost" class="absolute inset-y-0 right-0 min-h-12 min-w-12 rounded-r-lg text-muted-foreground" type="button" data-password-toggle aria-controls="{{ id }}" aria-label="Show password" aria-pressed="false">
             <svg class="size-5" data-password-icon="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false">
                 <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
                 <circle cx="12" cy="12" r="2.5"/>
@@ -67,18 +72,44 @@
                 <circle cx="12" cy="12" r="2.5"/>
                 <path d="m3 3 18 18"/>
             </svg>
-        </button>
+        </twig:Button>
     </div>
 {% endblock %}
 
 {% block checkbox_widget %}
-    {% set attr = attr|merge({'data-slot': 'checkbox', class: ('size-4 accent-primary ' ~ (attr.class|default('')))|tailwind_merge}) %}
-    {{ parent() }}
+    {% set widget_attr = attr|merge({
+        id: id,
+        name: full_name,
+        disabled: disabled,
+        required: required,
+        'data-slot': 'checkbox',
+        class: ('mt-1 size-4 shrink-0 ' ~ (attr.class|default('')))|tailwind_merge
+    }) %}
+    {% if value is defined %}
+        {% set widget_attr = widget_attr|merge({value: value}) %}
+    {% endif %}
+    {% if checked %}
+        {% set widget_attr = widget_attr|merge({checked: true}) %}
+    {% endif %}
+    <twig:Checkbox {{ ...widget_attr }} />
 {% endblock %}
 
 {% block radio_widget %}
-    {% set attr = attr|merge({'data-slot': 'radio', class: ('size-4 accent-primary ' ~ (attr.class|default('')))|tailwind_merge}) %}
-    {{ parent() }}
+    {% set widget_attr = attr|merge({
+        id: id,
+        name: full_name,
+        disabled: disabled,
+        required: required,
+        'data-slot': 'radio',
+        class: ('size-4 accent-primary ' ~ (attr.class|default('')))|tailwind_merge
+    }) %}
+    {% if value is defined %}
+        {% set widget_attr = widget_attr|merge({value: value}) %}
+    {% endif %}
+    {% if checked %}
+        {% set widget_attr = widget_attr|merge({checked: true}) %}
+    {% endif %}
+    <twig:Input type="radio" {{ ...widget_attr }} />
 {% endblock %}
 
 {% block choice_widget_collapsed %}
@@ -92,33 +123,45 @@
 {% endblock %}
 
 {% block button_widget %}
-    {% set attr = attr|merge({'data-slot': 'button', class: ('inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:w-auto ' ~ (attr.class|default('')))|tailwind_merge}) %}
-    {{ parent() }}
+    {% set button_attr = attr|merge({
+        id: id,
+        name: full_name,
+        type: type|default('button'),
+        disabled: disabled,
+        class: ('min-h-12 w-full ' ~ (attr.class|default('')))|tailwind_merge
+    }) %}
+    <twig:Button {{ ...button_attr }}>{{ block(outerBlocks.form_label_content) }}</twig:Button>
 {% endblock %}
 
 {% block form_help %}
     {% if help %}
         {% set help_attr = help_attr|merge({
             id: id ~ '_help',
-            'data-slot': 'form-description',
             class: ('text-muted-foreground text-sm ' ~ (help_attr.class|default('')))|tailwind_merge
         }) %}
-        <p{% with {attr: help_attr} %}{{ block('attributes') }}{% endwith %}>
-            {{- block('form_help_content') -}}
-        </p>
+        <twig:Form:Description {{ ...help_attr }}>{{ block(outerBlocks.form_help_content) }}</twig:Form:Description>
     {% endif %}
 {% endblock %}
 
 {% block form_errors %}
     {% if errors|length > 0 %}
-        <div id="{{ form.vars.id }}_errors" role="alert" data-slot="field-error" class="text-destructive text-sm font-normal field-errors my-1 rounded-md border-l-4 border-destructive bg-destructive/10 py-2 pl-8 pr-3">
-            <ul class="ms-4 flex list-disc flex-col gap-1">
+        {% if form.parent is null %}
+            <twig:Alert variant="destructive" class="mb-5">
+                <twig:Alert:Title>Review this form</twig:Alert:Title>
+                <twig:Alert:Description>
+                    <ul class="m-0 ms-4 list-disc">
+                        {% for error in errors %}
+                            <li>{{ error.message }}</li>
+                        {% endfor %}
+                    </ul>
+                </twig:Alert:Description>
+            </twig:Alert>
+        {% else %}
+            <div data-slot="form-errors" id="{{ form.vars.id }}_errors" role="alert">
                 {% for error in errors %}
-                    <li id="{{ form.vars.id }}_error{{ loop.index }}">{{ error.message }}</li>
+                    <twig:Form:Message id="{{ form.vars.id }}_error{{ loop.index }}">{{ error.message }}</twig:Form:Message>
                 {% endfor %}
-            </ul>
-        </div>
-    {% else %}
-        <p id="{{ form.vars.id }}_errors" data-slot="form-message" class="text-sm text-destructive sr-only"></p>
+            </div>
+        {% endif %}
     {% endif %}
 {% endblock %}

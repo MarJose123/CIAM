@@ -3,29 +3,65 @@
 {% block title %}Your account{% endblock %}
 
 {% block body %}
-    <section data-slot="card" data-size="default" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mx-auto w-full max-w-3xl gap-0 p-6 text-base shadow-sm sm:p-10')|tailwind_merge }}" aria-labelledby="page-title">
+    <twig:Card role="region" class="mx-auto w-full max-w-3xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account settings</p>
         <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Your account</h1>
         <p class="mb-7 text-muted-foreground">Signed in as <span class="font-semibold text-foreground">{{ account.email }}</span></p>
         {% if account.isActive %}
-            <section data-slot="card" data-size="sm" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 gap-0 p-5 text-base sm:p-6')|tailwind_merge }}" aria-labelledby="profile-title">
-            <h2 id="profile-title" class="mb-4 text-xl font-semibold text-foreground">Profile</h2>
-            {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'space-y-5', 'aria-labelledby': 'profile-title'}}) }}
+            <twig:Card role="region" size="sm" class="gap-0 p-5 text-base sm:p-6" aria-labelledby="profile-title">
+            <h2 id="profile-title" class="mb-2 text-xl font-semibold text-foreground">Profile</h2>
+            <p class="mb-4 text-sm text-muted-foreground">Update the display name shown with your account.</p>
+            {% set form_attributes = form.vars.attr|merge({
+                method: form.vars.method|lower,
+                action: form.vars.attr.action|default(form.vars.action ?: false),
+                name: form.vars.attr.name|default(form.vars.name ?: false),
+                id: form.vars.attr.id|default(form.vars.id),
+                enctype: form.vars.multipart ? 'multipart/form-data' : false,
+                class: 'space-y-5',
+                novalidate: true,
+                'aria-labelledby': 'profile-title',
+            }) %}
+            <twig:Form {{ ...form_attributes }}>
                 {{ form_errors(form) }}
                 {{ form_errors(form._token) }}
-                {{ form_row(form.display_name) }}
-                <button data-slot="button" data-variant="default" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5 min-h-12 w-full')|tailwind_merge }}" type="submit">Save display name</button>
-            {{ form_end(form) }}
-            </section>
+                {% set display_name = form.display_name.vars %}
+                {% set display_name_described_by = display_name.attr['aria-describedby']|default('') %}
+                {% if display_name.errors|length > 0 and (display_name.id ~ '_errors') not in display_name_described_by|split(' ') %}
+                    {% set display_name_described_by = (display_name_described_by ~ ' ' ~ display_name.id ~ '_errors')|trim %}
+                {% endif %}
+                {% set display_name_attributes = display_name.attr|merge({
+                    id: display_name.id,
+                    name: display_name.full_name,
+                    value: display_name.value,
+                    disabled: display_name.disabled,
+                    required: display_name.required,
+                    'aria-invalid': display_name.errors|length > 0 ? 'true' : false,
+                    'aria-describedby': display_name_described_by ?: null,
+                    class: ('min-h-12 rounded-lg bg-background px-4 py-3 text-base shadow-xs ' ~ (display_name.attr.class|default('')))|tailwind_merge,
+                }) %}
+                <twig:Field data-invalid="{{ display_name.errors|length > 0 ? 'true' : 'false' }}">
+                    <twig:Field:Label for="{{ display_name.id }}">{{ display_name.label }}</twig:Field:Label>
+                    <twig:Input type="text" {{ ...display_name_attributes }} />
+                    {{ form_errors(form.display_name) }}
+                </twig:Field>
+                {% do form.display_name.setRendered() %}
+                {% set token = form._token.vars %}
+                {% set token_attributes = token.attr|merge({id: token.id, name: token.full_name, value: token.value, disabled: token.disabled, required: token.required}) %}
+                <twig:Input type="hidden" {{ ...token_attributes }} />
+                {% do form._token.setRendered() %}
+                <twig:Button class="min-h-12 w-full" type="submit">Save display name</twig:Button>
+            </twig:Form>
+            </twig:Card>
         {% endif %}
         {% if mfa_available %}
-            <p class="mt-6"><a data-slot="button" data-variant="link" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 text-primary underline-offset-4 hover:underline h-8 gap-1.5 px-2.5 min-h-11 px-0')|tailwind_merge }}" href="{{ path('browser_identity_mfa_enrollment') }}">Set up multi-factor authentication</a></p>
+            <p class="mt-6"><twig:Button as="a" variant="link" class="min-h-11 px-0" href="{{ path('browser_identity_mfa_enrollment') }}">Set up multi-factor authentication</twig:Button></p>
         {% elseif totp_enabled %}
             <p>Multi-factor authentication is enabled for your account.</p>
         {% endif %}
         {% if account.isActive %}
-            <section data-slot="card" data-size="sm" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mt-8 gap-0 p-5 text-base sm:p-6')|tailwind_merge }}" aria-labelledby="social-accounts-title">
-                <h2 id="social-accounts-title" class="mb-3 text-xl font-semibold text-foreground">Connected social accounts</h2>
+            <twig:Card role="region" size="sm" class="mt-8 gap-0 p-5 text-base sm:p-6" aria-labelledby="social-accounts-title">
+                <h2 id="social-accounts-title" class="mb-2 text-xl font-semibold text-foreground">Connected social accounts</h2>
+                <p class="mb-4 text-sm text-muted-foreground">Review linked providers or securely connect another sign-in option.</p>
                 {% if linked_social_providers is not empty %}
                     <ul class="mb-4 list-disc pl-5">
                         {% for provider in linked_social_providers %}
@@ -36,12 +72,12 @@
                     <p>No social accounts are linked.</p>
                 {% endif %}
                 {% for provider in linkable_social_providers %}
-                    <form data-slot="form" class="mb-3 space-y-0" method="post" action="{{ path('browser_identity_social_link_start', {provider: provider.id}) }}">
-                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('social_link_' ~ provider.id) }}">
-                        <button data-slot="button" data-variant="outline" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50 h-8 gap-1.5 px-2.5')|tailwind_merge }}" type="submit">Link {{ provider.label }}</button>
-                    </form>
+                    <twig:Form class="mb-3 space-y-0" method="post" action="{{ path('browser_identity_social_link_start', {provider: provider.id}) }}">
+                        <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token('social_link_' ~ provider.id) }}" />
+                        <twig:Button variant="outline" type="submit">Link {{ provider.label }}</twig:Button>
+                    </twig:Form>
                 {% endfor %}
-            </section>
+            </twig:Card>
         {% endif %}
-    </section>
+    </twig:Card>
 {% endblock %}

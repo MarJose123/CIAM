@@ -75,11 +75,16 @@ final class AdminAccountManagementTest extends WebTestCase
         $this->client->loginUser($admin);
 
         $crawler = $this->client->request('GET', '/admin/accounts');
+        self::assertSelectorExists('[data-slot="card"][role="region"][aria-labelledby="page-title"]');
+        self::assertSelectorExists('[data-slot="card"][data-size="sm"][aria-labelledby="invite-title"]');
+        self::assertSelectorTextContains('[aria-labelledby="invite-title"]', 'Send an invitation so a new account can be activated.');
         $accountTable = $crawler->filter('div[role="region"][aria-labelledby="accounts-title"]');
         self::assertCount(1, $accountTable);
         self::assertSame('0', $accountTable->attr('tabindex'));
         self::assertStringContainsString('focus-visible:outline-2', (string) $accountTable->attr('class'));
         self::assertGreaterThan(0, $crawler->filter('th[scope="row"][id^="account-"]')->count());
+        self::assertSelectorExists('button[aria-label^="Update email for "]');
+        self::assertSelectorExists('button[aria-label^="Disable account "]');
         $forms = $crawler->filter('form');
         self::assertSame($forms->count(), $crawler->filter('form[aria-labelledby]')->count());
         foreach ($forms as $formElement) {
@@ -107,6 +112,10 @@ final class AdminAccountManagementTest extends WebTestCase
         $this->client->submit($form);
         self::assertResponseRedirects('/admin/accounts');
         self::assertSame(AccountState::Invited, $this->accounts->findByEmail($invitedEmail)?->getState());
+        $this->client->followRedirect();
+        self::assertSelectorExists('[data-flash="status"][role="status"]');
+        self::assertSelectorTextSame('[data-flash="status"] [data-slot="alert-title"]', 'Status update');
+        self::assertSelectorTextSame('[data-flash="status"] [data-slot="alert-description"]', 'Invitation sent.');
 
         $provisionedEmail = $this->email('provisioned');
         $plainPassword = 'a sufficiently long provision password';
@@ -138,6 +147,7 @@ final class AdminAccountManagementTest extends WebTestCase
         $disabledId = $disabled->getId();
         self::assertNotNull($disabledId);
         $crawler = $this->client->request('GET', '/admin/accounts');
+        self::assertSelectorExists('button[aria-label^="Activate account "]');
         $form = $crawler->filter(sprintf('form[action="/admin/accounts/%d/activate"]', $disabledId))->form();
         $this->client->submit($form);
         self::assertResponseRedirects('/admin/accounts');
@@ -223,11 +233,11 @@ final class AdminAccountManagementTest extends WebTestCase
         self::assertSame('true', $crawler->filter('#provision_email')->attr('aria-invalid'));
         self::assertSame('true', $crawler->filter('#provision_password')->attr('aria-invalid'));
         self::assertStringContainsString(
-            'provision_email_error1',
+            'provision_email_errors',
             (string) $crawler->filter('#provision_email')->attr('aria-describedby'),
         );
         self::assertStringContainsString(
-            'provision_password_error1',
+            'provision_password_errors',
             (string) $crawler->filter('#provision_password')->attr('aria-describedby'),
         );
         self::assertSame(1, $crawler->filter('#provision_email_errors #provision_email_error1')->count());
@@ -243,6 +253,7 @@ final class AdminAccountManagementTest extends WebTestCase
         $disabledId = $disabledAccount->getId();
         self::assertNotNull($disabledId);
         $crawler = $this->client->request('GET', '/admin/accounts');
+        self::assertSelectorExists('button[aria-label^="Activate account "]');
         $activationForm = $crawler->filter(sprintf('form[action="/admin/accounts/%d/activate"]', $disabledId));
         $csrfToken = $activationForm->filter('input[type="hidden"]')->attr('value');
         self::assertIsString($csrfToken);

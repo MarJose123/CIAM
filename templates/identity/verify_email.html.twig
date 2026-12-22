@@ -3,18 +3,46 @@
 {% block title %}Verify your email{% endblock %}
 
 {% block body %}
-    <section data-slot="card" data-size="default" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10')|tailwind_merge }}" aria-labelledby="page-title">
+    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account verification</p>
         <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Verify your email address</h1>
         <p class="mb-7 text-muted-foreground">Confirm the one-time link to activate your account.</p>
         {% if rate_limited %}
-            <div data-slot="alert" role="alert" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-destructive notice notice-error my-5')|tailwind_merge }}">Please try again later.</div>
+            <twig:Alert variant="destructive" class="notice notice-error my-5">
+                <twig:Alert:Title>Verification temporarily unavailable</twig:Alert:Title>
+                <twig:Alert:Description>Too many attempts were made. Wait a few minutes before trying again.</twig:Alert:Description>
+            </twig:Alert>
         {% endif %}
-        {{ form_start(form, {attr: {class: 'space-y-5', 'aria-labelledby': 'page-title'}}) }}
+        {% set form_attributes = form.vars.attr|merge({
+            method: form.vars.method|lower,
+            action: form.vars.attr.action|default(form.vars.action ?: false),
+            name: form.vars.attr.name|default(form.vars.name ?: false),
+            id: form.vars.attr.id|default(form.vars.id),
+            enctype: form.vars.multipart ? 'multipart/form-data' : false,
+            class: 'space-y-5',
+            'aria-labelledby': 'page-title',
+        }) %}
+        <twig:Form {{ ...form_attributes }}>
             {{ form_errors(form) }}
             {{ form_errors(form._token) }}
-            <div data-slot="alert" role="status" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-card-foreground mt-6 border-primary/20 bg-muted text-foreground')|tailwind_merge }}">Use this one-time action only if you requested the account verification email.</div>
-            {{ form_widget(form.confirm) }}
-        {{ form_end(form) }}
-    </section>
+            <twig:Alert variant="info" class="mt-6">
+                <twig:Alert:Title>Confirm your email request</twig:Alert:Title>
+                <twig:Alert:Description>Continue only if you requested this verification email. Otherwise, leave this page without confirming.</twig:Alert:Description>
+            </twig:Alert>
+            {% set confirm = form.confirm.vars %}
+            {% set confirm_attributes = confirm.attr|merge({
+                id: confirm.id,
+                name: confirm.full_name,
+                type: 'submit',
+                disabled: confirm.disabled,
+                class: ('min-h-12 w-full ' ~ (confirm.attr.class|default('')))|tailwind_merge,
+            }) %}
+            <twig:Button {{ ...confirm_attributes }}>{{ confirm.label }}</twig:Button>
+            {% do form.confirm.setRendered() %}
+            {% set token = form._token.vars %}
+            {% set token_attributes = token.attr|merge({id: token.id, name: token.full_name, value: token.value, disabled: token.disabled, required: token.required}) %}
+            <twig:Input type="hidden" {{ ...token_attributes }} />
+            {% do form._token.setRendered() %}
+        </twig:Form>
+    </twig:Card>
 {% endblock %}

@@ -2,10 +2,10 @@
     <section class="mt-7 border-t border-border pt-6" aria-label="Social sign-in options">
         <h2 class="mb-4 text-sm font-semibold text-foreground">Or continue with</h2>
         {% for provider in social_providers %}
-            <form data-slot="form" class="mb-3 space-y-0" method="post" action="{{ path('browser_identity_social_login_start', {provider: provider.id}) }}">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('social_login_' ~ provider.id) }}">
-                <button data-slot="button" data-variant="outline" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50 h-8 gap-1.5 px-2.5 min-h-12 w-full')|tailwind_merge }}" type="submit">Continue with {{ provider.label }}</button>
-            </form>
+            <twig:Form class="mb-3 space-y-0" method="post" action="{{ path('browser_identity_social_login_start', {provider: provider.id}) }}">
+                <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token('social_login_' ~ provider.id) }}" />
+                <twig:Button variant="outline" class="min-h-12 w-full" type="submit">Continue with {{ provider.label }}</twig:Button>
+            </twig:Form>
         {% endfor %}
     </section>
 {% endif %}

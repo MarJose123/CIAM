@@ -3,10 +3,13 @@
 {% block title %}Terms{% endblock %}
 
 {% block body %}
-    <section data-slot="card" data-size="default" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mx-auto w-full max-w-3xl gap-0 p-6 text-base shadow-sm sm:p-10')|tailwind_merge }}" aria-labelledby="page-title">
+    <twig:Card role="region" class="mx-auto w-full max-w-3xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Policy information</p>
         <h1 id="page-title" class="mb-5 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Terms</h1>
-        <div data-slot="alert" role="status" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-card-foreground border-amber-500/50 bg-amber-500/10 text-foreground')|tailwind_merge }}">A valid Terms policy URL is not configured. This page does not represent legal terms.</div>
-        <p class="mb-0 mt-8 text-center text-sm"><a data-slot="button" data-variant="link" data-size="default" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 text-primary underline-offset-4 hover:underline h-8 gap-1.5 px-2.5 min-h-11 px-0')|tailwind_merge }}" href="{{ path('browser_identity_register') }}">Return to registration</a></p>
-    </section>
+        <twig:Alert variant="warning">
+            <twig:Alert:Title>Terms unavailable</twig:Alert:Title>
+            <twig:Alert:Description>A valid Terms URL is not configured, so this page does not represent the service terms. Return to registration to continue, and contact the administrator if you need the approved terms.</twig:Alert:Description>
+        </twig:Alert>
+        <p class="mb-0 mt-8 text-center text-sm"><twig:Button as="a" variant="link" class="min-h-11 px-0" href="{{ path('browser_identity_register') }}">Return to registration</twig:Button></p>
+    </twig:Card>
 {% endblock %}

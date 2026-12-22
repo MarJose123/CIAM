@@ -63,6 +63,21 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSelectorExists('form[data-email-first-signin]');
     }
 
+    public function testSignedInUsersAreRedirectedFromGuestPagesToAccount(): void
+    {
+        $account = $this->createActiveAccount(
+            sprintf('browser-guest-pages-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long guest pages password',
+        );
+        $this->client->loginUser($account);
+
+        foreach (['/signin', '/login', '/register', '/recovery'] as $path) {
+            $this->client->request('GET', $path);
+
+            self::assertResponseRedirects('/account');
+        }
+    }
+
     public function testSignInRouteShowsEmailChangeControl(): void
     {
         $this->client->request('GET', '/signin');
@@ -113,7 +128,7 @@ final class IdentityBrowserTest extends WebTestCase
             self::assertSelectorExists('link[rel="stylesheet"][href^="/build/app"]');
             self::assertSelectorNotExists('link[rel="stylesheet"][href="/styles/identity.css"]');
             self::assertSelectorExists('body.bg-background');
-            self::assertSelectorExists('main#main-content section.rounded-2xl');
+            self::assertSelectorExists('main#main-content [data-slot="card"].rounded-2xl');
             self::assertSelectorExists('link[rel="icon"][type="image/svg+xml"][href="/favicon.svg"]');
         }
 
@@ -140,7 +155,7 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSelectorExists('main#main-content section.lg\\:grid-cols-\\[1\\.08fr_0\\.92fr\\]');
         self::assertSelectorExists('aside[aria-label="Secure access information"] svg[aria-hidden="true"]');
         $register = $this->client->request('GET', '/register');
-        self::assertSelectorExists('main#main-content section.max-w-2xl');
+        self::assertSelectorExists('main#main-content [data-slot="card"].max-w-2xl');
         self::assertSame('Email address', trim($register->filter('label[for="form_email"]')->text()));
         self::assertSame('Password', trim($register->filter('label[for="form_password"]')->text()));
         self::assertSelectorExists('#form_email.min-h-12');
@@ -148,7 +163,7 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSelectorExists('[data-slot="form-item"]');
         self::assertSelectorExists('label[data-slot="form-label"][for="form_email"]');
         self::assertSelectorExists('#form_password_help[data-slot="form-description"]');
-        self::assertSelectorExists('#form_email_errors[data-slot="form-message"]');
+        self::assertSelectorExists('#form_email_errors[data-slot="form-errors"]');
         self::assertSelectorExists('[data-password-toggle][aria-controls="form_password"][aria-pressed="false"]');
         self::assertSelectorTextContains('#form_password_help', 'Use a strong password with at least 12 characters.');
         self::assertStringContainsString(
@@ -156,8 +171,8 @@ final class IdentityBrowserTest extends WebTestCase
             (string) $register->filter('#form_password')->attr('aria-describedby'),
         );
         self::assertSame('new-password', $register->filter('#form_password')->attr('autocomplete'));
-        self::assertSame('Given name', trim($register->filter('label[for="form_given_name"]')->text()));
-        self::assertSame('Family name', trim($register->filter('label[for="form_family_name"]')->text()));
+        self::assertSame('First Name', trim($register->filter('label[for="form_given_name"]')->text()));
+        self::assertSame('Last Name', trim($register->filter('label[for="form_family_name"]')->text()));
         self::assertCount(1, $register->filter('form input[type="checkbox"]'));
         self::assertSame(
             'I agree to the Terms and Privacy Policy',
@@ -274,13 +289,15 @@ final class IdentityBrowserTest extends WebTestCase
         $crawler = $this->client->submit($invalidForm);
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertSelectorTextContains('#form_given_name_errors', 'Enter your given name.');
-        self::assertSelectorTextContains('#form_family_name_errors', 'Family name must be 120 characters or fewer.');
+        self::assertSelectorTextContains('#form_given_name_errors', 'Enter your first name.');
+        self::assertSelectorTextContains('#form_family_name_errors', 'Last Name must be 120 characters or fewer.');
         self::assertSelectorTextContains('#form_email_errors', 'Enter a valid email address.');
         self::assertSelectorTextContains('#form_password_errors', 'Enter a password.');
         self::assertSelectorTextContains('#form_policy_acknowledged_errors', 'You must agree to the Terms and Privacy Policy');
-        self::assertSelectorExists('#form_email_errors[data-slot="field-error"][role="alert"]');
-        self::assertSelectorExists('#form_email_error1');
+        self::assertSelectorExists('#form_email_errors[data-slot="form-errors"][role="alert"]');
+        self::assertSelectorExists('#form_email_errors #form_email_error1[data-slot="form-message"]');
+        self::assertSelectorExists('div[data-slot="field"][data-invalid="true"] > #form_email_errors');
+        self::assertSelectorExists('div[data-slot="field"][data-orientation="horizontal"][data-invalid="true"] > #form_policy_acknowledged_errors');
         self::assertSame('true', $crawler->filter('#form_email')->attr('aria-invalid'));
         self::assertSame('true', $crawler->filter('#form_password')->attr('aria-invalid'));
         self::assertSame('true', $crawler->filter('#form_policy_acknowledged')->attr('aria-invalid'));
@@ -289,11 +306,11 @@ final class IdentityBrowserTest extends WebTestCase
             (string) $crawler->filter('#form_policy_acknowledged')->attr('aria-describedby'),
         );
         self::assertStringContainsString(
-            'form_email_error1',
+            'form_email_errors',
             (string) $crawler->filter('#form_email')->attr('aria-describedby'),
         );
         self::assertStringContainsString(
-            'form_password_error1',
+            'form_password_errors',
             (string) $crawler->filter('#form_password')->attr('aria-describedby'),
         );
 
@@ -304,7 +321,7 @@ final class IdentityBrowserTest extends WebTestCase
             ],
         ]);
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertSelectorExists('.field-errors');
+        self::assertSelectorExists('[data-slot="form-errors"][role="alert"]');
 
         $crawler = $this->client->request('GET', '/register');
         $form = $crawler->selectButton('Create account')->form([
@@ -327,7 +344,20 @@ final class IdentityBrowserTest extends WebTestCase
 
         self::assertResponseRedirects('/register');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('[role="status"]', 'If an account can be registered');
+        self::assertSelectorExists('[data-flash="success"][data-slot="alert"][role="status"][aria-atomic="true"]');
+        self::assertSelectorTextSame('[data-flash="success"] [data-slot="alert-title"]', 'Success');
+        self::assertSelectorTextSame(
+            '[data-flash="success"] [data-slot="alert-description"]',
+            'Registration request received. If an account can be registered, verification instructions will be sent. Email verification is required before sign-in.',
+        );
+        self::assertStringContainsString(
+            'border-emerald-700/30',
+            (string) $this->client->getCrawler()->filter('[data-flash="success"]')->attr('class'),
+        );
+        self::assertStringContainsString(
+            'max-w-2xl',
+            (string) $this->client->getCrawler()->filter('[data-flash="success"]')->attr('class'),
+        );
 
         $account = $this->service(EntityManagerInterface::class)
             ->getRepository(LocalAccount::class)
@@ -348,6 +378,9 @@ final class IdentityBrowserTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Confirm')->form());
         self::assertResponseRedirects('/signin');
         $this->client->followRedirect();
+        self::assertSelectorExists('[data-flash="status"][role="status"]');
+        self::assertSelectorTextSame('[data-flash="status"] [data-slot="alert-title"]', 'Status update');
+        self::assertSelectorTextContains('[data-flash="status"] [data-slot="alert-description"]', 'If the verification link is valid');
 
         $accountId = $account->getId();
         self::assertNotNull($accountId);
@@ -376,7 +409,7 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSelectorTextContains(
             '#form_given_name_errors',
-            'Your given name cannot contain tabs or other control characters.',
+            'Your first name cannot contain tabs or other control characters.',
         );
     }
 
@@ -393,6 +426,8 @@ final class IdentityBrowserTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/register');
         self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        self::assertSelectorTextSame('[data-slot="alert-title"]', 'Registration is temporarily unavailable');
+        self::assertSelectorTextContains('[data-slot="alert-description"]', 'The required policy documents are unavailable');
         $form = $crawler->selectButton('Create account')->form([
             'form[given_name]' => 'Grace',
             'form[family_name]' => 'Hopper',
@@ -597,7 +632,7 @@ final class IdentityBrowserTest extends WebTestCase
         ]);
         $this->client->submit($form);
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertSelectorExists('.field-errors');
+        self::assertSelectorExists('[data-slot="form-message"][role="alert"]');
         self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
         self::assertSame(0, $this->entityManager->getRepository(AccountLegalConsent::class)->count([]));
 
@@ -610,6 +645,9 @@ final class IdentityBrowserTest extends WebTestCase
         ] + $this->legalConsentFields(termsUrl: 'https://terms.example.test/old-policy'));
         $this->client->submit($form);
         self::assertResponseStatusCodeSame(409);
+        self::assertSelectorExists('[data-slot="alert"][role="alert"] [data-slot="alert-title"]');
+        self::assertSelectorTextSame('[data-slot="alert-title"]', 'Policies have changed');
+        self::assertSelectorTextContains('[data-slot="alert-description"]', 'Review the current Terms and Privacy Policy');
         self::assertSelectorTextContains('[role="alert"]', 'policy changed');
         self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
         self::assertSame(0, $this->entityManager->getRepository(AccountLegalConsent::class)->count([]));
@@ -1021,7 +1059,9 @@ final class IdentityBrowserTest extends WebTestCase
             '_csrf_token' => $confirmToken,
         ]);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[role="alert"]', 'We could not verify the code');
+        self::assertSelectorExists('#code[aria-invalid="true"]');
+        self::assertStringContainsString('code-error', (string) $crawler->filter('#code')->attr('aria-describedby'));
+        self::assertSelectorTextContains('#code-error', 'We could not verify the code');
         self::assertStringContainsString($secret, (string) $this->client->getResponse()->getContent());
         self::assertFalse($account->isTotpEnabled());
     }
@@ -1145,7 +1185,7 @@ final class IdentityBrowserTest extends WebTestCase
             $this->client->submit($form);
 
             self::assertResponseIsSuccessful();
-            self::assertSelectorExists('#form_display_name_errors.field-errors');
+            self::assertSelectorExists('#form_display_name_errors[data-slot="form-message"][role="alert"]');
             self::assertSelectorTextContains('#form_display_name_errors', $expectedMessage);
             self::assertSame('Original display name', $account->getDisplayName());
         }
@@ -1166,7 +1206,7 @@ final class IdentityBrowserTest extends WebTestCase
         ]);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('.field-errors');
+        self::assertSelectorExists('[data-slot="form-message"][role="alert"]');
         self::assertSame('Original display name', $account->getDisplayName());
     }
 

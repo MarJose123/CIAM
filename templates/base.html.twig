@@ -12,11 +12,29 @@
 <body class="flex min-h-screen supports-[height:100dvh]:min-h-dvh flex-col bg-background font-sans text-foreground antialiased">
     <a class="skip-link absolute left-4 top-4 z-50 -translate-y-[200%] rounded-lg bg-card px-4 py-3 font-semibold text-card-foreground shadow-lg ring-1 ring-border transition-transform focus:translate-y-0" href="#main-content">Skip to main content</a>
     <main id="main-content" class="mx-auto my-6 w-full max-w-6xl flex-1 px-4 py-4 sm:my-10 sm:px-6 lg:px-8 {% block main_layout %}{% endblock %}">
+        {% for message in app.flashes('success') %}
+            <twig:Alert variant="success" data-flash="success" class="my-4 mx-auto max-w-2xl">
+                <twig:Alert:Title>Success</twig:Alert:Title>
+                <twig:Alert:Description>{{ message }}</twig:Alert:Description>
+            </twig:Alert>
+        {% endfor %}
         {% for message in app.flashes('status') %}
-            <div data-slot="alert" role="status" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-card-foreground my-4 border-primary/20 bg-muted text-foreground')|tailwind_merge }}">{{ message }}</div>
+            <twig:Alert variant="info" data-flash="status" class="my-4">
+                <twig:Alert:Title>Status update</twig:Alert:Title>
+                <twig:Alert:Description>{{ message }}</twig:Alert:Description>
+            </twig:Alert>
         {% endfor %}
         {% for message in app.flashes('error') %}
-            <div data-slot="alert" role="alert" class="{{ ('relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-destructive notice notice-error my-4 border-destructive/50 bg-destructive/5')|tailwind_merge }}">{{ message }}</div>
+            <twig:Alert variant="destructive" data-flash="error" class="notice notice-error my-4">
+                <twig:Alert:Title>Action could not be completed</twig:Alert:Title>
+                <twig:Alert:Description>{{ message }}</twig:Alert:Description>
+            </twig:Alert>
+        {% endfor %}
+        {% for message in app.flashes('info') %}
+            <twig:Alert variant="info" data-flash="info" class="my-4">
+                <twig:Alert:Title>Information</twig:Alert:Title>
+                <twig:Alert:Description>{{ message }}</twig:Alert:Description>
+            </twig:Alert>
         {% endfor %}
         {% block body %}{% endblock %}
     </main>

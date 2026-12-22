@@ -73,6 +73,10 @@ final class IdentityBrowserController extends AbstractController
     #[Route('/signin', name: 'browser_identity_signin', methods: ['GET', 'POST'])]
     public function signIn(AuthenticationUtils $authenticationUtils): Response
     {
+        if ($this->isGranted('ROLE_USER')) {
+            return $this->redirectToRoute('browser_identity_account');
+        }
+
         return $this->render('identity/login.html.twig', [
             'last_username' => $authenticationUtils->getLastUsername(),
             'has_error' => $authenticationUtils->getLastAuthenticationError() !== null,
@@ -84,6 +88,10 @@ final class IdentityBrowserController extends AbstractController
     #[Route('/login', name: 'browser_identity_legacy_login', methods: ['GET'])]
     public function legacySignIn(): Response
     {
+        if ($this->isGranted('ROLE_USER')) {
+            return $this->redirectToRoute('browser_identity_account');
+        }
+
         return $this->redirectToRoute('browser_identity_signin', [], Response::HTTP_MOVED_PERMANENTLY);
     }
 
@@ -110,6 +118,10 @@ final class IdentityBrowserController extends AbstractController
     #[Route('/register', name: 'browser_identity_register', methods: ['GET', 'POST'])]
     public function register(Request $request): Response
     {
+        if ($this->isGranted('ROLE_USER')) {
+            return $this->redirectToRoute('browser_identity_account');
+        }
+
         $form = $this->registrationForm();
         $form->handleRequest($request);
         $formValid = $form->isSubmitted() && $form->isValid();
@@ -132,7 +144,7 @@ final class IdentityBrowserController extends AbstractController
                 $this->stringField($form, 'family_name'),
                 $acknowledgement,
             );
-            $this->addFlash('status', 'If an account can be registered, verification instructions will be sent.');
+            $this->addFlash('success', 'Registration request received. If an account can be registered, verification instructions will be sent. Email verification is required before sign-in.');
 
             return $this->redirectToRoute('browser_identity_register');
         }
@@ -269,6 +281,10 @@ final class IdentityBrowserController extends AbstractController
     #[Route('/recovery', name: 'browser_identity_recovery_request', methods: ['GET', 'POST'])]
     public function requestRecovery(Request $request): Response
     {
+        if ($this->isGranted('ROLE_USER')) {
+            return $this->redirectToRoute('browser_identity_account');
+        }
+
         $form = $this->emailForm('identity_recovery_request');
         $form->handleRequest($request);
         $formValid = $form->isSubmitted() && $form->isValid();
@@ -415,7 +431,7 @@ final class IdentityBrowserController extends AbstractController
             ])
             ->add('password', PasswordType::class, [
                 'label' => 'Password',
-                'help' => 'Use a strong password with at least 12 characters.',
+                'help' => 'Must be at least 12 characters long.',
                 'constraints' => [
                     new Assert\NotBlank(message: 'Enter a password.'),
                     new Assert\Regex(
@@ -461,7 +477,7 @@ final class IdentityBrowserController extends AbstractController
 
     private function addRegistrationNameFields(FormBuilderInterface $form): void
     {
-        foreach (['given_name' => 'Given name', 'family_name' => 'Family name'] as $field => $label) {
+        foreach (['given_name' => 'First Name', 'family_name' => 'Last Name'] as $field => $label) {
             $form->add($field, TextType::class, [
                 'label' => $label,
                 'constraints' => [

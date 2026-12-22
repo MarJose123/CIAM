@@ -3,31 +3,145 @@
 {% block title %}Manage accounts{% endblock %}
 
 {% block body %}
-    <section data-slot="card" data-size="default" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mx-auto w-full max-w-6xl gap-0 p-6 text-base shadow-sm sm:p-10')|tailwind_merge }}" aria-labelledby="page-title">
+    <twig:Card role="region" class="mx-auto w-full max-w-6xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Administration</p>
-        <h1 id="page-title" class="mb-7 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Manage accounts</h1>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Manage accounts</h1>
+        <p class="mb-7 text-muted-foreground">Invite, provision, and manage account access from one place.</p>
 
-        <section data-slot="card" data-size="sm" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 gap-0 p-5 text-base sm:p-6')|tailwind_merge }}" aria-labelledby="invite-title">
-            <h2 id="invite-title" class="mb-4 text-xl font-semibold text-foreground">Invite an account</h2>
-            {{ form_start(invite_form, {attr: {class: 'space-y-5', 'aria-labelledby': 'invite-title'}}) }}
+        <twig:Card role="region" size="sm" class="gap-0 p-5 text-base sm:p-6" aria-labelledby="invite-title">
+            <h2 id="invite-title" class="mb-2 text-xl font-semibold text-foreground">Invite an account</h2>
+            <p class="mb-4 text-sm text-muted-foreground">Send an invitation so a new account can be activated.</p>
+            {% set invite_form_attributes = invite_form.vars.attr|merge({
+                method: invite_form.vars.method|lower,
+                action: invite_form.vars.attr.action|default(invite_form.vars.action ?: false),
+                name: invite_form.vars.attr.name|default(invite_form.vars.name ?: false),
+                id: invite_form.vars.attr.id|default(invite_form.vars.id),
+                enctype: invite_form.vars.multipart ? 'multipart/form-data' : false,
+                class: ('space-y-5 ' ~ (invite_form.vars.attr.class|default('')))|tailwind_merge,
+                'aria-labelledby': 'invite-title',
+            }) %}
+            <twig:Form {{ ...invite_form_attributes }}>
                 {{ form_errors(invite_form) }}
                 {{ form_errors(invite_form._token) }}
-                {{ form_row(invite_form.email) }}
-                {{ form_end(invite_form) }}
-        </section>
+                {% set email = invite_form.email.vars %}
+                {% set email_described_by = email.attr['aria-describedby']|default('') %}
+                {% if email.errors|length > 0 and (email.id ~ '_errors') not in email_described_by|split(' ') %}
+                    {% set email_described_by = (email_described_by ~ ' ' ~ email.id ~ '_errors')|trim %}
+                {% endif %}
+                {% set email_attributes = email.attr|merge({
+                    id: email.id,
+                    name: email.full_name,
+                    value: email.value,
+                    disabled: email.disabled,
+                    required: email.required,
+                    'aria-invalid': email.errors|length > 0 ? 'true' : false,
+                    'aria-describedby': email_described_by ?: null,
+                    class: ('min-h-12 rounded-lg bg-background px-4 py-3 text-base shadow-xs ' ~ (email.attr.class|default('')))|tailwind_merge,
+                }) %}
+                <twig:Field data-invalid="{{ email.errors|length > 0 ? 'true' : 'false' }}">
+                    <twig:Field:Label for="{{ email.id }}">{{ email.label }}</twig:Field:Label>
+                    <twig:Input type="email" {{ ...email_attributes }} />
+                    {{ form_errors(invite_form.email) }}
+                </twig:Field>
+                {% do invite_form.email.setRendered() %}
+                {% set submit = invite_form.submit.vars %}
+                {% set submit_attributes = submit.attr|merge({id: submit.id, name: submit.full_name, type: 'submit', disabled: submit.disabled, class: ('min-h-12 w-full ' ~ (submit.attr.class|default('')))|tailwind_merge}) %}
+                <twig:Button {{ ...submit_attributes }}>{{ submit.label }}</twig:Button>
+                {% do invite_form.submit.setRendered() %}
+                {% set token = invite_form._token.vars %}
+                {% set token_attributes = token.attr|merge({id: token.id, name: token.full_name, value: token.value, disabled: token.disabled, required: token.required}) %}
+                <twig:Input type="hidden" {{ ...token_attributes }} />
+                {% do invite_form._token.setRendered() %}
+            </twig:Form>
+        </twig:Card>
 
-        <section data-slot="card" data-size="sm" class="{{ ('flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 mt-6 gap-0 p-5 text-base sm:p-6')|tailwind_merge }}" aria-labelledby="provision-title">
-            <h2 id="provision-title" class="mb-4 text-xl font-semibold text-foreground">Provision an account</h2>
-            {{ form_start(provision_form, {attr: {class: 'space-y-5', 'aria-labelledby': 'provision-title'}}) }}
+        <twig:Card role="region" size="sm" class="mt-6 gap-0 p-5 text-base sm:p-6" aria-labelledby="provision-title">
+            <h2 id="provision-title" class="mb-2 text-xl font-semibold text-foreground">Provision an account</h2>
+            <p class="mb-4 text-sm text-muted-foreground">Create an account directly with its email address and initial password.</p>
+            {% set provision_form_attributes = provision_form.vars.attr|merge({
+                method: provision_form.vars.method|lower,
+                action: provision_form.vars.attr.action|default(provision_form.vars.action ?: false),
+                name: provision_form.vars.attr.name|default(provision_form.vars.name ?: false),
+                id: provision_form.vars.attr.id|default(provision_form.vars.id),
+                enctype: provision_form.vars.multipart ? 'multipart/form-data' : false,
+                class: ('space-y-5 ' ~ (provision_form.vars.attr.class|default('')))|tailwind_merge,
+                'aria-labelledby': 'provision-title',
+            }) %}
+            <twig:Form {{ ...provision_form_attributes }}>
                 {{ form_errors(provision_form) }}
                 {{ form_errors(provision_form._token) }}
-                {{ form_row(provision_form.email) }}
-                {{ form_row(provision_form.password) }}
-                {{ form_end(provision_form) }}
-        </section>
+                {% set email = provision_form.email.vars %}
+                {% set email_described_by = email.attr['aria-describedby']|default('') %}
+                {% if email.errors|length > 0 and (email.id ~ '_errors') not in email_described_by|split(' ') %}
+                    {% set email_described_by = (email_described_by ~ ' ' ~ email.id ~ '_errors')|trim %}
+                {% endif %}
+                {% set email_attributes = email.attr|merge({
+                    id: email.id,
+                    name: email.full_name,
+                    value: email.value,
+                    disabled: email.disabled,
+                    required: email.required,
+                    'aria-invalid': email.errors|length > 0 ? 'true' : false,
+                    'aria-describedby': email_described_by ?: null,
+                    class: ('min-h-12 rounded-lg bg-background px-4 py-3 text-base shadow-xs ' ~ (email.attr.class|default('')))|tailwind_merge,
+                }) %}
+                <twig:Field data-invalid="{{ email.errors|length > 0 ? 'true' : 'false' }}">
+                    <twig:Field:Label for="{{ email.id }}">{{ email.label }}</twig:Field:Label>
+                    <twig:Input type="email" {{ ...email_attributes }} />
+                    {{ form_errors(provision_form.email) }}
+                </twig:Field>
+                {% do provision_form.email.setRendered() %}
+                {% set password = provision_form.password.vars %}
+                {% set password_described_by = password.attr['aria-describedby']|default('') %}
+                {% if (password.id ~ '_help') not in password_described_by|split(' ') %}
+                    {% set password_described_by = (password.id ~ '_help ' ~ password_described_by)|trim %}
+                {% endif %}
+                {% if password.errors|length > 0 and (password.id ~ '_errors') not in password_described_by|split(' ') %}
+                    {% set password_described_by = password_described_by ~ ' ' ~ password.id ~ '_errors' %}
+                {% endif %}
+                {% set password_attributes = password.attr|merge({
+                    id: password.id,
+                    name: password.full_name,
+                    disabled: password.disabled,
+                    required: password.required,
+                    'aria-invalid': password.errors|length > 0 ? 'true' : false,
+                    'aria-describedby': password_described_by,
+                    class: ('min-h-12 rounded-lg bg-background px-4 py-3 pr-14 text-base shadow-xs ' ~ (password.attr.class|default('')))|tailwind_merge,
+                }) %}
+                <twig:Field data-invalid="{{ password.errors|length > 0 ? 'true' : 'false' }}">
+                    <twig:Field:Label for="{{ password.id }}">{{ password.label }}</twig:Field:Label>
+                    <twig:Field:Description id="{{ password.id }}_help">{{ password.help }}</twig:Field:Description>
+                    <div class="relative">
+                        <twig:Input type="password" {{ ...password_attributes }} />
+                        <twig:Button size="icon" variant="ghost" class="absolute inset-y-0 right-0 min-h-12 min-w-12 rounded-r-lg text-muted-foreground" type="button" data-password-toggle aria-controls="{{ password.id }}" aria-label="Show password" aria-pressed="false">
+                            <svg class="size-5" data-password-icon="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false">
+                                <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
+                                <circle cx="12" cy="12" r="2.5"/>
+                            </svg>
+                            <svg class="size-5" data-password-icon="hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false" hidden>
+                                <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
+                                <circle cx="12" cy="12" r="2.5"/>
+                                <path d="m3 3 18 18"/>
+                            </svg>
+                        </twig:Button>
+                    </div>
+                    {{ form_errors(provision_form.password) }}
+                </twig:Field>
+                {% do provision_form.password.setRendered() %}
+                {% set submit = provision_form.submit.vars %}
+                {% set submit_attributes = submit.attr|merge({id: submit.id, name: submit.full_name, type: 'submit', disabled: submit.disabled, class: ('min-h-12 w-full ' ~ (submit.attr.class|default('')))|tailwind_merge}) %}
+                <twig:Button {{ ...submit_attributes }}>{{ submit.label }}</twig:Button>
+                {% do provision_form.submit.setRendered() %}
+                {% set token = provision_form._token.vars %}
+                {% set token_attributes = token.attr|merge({id: token.id, name: token.full_name, value: token.value, disabled: token.disabled, required: token.required}) %}
+                <twig:Input type="hidden" {{ ...token_attributes }} />
+                {% do provision_form._token.setRendered() %}
+            </twig:Form>
+        </twig:Card>
 
-        <section class="mt-8" aria-labelledby="accounts-title">
-            <h2 id="accounts-title" class="mt-8 mb-4 text-xl font-semibold text-foreground">Existing accounts</h2>
+        <twig:Card role="region" size="sm" class="mt-8 gap-0 p-5 text-base sm:p-6" aria-labelledby="accounts-title">
+            <h2 id="accounts-title" class="mb-2 text-xl font-semibold text-foreground">Existing accounts</h2>
+            <p class="mb-4 text-sm text-muted-foreground">Review account status and manage access or email details.</p>
             {% if accounts is empty %}
                 <p>No accounts have been created.</p>
             {% else %}
@@ -51,23 +165,97 @@
                                 <td data-slot="table-cell" class="{{ ('p-2 align-middle whitespace-nowrap px-3 py-3 align-top')|tailwind_merge }}"><span data-slot="badge" data-variant="secondary" class="{{ ('inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all bg-secondary text-secondary-foreground')|tailwind_merge }}">{{ account.workflowState }}</span></td>
                                 <td data-slot="table-cell" class="{{ ('p-2 align-middle whitespace-nowrap whitespace-nowrap px-3 py-3 align-top')|tailwind_merge }}">{{ account.createdAt|date('Y-m-d H:i') }}</td>
                                 <td data-slot="table-cell" class="{{ ('p-2 align-middle whitespace-nowrap min-w-72 space-y-3 whitespace-normal px-3 py-3 align-top')|tailwind_merge }}">
-                                    {{ form_start(email_forms[account_id], {attr: {class: 'space-y-2', 'aria-labelledby': 'account-' ~ account_id ~ '-email account-' ~ account_id ~ '-email-form-title'}}) }}
+                                    {% set email_form = email_forms[account_id] %}
+                                    {% set email_form_attributes = email_form.vars.attr|merge({
+                                        method: email_form.vars.method|lower,
+                                        action: email_form.vars.attr.action|default(email_form.vars.action ?: false),
+                                        name: email_form.vars.attr.name|default(email_form.vars.name ?: false),
+                                        id: email_form.vars.attr.id|default(email_form.vars.id),
+                                        enctype: email_form.vars.multipart ? 'multipart/form-data' : false,
+                                        class: ('space-y-2 ' ~ (email_form.vars.attr.class|default('')))|tailwind_merge,
+                                        'aria-labelledby': 'account-' ~ account_id ~ '-email account-' ~ account_id ~ '-email-form-title',
+                                    }) %}
+                                    <twig:Form {{ ...email_form_attributes }}>
                                         <span id="account-{{ account_id }}-email-form-title" class="sr-only">Update email</span>
-                                        {{ form_errors(email_forms[account_id]) }}
-                                        {{ form_errors(email_forms[account_id]._token) }}
-                                        {{ form_row(email_forms[account_id].email) }}
-                                        {{ form_end(email_forms[account_id]) }}
+                                        {{ form_errors(email_form) }}
+                                        {{ form_errors(email_form._token) }}
+                                        {% set email = email_form.email.vars %}
+                                        {% set email_described_by = email.attr['aria-describedby']|default('') %}
+                                        {% if email.errors|length > 0 and (email.id ~ '_errors') not in email_described_by|split(' ') %}
+                                            {% set email_described_by = (email_described_by ~ ' ' ~ email.id ~ '_errors')|trim %}
+                                        {% endif %}
+                                        {% set email_attributes = email.attr|merge({
+                                            id: email.id,
+                                            name: email.full_name,
+                                            value: email.value,
+                                            disabled: email.disabled,
+                                            required: email.required,
+                                            'aria-invalid': email.errors|length > 0 ? 'true' : false,
+                                            'aria-describedby': email_described_by ?: null,
+                                            class: ('min-h-12 rounded-lg bg-background px-4 py-3 text-base shadow-xs ' ~ (email.attr.class|default('')))|tailwind_merge,
+                                        }) %}
+                                        <twig:Field class="my-2" data-invalid="{{ email.errors|length > 0 ? 'true' : 'false' }}">
+                                            <twig:Field:Label for="{{ email.id }}">{{ email.label }}</twig:Field:Label>
+                                            <twig:Input type="email" {{ ...email_attributes }} />
+                                            {{ form_errors(email_form.email) }}
+                                        </twig:Field>
+                                        {% do email_form.email.setRendered() %}
+                                        {% set submit = email_form.submit.vars %}
+                                        {% set submit_attributes = submit.attr|merge({id: submit.id, name: submit.full_name, type: 'submit', disabled: submit.disabled, 'aria-label': 'Update email for ' ~ account.email, class: ('min-h-12 w-full ' ~ (submit.attr.class|default('')))|tailwind_merge}) %}
+                                        <twig:Button {{ ...submit_attributes }}>{{ submit.label }}</twig:Button>
+                                        {% do email_form.submit.setRendered() %}
+                                        {% set token = email_form._token.vars %}
+                                        {% set token_attributes = token.attr|merge({id: token.id, name: token.full_name, value: token.value, disabled: token.disabled, required: token.required}) %}
+                                        <twig:Input type="hidden" {{ ...token_attributes }} />
+                                        {% do email_form._token.setRendered() %}
+                                    </twig:Form>
                                     {% if activation_forms[account_id] is defined %}
-                                        {{ form_start(activation_forms[account_id], {attr: {class: 'space-y-2', 'aria-labelledby': 'account-' ~ account_id ~ '-email account-' ~ account_id ~ '-activation-form-title'}}) }}
+                                        {% set activation_form = activation_forms[account_id] %}
+                                        {% set activation_form_attributes = activation_form.vars.attr|merge({
+                                            method: activation_form.vars.method|lower,
+                                            action: activation_form.vars.attr.action|default(activation_form.vars.action ?: false),
+                                            name: activation_form.vars.attr.name|default(activation_form.vars.name ?: false),
+                                            id: activation_form.vars.attr.id|default(activation_form.vars.id),
+                                            enctype: activation_form.vars.multipart ? 'multipart/form-data' : false,
+                                            class: ('space-y-2 ' ~ (activation_form.vars.attr.class|default('')))|tailwind_merge,
+                                            'aria-labelledby': 'account-' ~ account_id ~ '-email account-' ~ account_id ~ '-activation-form-title',
+                                        }) %}
+                                        <twig:Form {{ ...activation_form_attributes }}>
                                             <span id="account-{{ account_id }}-activation-form-title" class="sr-only">Activate account</span>
-                                            {{ form_errors(activation_forms[account_id]._token) }}
-                                            {{ form_end(activation_forms[account_id]) }}
+                                            {{ form_errors(activation_form._token) }}
+                                            {% set submit = activation_form.submit.vars %}
+                                            {% set submit_attributes = submit.attr|merge({id: submit.id, name: submit.full_name, type: 'submit', disabled: submit.disabled, 'aria-label': 'Activate account ' ~ account.email, class: ('min-h-12 w-full ' ~ (submit.attr.class|default('')))|tailwind_merge}) %}
+                                            <twig:Button {{ ...submit_attributes }}>{{ submit.label }}</twig:Button>
+                                            {% do activation_form.submit.setRendered() %}
+                                            {% set token = activation_form._token.vars %}
+                                            {% set token_attributes = token.attr|merge({id: token.id, name: token.full_name, value: token.value, disabled: token.disabled, required: token.required}) %}
+                                            <twig:Input type="hidden" {{ ...token_attributes }} />
+                                            {% do activation_form._token.setRendered() %}
+                                        </twig:Form>
                                     {% endif %}
                                     {% if disable_forms[account_id] is defined %}
-                                        {{ form_start(disable_forms[account_id], {attr: {class: 'space-y-2', 'aria-labelledby': 'account-' ~ account_id ~ '-email account-' ~ account_id ~ '-disable-form-title'}}) }}
+                                        {% set disable_form = disable_forms[account_id] %}
+                                        {% set disable_form_attributes = disable_form.vars.attr|merge({
+                                            method: disable_form.vars.method|lower,
+                                            action: disable_form.vars.attr.action|default(disable_form.vars.action ?: false),
+                                            name: disable_form.vars.attr.name|default(disable_form.vars.name ?: false),
+                                            id: disable_form.vars.attr.id|default(disable_form.vars.id),
+                                            enctype: disable_form.vars.multipart ? 'multipart/form-data' : false,
+                                            class: ('space-y-2 ' ~ (disable_form.vars.attr.class|default('')))|tailwind_merge,
+                                            'aria-labelledby': 'account-' ~ account_id ~ '-email account-' ~ account_id ~ '-disable-form-title',
+                                        }) %}
+                                        <twig:Form {{ ...disable_form_attributes }}>
                                             <span id="account-{{ account_id }}-disable-form-title" class="sr-only">Disable account</span>
-                                            {{ form_errors(disable_forms[account_id]._token) }}
-                                            {{ form_end(disable_forms[account_id]) }}
+                                            {{ form_errors(disable_form._token) }}
+                                            {% set submit = disable_form.submit.vars %}
+                                            {% set submit_attributes = submit.attr|merge({id: submit.id, name: submit.full_name, type: 'submit', disabled: submit.disabled, 'aria-label': 'Disable account ' ~ account.email, class: ('min-h-12 w-full ' ~ (submit.attr.class|default('')))|tailwind_merge}) %}
+                                            <twig:Button {{ ...submit_attributes }}>{{ submit.label }}</twig:Button>
+                                            {% do disable_form.submit.setRendered() %}
+                                            {% set token = disable_form._token.vars %}
+                                            {% set token_attributes = token.attr|merge({id: token.id, name: token.full_name, value: token.value, disabled: token.disabled, required: token.required}) %}
+                                            <twig:Input type="hidden" {{ ...token_attributes }} />
+                                            {% do disable_form._token.setRendered() %}
+                                        </twig:Form>
                                     {% endif %}
                                 </td>
                             </tr>
@@ -77,6 +265,6 @@
                 </div>
                 </div>
             {% endif %}
-        </section>
-    </section>
+        </twig:Card>
+    </twig:Card>
 {% endblock %}

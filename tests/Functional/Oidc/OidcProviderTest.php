@@ -477,6 +477,11 @@ final class OidcProviderTest extends WebTestCase
         self::assertStringStartsWith('/oidc/consent/', $consentPath);
         $consent = $this->client->followRedirect();
         self::assertSelectorTextContains('h1', 'Continue to OIDC test client');
+        self::assertSelectorExists('[data-slot="card"][role="region"][aria-labelledby="page-title"]');
+        self::assertSelectorExists('[data-slot="alert"][role="status"] [data-slot="alert-title"]');
+        self::assertSelectorTextSame('[data-slot="alert-title"]', 'Approve access only if you trust this application');
+        self::assertSelectorTextContains('[data-slot="alert-description"]', 'Cancel if you do not recognize the application');
+        self::assertSelectorExists('ul[aria-labelledby="requested-access-title"] li');
         self::assertStringNotContainsString('code=', (string) $this->client->getResponse()->getContent());
 
         $this->client->submit($consent->selectButton('Continue')->form());
@@ -749,6 +754,10 @@ final class OidcProviderTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(400);
         self::assertNull($this->client->getResponse()->headers->get('Location'));
+        self::assertSelectorExists('[data-slot="card"][role="region"][aria-labelledby="page-title"]');
+        self::assertSelectorExists('[data-slot="alert"][role="alert"] [data-slot="alert-title"]');
+        self::assertSelectorTextSame('[data-slot="alert-title"]', 'Authorization request could not be completed');
+        self::assertSelectorTextContains('[data-slot="alert-description"]', 'permissions that are not available');
         $returnLink = $this->client->getCrawler()->filter('main a')->last()->attr('href');
         self::assertIsString($returnLink);
         self::assertStringStartsWith('https://client.example.test/callback?', $returnLink);

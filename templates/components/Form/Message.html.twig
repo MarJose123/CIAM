@@ -1,0 +1,9 @@
+<p
+    data-slot="form-message"
+    {{ attributes.defaults({
+        class: 'w-full text-sm text-destructive group-data-[orientation=vertical]/field:-mt-1 group-data-[orientation=horizontal]/field:-mt-1'|tailwind_classes,
+    }) }}
+>
+    {##- The validation error message. -#}
+    {%- block content %}{% endblock -%}
+</p>

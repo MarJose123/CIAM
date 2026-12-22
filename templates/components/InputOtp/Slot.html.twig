@@ -1,0 +1,26 @@
+{%- props
+    ## int|null Position of this slot (1-based), combined with the `inputs` and `name` props of the parent `InputOtp` to build the accessible "Input X of Y" label and the default `name`.
+    input = null,
+    ## string|null Accessible label of this slot, overriding the "Input X of Y" one built from `input`.
+    label = null
+-%}
+{%- set _inputOtp_name = null -%}
+{%- if input is not null -%}
+    {%- set _inputOtp_inputs = inject('inputOtp.inputs') -%}
+    {%- set label = label ?? ('Input ' ~ input ~ (_inputOtp_inputs is not null ? ' of ' ~ _inputOtp_inputs : '')) -%}
+    {%- set _inputOtp_name = inject('inputOtp.name', 'otp') ~ '[' ~ (input - 1) ~ ']' -%}
+{%- endif -%}
+<input
+    data-slot="input-otp-slot"
+    data-input-otp-target="slot"
+    {{ attributes.defaults({
+        'aria-label': label,
+        class: 'relative flex size-8 items-center justify-center border-y border-e border-input text-center text-sm transition-all outline-none first:rounded-s-lg first:border-s last:rounded-e-lg focus-visible:z-10 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed aria-invalid:border-destructive focus-visible:aria-invalid:border-destructive focus-visible:aria-invalid:ring-destructive/20 dark:bg-input/30 dark:focus-visible:aria-invalid:ring-destructive/40'|tailwind_classes,
+        'data-action': 'input->input-otp#onInput keydown->input-otp#onKeyDown paste->input-otp#onPaste',
+        type: 'text',
+        inputmode: 'numeric',
+        maxlength: 1,
+        autocomplete: 'one-time-code',
+        name: _inputOtp_name,
+    }) }}
+>

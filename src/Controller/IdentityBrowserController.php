@@ -73,6 +73,10 @@ final class IdentityBrowserController extends AbstractController
     #[Route('/signin', name: 'browser_identity_signin', methods: ['GET', 'POST'])]
     public function signIn(AuthenticationUtils $authenticationUtils): Response
     {
+        if ($this->isGranted('ROLE_USER')) {
+            return $this->redirectToRoute('browser_identity_account');
+        }
+
         return $this->render('identity/login.html.twig', [
             'last_username' => $authenticationUtils->getLastUsername(),
             'has_error' => $authenticationUtils->getLastAuthenticationError() !== null,
@@ -84,6 +88,10 @@ final class IdentityBrowserController extends AbstractController
     #[Route('/login', name: 'browser_identity_legacy_login', methods: ['GET'])]
     public function legacySignIn(): Response
     {
+        if ($this->isGranted('ROLE_USER')) {
+            return $this->redirectToRoute('browser_identity_account');
+        }
+
         return $this->redirectToRoute('browser_identity_signin', [], Response::HTTP_MOVED_PERMANENTLY);
     }
 
@@ -110,6 +118,10 @@ final class IdentityBrowserController extends AbstractController
     #[Route('/register', name: 'browser_identity_register', methods: ['GET', 'POST'])]
     public function register(Request $request): Response
     {
+        if ($this->isGranted('ROLE_USER')) {
+            return $this->redirectToRoute('browser_identity_account');
+        }
+
         $form = $this->registrationForm();
         $form->handleRequest($request);
         $formValid = $form->isSubmitted() && $form->isValid();
@@ -132,7 +144,7 @@ final class IdentityBrowserController extends AbstractController
                 $this->stringField($form, 'family_name'),
                 $acknowledgement,
             );
-            $this->addFlash('status', 'If an account can be registered, verification instructions will be sent.');
+            $this->addFlash('success', 'Registration request received. If an account can be registered, verification instructions will be sent. Email verification is required before sign-in.');
 
             return $this->redirectToRoute('browser_identity_register');
         }
@@ -269,6 +281,10 @@ final class IdentityBrowserController extends AbstractController
     #[Route('/recovery', name: 'browser_identity_recovery_request', methods: ['GET', 'POST'])]
     public function requestRecovery(Request $request): Response
     {
+        if ($this->isGranted('ROLE_USER')) {
+            return $this->redirectToRoute('browser_identity_account');
+        }
+
         $form = $this->emailForm('identity_recovery_request');
         $form->handleRequest($request);
         $formValid = $form->isSubmitted() && $form->isValid();
@@ -402,7 +418,11 @@ final class IdentityBrowserController extends AbstractController
         $form
             ->add('email', EmailType::class, [
                 'label' => 'Email address',
-                'constraints' => [new Assert\NotBlank(), new Assert\Email(), new Assert\Length(max: 254)],
+                'constraints' => [
+                    new Assert\NotBlank(message: 'Enter an email address.'),
+                    new Assert\Email(message: 'Enter a valid email address.'),
+                    new Assert\Length(max: 254, maxMessage: 'Email address must be 254 characters or fewer.'),
+                ],
                 'attr' => [
                     'autocomplete' => 'email',
                     'maxlength' => 254,
@@ -411,12 +431,15 @@ final class IdentityBrowserController extends AbstractController
             ])
             ->add('password', PasswordType::class, [
                 'label' => 'Password',
-                'help' => 'Choose a password between 12 and 1024 bytes long.',
+                'help' => 'Must be at least 12 characters long.',
                 'constraints' => [
-                    new Assert\NotBlank(),
+                    new Assert\NotBlank(message: 'Enter a password.'),
                     new Assert\Regex(
                         pattern: '/\A[\s\S]{12,1024}\z/',
-                        message: 'Enter a password between 12 and 1024 bytes.',
+                        message: 'Use a strong password with at least 12 characters.',
+                    ),
+                    new Assert\NotCompromisedPassword(
+                        message: 'This password has appeared in a data breach. Please choose a different password.',
                     ),
                 ],
                 'attr' => [
@@ -454,13 +477,19 @@ final class IdentityBrowserController extends AbstractController
 
     private function addRegistrationNameFields(FormBuilderInterface $form): void
     {
-        foreach (['given_name' => 'Given name', 'family_name' => 'Family name'] as $field => $label) {
+        foreach (['given_name' => 'First Name', 'family_name' => 'Last Name'] as $field => $label) {
             $form->add($field, TextType::class, [
                 'label' => $label,
                 'constraints' => [
-                    new Assert\NotBlank(normalizer: 'trim'),
-                    new Assert\Length(max: 120),
-                    new Assert\Regex(pattern: '/\A[^\x00-\x1f\x7f]*\z/u'),
+                    new Assert\NotBlank(message: sprintf('Enter your %s.', strtolower($label)), normalizer: 'trim'),
+                    new Assert\Length(
+                        max: 120,
+                        maxMessage: sprintf('%s must be 120 characters or fewer.', $label),
+                    ),
+                    new Assert\Regex(
+                        pattern: '/\A[^\x00-\x1f\x7f]*\z/u',
+                        message: sprintf('Your %s cannot contain tabs or other control characters.', strtolower($label)),
+                    ),
                 ],
                 'attr' => [
                     'autocomplete' => $field === 'given_name' ? 'given-name' : 'family-name',
@@ -483,22 +512,21 @@ final class IdentityBrowserController extends AbstractController
                     ? [new Assert\IsTrue(message: 'You must agree to the Terms and Privacy Policy to continue.')]
                     : [],
             ])
-            ->add('terms_policy_identifier', HiddenType::class, ['data' => $this->legalPolicies->terms()->identifier ?? ''])
-            ->add('terms_policy_version', HiddenType::class, ['data' => $this->legalPolicies->terms()->version ?? ''])
-            ->add('privacy_policy_identifier', HiddenType::class, ['data' => $this->legalPolicies->privacy()->identifier ?? ''])
-            ->add('privacy_policy_version', HiddenType::class, ['data' => $this->legalPolicies->privacy()->version ?? '']);
+            ->add('terms_policy_url', HiddenType::class, ['data' => $this->legalPolicies->termsUrl() ?? ''])
+            ->add('privacy_policy_url', HiddenType::class, ['data' => $this->legalPolicies->privacyUrl() ?? '']);
     }
 
     private function addPasswordField(FormBuilderInterface $form, string $label): FormBuilderInterface
     {
         return $form->add('password', PasswordType::class, [
             'label' => $label,
-            'help' => 'Choose a password between 12 and 1024 bytes long.',
+            'help' => 'Use a strong password with at least 12 characters.',
             'constraints' => [
-                new Assert\NotBlank(),
-                new Assert\Regex(
-                    pattern: '/\A[\s\S]{12,1024}\z/',
-                    message: 'Enter a password between 12 and 1024 bytes.',
+                new Assert\NotBlank(message: 'Enter a password.'),
+                new Assert\Length(min: 12, minMessage: 'Your password must be at least 12 characters long.'),
+                new Assert\PasswordStrength(minScore: Assert\PasswordStrength::STRENGTH_STRONG, message: 'Your password is too easy to guess. Security policy requires using a stronger password.'),
+                new Assert\NotCompromisedPassword(
+                    message: 'This password has appeared in a data breach. Please choose a different password.',
                 ),
             ],
             'attr' => [
@@ -518,8 +546,8 @@ final class IdentityBrowserController extends AbstractController
             ->add('display_name', TextType::class, [
                 'label' => 'Display name',
                 'constraints' => [
-                    new Assert\NotBlank(normalizer: 'trim'),
-                    new Assert\Length(max: 120),
+                    new Assert\NotBlank(message: 'Enter a display name.', normalizer: 'trim'),
+                    new Assert\Length(max: 120, maxMessage: 'Display name must be 120 characters or fewer.'),
                 ],
                 'attr' => [
                     'autocomplete' => 'name',
@@ -535,7 +563,11 @@ final class IdentityBrowserController extends AbstractController
         return $this->createFormBuilder([], ['csrf_token_id' => $csrfTokenId])
             ->add('email', EmailType::class, [
                 'label' => 'Email address',
-                'constraints' => [new Assert\NotBlank(), new Assert\Email(), new Assert\Length(max: 254)],
+                'constraints' => [
+                    new Assert\NotBlank(message: 'Enter an email address.'),
+                    new Assert\Email(message: 'Enter a valid email address.'),
+                    new Assert\Length(max: 254, maxMessage: 'Email address must be 254 characters or fewer.'),
+                ],
                 'attr' => [
                     'autocomplete' => 'email',
                     'maxlength' => 254,
@@ -550,12 +582,15 @@ final class IdentityBrowserController extends AbstractController
         return $this->createFormBuilder([], ['csrf_token_id' => $csrfTokenId])
             ->add('password', PasswordType::class, [
                 'label' => 'New password',
-                'help' => 'Choose a password between 12 and 1024 bytes long.',
+                'help' => 'Use a strong password with at least 12 characters.',
                 'constraints' => [
-                    new Assert\NotBlank(),
+                    new Assert\NotBlank(message: 'Enter a password.'),
                     new Assert\Regex(
                         pattern: '/\A[\s\S]{12,1024}\z/',
-                        message: 'Enter a password between 12 and 1024 bytes.',
+                        message: 'Use a strong password with at least 12 characters.',
+                    ),
+                    new Assert\NotCompromisedPassword(
+                        message: 'This password has appeared in a data breach. Please choose a different password.',
                     ),
                 ],
                 'attr' => [
@@ -606,7 +641,7 @@ final class IdentityBrowserController extends AbstractController
     private function legalConsentAcknowledgement(FormInterface $form): LegalConsentAcknowledgement
     {
         if (!$this->legalPolicies->isAvailable()) {
-            return new LegalConsentAcknowledgement(false, '', '', false, '', '');
+            return new LegalConsentAcknowledgement(false, '', false, '');
         }
 
         $policyAcknowledged = $form->get('policy_acknowledged')->getData();
@@ -617,11 +652,9 @@ final class IdentityBrowserController extends AbstractController
 
         return new LegalConsentAcknowledgement(
             $policyAcknowledged,
-            $this->stringField($form, 'terms_policy_identifier'),
-            $this->stringField($form, 'terms_policy_version'),
+            $this->stringField($form, 'terms_policy_url'),
             $policyAcknowledged,
-            $this->stringField($form, 'privacy_policy_identifier'),
-            $this->stringField($form, 'privacy_policy_version'),
+            $this->stringField($form, 'privacy_policy_url'),
         );
     }
 
@@ -647,6 +680,8 @@ final class IdentityBrowserController extends AbstractController
 
         if ($rateLimited) {
             $response->setStatusCode(Response::HTTP_TOO_MANY_REQUESTS);
+        } elseif ($form->isSubmitted() && !$form->isValid()) {
+            $response->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         return $response;

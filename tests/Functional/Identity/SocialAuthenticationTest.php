@@ -34,6 +34,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -191,7 +192,7 @@ final class SocialAuthenticationTest extends WebTestCase
         $this->configureProvider($provider, $this->owner($provider, $subject, $email, emailVerified: false));
         static::getContainer()->set(
             LegalPolicyConfiguration::class,
-            new LegalPolicyConfiguration('', '', '', '', '', '', '', ''),
+            new LegalPolicyConfiguration('', ''),
         );
 
         $state = $this->startLogin($provider);
@@ -202,9 +203,8 @@ final class SocialAuthenticationTest extends WebTestCase
         self::assertSelectorNotExists('[role="note"]');
         self::assertCount(1, $crawler->filter('form input[type="checkbox"]'));
         self::assertSelectorExists('form input[type="checkbox"][required]');
-        self::assertSame('https://example.invalid/terms', $crawler->filter('form a')->eq(0)->attr('href'));
-        self::assertSame('https://example.invalid/privacy', $crawler->filter('form a')->eq(1)->attr('href'));
-        self::assertSelectorNotExists('button[type="submit"][disabled]');
+        self::assertCount(0, $crawler->filter('form a'));
+        self::assertSelectorExists('button[type="submit"][disabled]');
         $form = $crawler->selectButton('Complete registration')->form([
             'form[given_name]' => 'Grace',
             'form[family_name]' => 'Hopper',
@@ -287,15 +287,15 @@ final class SocialAuthenticationTest extends WebTestCase
             'form[family_name]' => 'Account',
         ]);
         $this->client->submit($unchecked);
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('.field-errors');
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSelectorExists('div[data-slot="field"][data-orientation="horizontal"][data-invalid="true"] > #form_policy_acknowledged_errors[data-slot="form-errors"][role="alert"]');
         self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
 
         $crawler = $this->client->request('GET', '/register/social/complete');
         $stale = $crawler->selectButton('Complete registration')->form([
             'form[given_name]' => 'Social',
             'form[family_name]' => 'Account',
-        ] + $this->legalConsentFields(termsVersion: 'stale-version'));
+        ] + $this->legalConsentFields(termsUrl: 'https://terms.example.test/old-policy'));
         $this->client->submit($stale);
         self::assertResponseStatusCodeSame(409);
         self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
@@ -650,7 +650,7 @@ final class SocialAuthenticationTest extends WebTestCase
     }
 
     /** @return array<string, string> */
-    private function legalConsentFields(?string $termsVersion = null): array
+    private function legalConsentFields(?string $termsUrl = null): array
     {
         $policies = $this->service(LegalPolicyConfiguration::class);
         $terms = $policies->terms();
@@ -660,10 +660,8 @@ final class SocialAuthenticationTest extends WebTestCase
 
         return [
             'form[policy_acknowledged]' => '1',
-            'form[terms_policy_identifier]' => $terms->identifier,
-            'form[terms_policy_version]' => $termsVersion ?? $terms->version,
-            'form[privacy_policy_identifier]' => $privacy->identifier,
-            'form[privacy_policy_version]' => $privacy->version,
+            'form[terms_policy_url]' => $termsUrl ?? $terms->url,
+            'form[privacy_policy_url]' => $privacy->url,
         ];
     }
 

@@ -8,11 +8,9 @@ final readonly class LegalConsentAcknowledgement
 {
     public function __construct(
         public bool $termsAccepted,
-        public string $termsIdentifier,
-        public string $termsVersion,
+        public string $termsUrl,
         public bool $privacyAccepted,
-        public string $privacyIdentifier,
-        public string $privacyVersion,
+        public string $privacyUrl,
     ) {
     }
 }

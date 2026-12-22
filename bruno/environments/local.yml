@@ -48,18 +48,12 @@ variables:
   - name: identityFamilyName
     value: ''
     description: Disposable family name used for local signup and invitation requests.
-  - name: termsPolicyIdentifier
-    value: ''
-    description: Set only in a private local environment to exactly match IDENTITY_TERMS_POLICY_ID.
-  - name: termsPolicyVersion
-    value: ''
-    description: Set only in a private local environment to exactly match IDENTITY_TERMS_POLICY_VERSION.
-  - name: privacyPolicyIdentifier
-    value: ''
-    description: Set only in a private local environment to exactly match IDENTITY_PRIVACY_POLICY_ID.
-  - name: privacyPolicyVersion
-    value: ''
-    description: Set only in a private local environment to exactly match IDENTITY_PRIVACY_POLICY_VERSION.
+  - name: termsPolicyUrl
+    value: https://example.invalid/terms
+    description: Must exactly match the configured IDENTITY_TERMS_POLICY_URL.
+  - name: privacyPolicyUrl
+    value: https://example.invalid/privacy
+    description: Must exactly match the configured IDENTITY_PRIVACY_POLICY_URL.
   - name: oversizedPayload
     value: ''
     description: Optional local-only test value; set to more than 16,384 characters only when reproducing a 413 response.

@@ -140,7 +140,7 @@ nelmio_api_doc:
                     type: object
                     description: >-
                         email, password, given_name, and family_name are always required. When approved Terms and Privacy policies are configured,
-                        all policy acknowledgement fields are required and must match the exact current policy identifiers and versions. When
+                        both acceptance booleans and both policy URLs are required and must match the exact current URLs. When
                         policies are unavailable, acknowledgement fields may be omitted and are not validated or recorded.
                     required: [email, password, given_name, family_name]
                     properties:
@@ -162,25 +162,17 @@ nelmio_api_doc:
                         terms_accepted:
                             type: boolean
                             description: Must be true when policies are configured; ignored when they are unavailable.
-                        terms_policy_identifier:
+                        terms_policy_url:
                             type: string
-                            maxLength: 120
-                            description: Exact configured Terms identifier; ignored when policies are unavailable.
-                        terms_policy_version:
-                            type: string
-                            maxLength: 80
-                            description: Exact current Terms version; ignored when policies are unavailable.
+                            format: uri
+                            description: Exact current configured Terms URL; ignored when policies are unavailable.
                         privacy_accepted:
                             type: boolean
                             description: Must be true when policies are configured; ignored when they are unavailable.
-                        privacy_policy_identifier:
+                        privacy_policy_url:
                             type: string
-                            maxLength: 120
-                            description: Exact configured Privacy Policy identifier; ignored when policies are unavailable.
-                        privacy_policy_version:
-                            type: string
-                            maxLength: 80
-                            description: Exact current Privacy Policy version; ignored when policies are unavailable.
+                            format: uri
+                            description: Exact current configured Privacy Policy URL; ignored when policies are unavailable.
                 EmailRequest:
                     type: object
                     required: [email]
@@ -198,7 +190,7 @@ nelmio_api_doc:
                             $ref: '#/components/schemas/IdentityToken'
                 AcceptInvitationRequest:
                     type: object
-                    required: [token, password, given_name, family_name, terms_accepted, terms_policy_identifier, terms_policy_version, privacy_accepted, privacy_policy_identifier, privacy_policy_version]
+                    required: [token, password, given_name, family_name, terms_accepted, terms_policy_url, privacy_accepted, privacy_policy_url]
                     properties:
                         token:
                             $ref: '#/components/schemas/IdentityToken'
@@ -215,21 +207,15 @@ nelmio_api_doc:
                         terms_accepted:
                             type: boolean
                             enum: [true]
-                        terms_policy_identifier:
+                        terms_policy_url:
                             type: string
-                            maxLength: 120
-                        terms_policy_version:
-                            type: string
-                            maxLength: 80
+                            format: uri
                         privacy_accepted:
                             type: boolean
                             enum: [true]
-                        privacy_policy_identifier:
+                        privacy_policy_url:
                             type: string
-                            maxLength: 120
-                        privacy_policy_version:
-                            type: string
-                            maxLength: 80
+                            format: uri
                 ResetPasswordRequest:
                     type: object
                     required: [token, password]

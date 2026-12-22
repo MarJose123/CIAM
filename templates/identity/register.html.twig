@@ -3,39 +3,149 @@
 {% block title %}Create account{% endblock %}
 
 {% block body %}
-    <section class="mx-auto w-full max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
+    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <div class="mb-8 flex items-center gap-3">
-            <span class="grid size-11 place-items-center rounded-xl bg-blue-950 text-sm font-black text-white shadow-sm" aria-hidden="true">CI</span>
-            <span class="text-sm font-bold tracking-wide text-slate-700">CENTRALIZED IDENTITY</span>
+            <span class="grid size-11 place-items-center rounded-xl bg-primary text-sm font-black text-primary-foreground shadow-sm" aria-hidden="true">CI</span>
+            <span class="text-sm font-bold tracking-wide text-foreground">CENTRALIZED IDENTITY</span>
         </div>
-        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-800">Join your apps securely</p>
-        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Create your account</h1>
-        <p class="mb-7 text-slate-600">We will send an email verification link before your account can sign in.</p>
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Join your apps securely</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Create your account</h1>
+        <p class="mb-7 text-muted-foreground">We will send an email verification link before your account can sign in.</p>
         {% if rate_limited %}
-            <p class="notice notice-error my-5 rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950" role="alert">Please try again later.</p>
+            <twig:Alert variant="destructive" class="notice notice-error my-5 min-w-0">
+                <twig:Alert:Title>Registration temporarily unavailable</twig:Alert:Title>
+                <twig:Alert:Description>Too many attempts were made. Wait a few minutes, then try again.</twig:Alert:Description>
+            </twig:Alert>
         {% endif %}
         {% if legal_policy_stale %}
-            <p class="notice notice-error my-5 rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950" role="alert">The legal policy changed while this form was open. Review the current Terms and Privacy Policy and submit again.</p>
+            <twig:Alert variant="destructive" class="notice notice-error my-5 min-w-0">
+                <twig:Alert:Title>Policies have changed</twig:Alert:Title>
+                <twig:Alert:Description>Review the current Terms and Privacy Policy, then submit the form again.</twig:Alert:Description>
+            </twig:Alert>
         {% endif %}
-        {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'space-y-5', 'aria-labelledby': 'page-title'}}) }}
+        {% if not legal_policies_available %}
+            <twig:Alert variant="warning" class="my-5">
+                <twig:Alert:Title>Registration is temporarily unavailable</twig:Alert:Title>
+                <twig:Alert:Description>The required policy documents are unavailable, so we cannot accept registrations right now. Please try again later or contact support.</twig:Alert:Description>
+            </twig:Alert>
+        {% endif %}
+        {% set form_attributes = form.vars.attr|merge({
+            method: form.vars.method|lower,
+            action: form.vars.attr.action|default(form.vars.action ?: false),
+            name: form.vars.attr.name|default(form.vars.name ?: false),
+            id: form.vars.attr.id|default(form.vars.id),
+            enctype: form.vars.multipart ? 'multipart/form-data' : false,
+            class: 'space-y-5',
+            novalidate: true,
+            'aria-labelledby': 'page-title',
+        }) %}
+        <twig:Form {{ ...form_attributes }}>
             {{ form_errors(form) }}
             {{ form_errors(form._token) }}
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                {{ form_row(form.given_name) }}
-                {{ form_row(form.family_name) }}
+                {% for name_field in [form.given_name, form.family_name] %}
+                    {% set name = name_field.vars %}
+                    {% set name_attributes = name.attr|merge({
+                        id: name.id,
+                        name: name.full_name,
+                        value: name.value,
+                        disabled: name.disabled,
+                        required: name.required,
+                        'aria-invalid': name.errors|length > 0 ? 'true' : false,
+                        'aria-describedby': name.errors|length > 0 ? name.id ~ '_errors' : null,
+                        class: 'min-h-12 rounded-lg bg-background px-4 py-3 text-base shadow-xs',
+                    }) %}
+                    <twig:Field data-invalid="{{ name.errors|length > 0 ? 'true' : 'false' }}">
+                        <twig:Field:Label for="{{ name.id }}">{{ name.label }}</twig:Field:Label>
+                        <twig:Input type="text" {{ ...name_attributes }} />
+                        {{ form_errors(name_field) }}
+                    </twig:Field>
+                    {% do name_field.setRendered() %}
+                {% endfor %}
             </div>
-            {{ form_row(form.email) }}
-            {{ form_row(form.password) }}
-            <div class="space-y-2">
-                <div class="flex items-start gap-3">
-                    {{ form_widget(form.policy_acknowledged, {attr: {class: 'mt-1 size-4 shrink-0', 'aria-label': 'I agree to the Terms and Privacy Policy'}}) }}
-                    <div class="policy-acknowledgement-text min-h-11 flex-1 text-sm leading-6 text-slate-700"><label class="cursor-pointer" for="{{ form.policy_acknowledged.vars.id }}">I agree to the</label> <a class="font-semibold text-blue-800 underline underline-offset-2" href="{{ terms_policy_url|default('https://example.invalid/terms') }}">Terms</a> and <a class="font-semibold text-blue-800 underline underline-offset-2" href="{{ privacy_policy_url|default('https://example.invalid/privacy') }}">Privacy Policy</a>.</div>
+            {% set email = form.email.vars %}
+            {% set email_attributes = email.attr|merge({
+                id: email.id,
+                name: email.full_name,
+                value: email.value,
+                disabled: email.disabled,
+                required: email.required,
+                'aria-invalid': email.errors|length > 0 ? 'true' : false,
+                'aria-describedby': email.errors|length > 0 ? email.id ~ '_errors' : null,
+                class: 'min-h-12 rounded-lg bg-background px-4 py-3 text-base shadow-xs',
+            }) %}
+            <twig:Field data-invalid="{{ email.errors|length > 0 ? 'true' : 'false' }}">
+                <twig:Field:Label for="{{ email.id }}">{{ email.label }}</twig:Field:Label>
+                <twig:Input type="email" {{ ...email_attributes }} />
+                {{ form_errors(form.email) }}
+            </twig:Field>
+            {% do form.email.setRendered() %}
+
+            {% set password = form.password.vars %}
+            {% set password_attributes = password.attr|merge({
+                id: password.id,
+                name: password.full_name,
+                disabled: password.disabled,
+                required: password.required,
+                'aria-invalid': password.errors|length > 0 ? 'true' : false,
+                'aria-describedby': password.id ~ '_help' ~ (password.errors|length > 0 ? ' ' ~ password.id ~ '_errors' : ''),
+                class: 'min-h-12 rounded-lg bg-background px-4 py-3 pr-14 text-base shadow-xs',
+            }) %}
+            <twig:Field data-invalid="{{ password.errors|length > 0 ? 'true' : 'false' }}">
+                <twig:Field:Label for="{{ password.id }}">{{ password.label }}</twig:Field:Label>
+                <twig:Field:Description id="{{ password.id }}_help">{{ password.help }}</twig:Field:Description>
+                <div class="relative">
+                    <twig:Input type="password" {{ ...password_attributes }} />
+                    <twig:Button size="icon" variant="ghost" class="absolute inset-y-0 right-0 min-h-12 min-w-12 rounded-r-lg text-muted-foreground" type="button" data-password-toggle aria-controls="{{ password.id }}" aria-label="Show password" aria-pressed="false">
+                        <svg class="size-5" data-password-icon="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false">
+                            <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
+                            <circle cx="12" cy="12" r="2.5"/>
+                        </svg>
+                        <svg class="size-5" data-password-icon="hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false" hidden>
+                            <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
+                            <circle cx="12" cy="12" r="2.5"/>
+                            <path d="m3 3 18 18"/>
+                        </svg>
+                    </twig:Button>
                 </div>
-                {{ form_errors(form.policy_acknowledged) }}
+                {{ form_errors(form.password) }}
+            </twig:Field>
+            {% do form.password.setRendered() %}
+            <div class="space-y-2">
+                {% set policy_field = form.policy_acknowledged.vars %}
+                {% set policy_checkbox_attributes = policy_field.attr|merge({
+                    id: policy_field.id,
+                    name: policy_field.full_name,
+                    disabled: policy_field.disabled or not legal_policies_available,
+                    required: policy_field.required,
+                    class: ('mt-1 ' ~ (policy_field.attr.class|default('')))|tailwind_merge,
+                    'aria-label': 'I agree to the Terms and Privacy Policy',
+                }) %}
+                {% if policy_field.value is defined %}
+                    {% set policy_checkbox_attributes = policy_checkbox_attributes|merge({value: policy_field.value}) %}
+                {% endif %}
+                {% if policy_field.checked %}
+                    {% set policy_checkbox_attributes = policy_checkbox_attributes|merge({checked: true}) %}
+                {% endif %}
+                {% if policy_field.errors|length > 0 %}
+                    {% set policy_checkbox_attributes = policy_checkbox_attributes|merge({'aria-describedby': policy_field.id ~ '_errors', 'aria-invalid': 'true'}) %}
+                {% endif %}
+                <twig:Field orientation="horizontal" class="items-start gap-3" data-invalid="{{ policy_field.errors|length > 0 ? 'true' : 'false' }}">
+                    <twig:Checkbox {{ ...policy_checkbox_attributes }} />
+                    {% do form.policy_acknowledged.setRendered() %}
+                    {% set policy_label_class = 'inline cursor-pointer group-data-[invalid=true]/field:text-destructive' %}
+                    <div class="policy-acknowledgement-text min-h-11 flex-1 text-sm leading-6 text-muted-foreground"><twig:Label class="{{ policy_label_class }}" for="{{ policy_field.id }}">I agree to the</twig:Label> {% if terms_policy_url %}<a class="font-semibold" href="{{ terms_policy_url }}">Terms</a>{% else %}<twig:Label class="{{ policy_label_class }}" for="{{ policy_field.id }}">Terms</twig:Label>{% endif %} <twig:Label class="{{ policy_label_class }}" for="{{ policy_field.id }}">and</twig:Label> {% if privacy_policy_url %}<a class="font-semibold" href="{{ privacy_policy_url }}">Privacy Policy</a>{% else %}<twig:Label class="{{ policy_label_class }}" for="{{ policy_field.id }}">Privacy Policy</twig:Label>{% endif %}<twig:Label class="{{ policy_label_class }}" for="{{ policy_field.id }}">.</twig:Label></div>
+                    {{ form_errors(form.policy_acknowledged) }}
+                </twig:Field>
             </div>
-            <button class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white shadow-md transition hover:border-blue-900 hover:bg-blue-900" type="submit">Create account</button>
-        {{ form_end(form) }}
+            {% if not legal_policies_available %}
+                <twig:Button class="min-h-12 w-full" type="submit" disabled>Create account</twig:Button>
+            {% else %}
+                <twig:Button class="min-h-12 w-full" type="submit">Create account</twig:Button>
+            {% endif %}
+            {{ form_rest(form) }}
+            </twig:Form>
         {% include 'identity/_social_providers.html.twig' with {social_providers: social_providers} %}
-        <p class="mb-0 mt-7 text-center text-sm text-slate-600">Already registered? <a class="inline-flex min-h-11 items-center font-semibold" href="{{ path('browser_identity_signin') }}">Sign in</a>.</p>
-    </section>
+        <p class="mb-0 mt-7 text-center text-sm text-muted-foreground">Already registered? <twig:Button as="a" variant="link" class="min-h-11 px-0" href="{{ path('browser_identity_signin') }}">Sign in</twig:Button>.</p>
+    </twig:Card>
 {% endblock %}

@@ -3,20 +3,43 @@
 {% block title %}Authorize {{ pending.clientName }}{% endblock %}
 
 {% block body %}
-    <section class="mx-auto w-full max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
-    <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-800">Secure authorization</p>
-    <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Continue to {{ pending.clientName }}</h1>
-    <p class="mb-6 text-slate-600">This application is requesting access to your identity:</p>
-    <ul class="my-5 grid gap-3 text-slate-800">
-        {% for scope in pending.scopes %}
-            <li class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-medium">{{ scope }}</li>
-        {% endfor %}
-    </ul>
-    <p class="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-950">You can cancel if you do not recognize this application or do not want to grant access.</p>
-    <form class="mt-6 flex flex-col gap-3 sm:flex-row" method="post" action="{{ path('oidc_consent', {ticket: pending.ticket}) }}" aria-labelledby="page-title">
-        <input type="hidden" name="_token" value="{{ csrf_token }}">
-        <button class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white shadow-md transition hover:border-blue-900 hover:bg-blue-900 motion-reduce:transition-none sm:w-auto" type="submit" name="decision" value="approve">Continue</button>
-        <button class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 motion-reduce:transition-none sm:w-auto" type="submit" name="decision" value="deny">Cancel</button>
-    </form>
-    </section>
+    {% set scope_descriptions = {
+        'openid': 'Confirm your sign-in and share a stable identifier with this application.',
+        'profile': 'Share basic profile details, such as your name, if available.',
+        'email': 'Share your email address and its verification status, if available.'
+    } %}
+    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Secure authorization</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Continue to {{ pending.clientName }}</h1>
+        <p class="mb-2 text-muted-foreground">Review the application and the information it is requesting. Approval saves these permissions for future sign-ins with this application.</p>
+        {% if pending.parameters['redirect_uri'] is defined %}
+            <dl class="mb-5 rounded-lg border border-border bg-muted/50 p-4 text-sm">
+                <dt class="font-semibold text-foreground">Requested redirect URI</dt>
+                <dd class="mb-0 mt-1 break-all font-mono text-muted-foreground">{{ pending.parameters['redirect_uri'] }}</dd>
+            </dl>
+        {% endif %}
+        <h2 id="requested-access-title" class="mb-1 text-base font-semibold text-foreground">Requested access</h2>
+        <p class="mb-2 text-sm text-muted-foreground">Review each permission before deciding whether to continue.</p>
+        <ul aria-labelledby="requested-access-title" class="my-3 grid gap-3 text-foreground">
+            {% for scope in pending.scopes %}
+                <li class="break-words rounded-lg border border-border bg-muted/50 px-4 py-3">
+                    <span class="font-medium">{{ scope }}</span>
+                    {% if scope_descriptions[scope] is defined %}
+                        <span class="mt-1 block text-sm text-muted-foreground">{{ scope_descriptions[scope] }}</span>
+                    {% else %}
+                        <span class="mt-1 block text-sm text-muted-foreground">This application-specific permission is not documented by this identity service. Ask the application owner why it is needed before approving.</span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+        <twig:Alert variant="info">
+            <twig:Alert:Title>Review before granting access</twig:Alert:Title>
+            <twig:Alert:Description>Approval saves the requested permissions for future sign-ins. Cancel if you do not recognize this application or do not understand why it needs each permission.</twig:Alert:Description>
+        </twig:Alert>
+        <twig:Form class="mt-6 flex flex-col gap-3 sm:flex-row" method="post" action="{{ path('oidc_consent', {ticket: pending.ticket}) }}" aria-labelledby="page-title">
+            <twig:Input type="hidden" name="_token" value="{{ csrf_token }}" />
+            <twig:Button class="min-h-12 w-full sm:w-auto" type="submit" name="decision" value="approve">Approve access</twig:Button>
+            <twig:Button variant="outline" class="min-h-12 w-full sm:w-auto" type="submit" name="decision" value="deny">Cancel request</twig:Button>
+        </twig:Form>
+    </twig:Card>
 {% endblock %}

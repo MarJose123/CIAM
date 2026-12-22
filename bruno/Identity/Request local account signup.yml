@@ -17,11 +17,9 @@ http:
         "given_name": "{{identityGivenName}}",
         "family_name": "{{identityFamilyName}}",
         "terms_accepted": true,
-        "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-        "terms_policy_version": "{{termsPolicyVersion}}",
+        "terms_policy_url": "{{termsPolicyUrl}}",
         "privacy_accepted": true,
-        "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-        "privacy_policy_version": "{{privacyPolicyVersion}}"
+        "privacy_policy_url": "{{privacyPolicyUrl}}"
       }
 
 runtime:
@@ -55,11 +53,9 @@ examples:
             "given_name": "{{identityGivenName}}",
             "family_name": "{{identityFamilyName}}",
             "terms_accepted": true,
-            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-            "terms_policy_version": "{{termsPolicyVersion}}",
+            "terms_policy_url": "{{termsPolicyUrl}}",
             "privacy_accepted": true,
-            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-            "privacy_policy_version": "{{privacyPolicyVersion}}"
+            "privacy_policy_url": "{{privacyPolicyUrl}}"
           }
     response:
       status: 202
@@ -87,11 +83,9 @@ examples:
             "given_name": "{{identityGivenName}}",
             "family_name": "{{identityFamilyName}}",
             "terms_accepted": true,
-            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-            "terms_policy_version": "{{termsPolicyVersion}}",
+            "terms_policy_url": "{{termsPolicyUrl}}",
             "privacy_accepted": true,
-            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-            "privacy_policy_version": "{{privacyPolicyVersion}}"
+            "privacy_policy_url": "{{privacyPolicyUrl}}"
           }
     response:
       status: 400
@@ -119,11 +113,9 @@ examples:
             "given_name": "{{identityGivenName}}",
             "family_name": "{{identityFamilyName}}",
             "terms_accepted": true,
-            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-            "terms_policy_version": "{{termsPolicyVersion}}",
+            "terms_policy_url": "{{termsPolicyUrl}}",
             "privacy_accepted": true,
-            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-            "privacy_policy_version": "{{privacyPolicyVersion}}",
+            "privacy_policy_url": "{{privacyPolicyUrl}}",
             "padding": "{{oversizedPayload}}"
           }
     response:
@@ -149,7 +141,7 @@ examples:
       body:
         type: text
         data: |-
-          {"email":"{{identityEmail}}","password":"{{identityPassword}}","given_name":"{{identityGivenName}}","family_name":"{{identityFamilyName}}","terms_accepted":true,"terms_policy_identifier":"{{termsPolicyIdentifier}}","terms_policy_version":"{{termsPolicyVersion}}","privacy_accepted":true,"privacy_policy_identifier":"{{privacyPolicyIdentifier}}","privacy_policy_version":"{{privacyPolicyVersion}}"}
+          {"email":"{{identityEmail}}","password":"{{identityPassword}}","given_name":"{{identityGivenName}}","family_name":"{{identityFamilyName}}","terms_accepted":true,"terms_policy_url":"{{termsPolicyUrl}}","privacy_accepted":true,"privacy_policy_url":"{{privacyPolicyUrl}}"}
     response:
       status: 415
       statusText: Unsupported Media Type
@@ -176,11 +168,9 @@ examples:
             "given_name": "{{identityGivenName}}",
             "family_name": "{{identityFamilyName}}",
             "terms_accepted": true,
-            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-            "terms_policy_version": "{{termsPolicyVersion}}",
+            "terms_policy_url": "{{termsPolicyUrl}}",
             "privacy_accepted": true,
-            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-            "privacy_policy_version": "{{privacyPolicyVersion}}"
+            "privacy_policy_url": "{{privacyPolicyUrl}}"
           }
     response:
       status: 429
@@ -194,8 +184,8 @@ examples:
           {
             "message": "Please try again later."
           }
-  - name: 503 Response
-    description: Owner-approved Terms and Privacy policy content or current versions are not configured.
+  - name: 202 Response without configured policy URLs
+    description: Signup remains non-enumerating and creates no account while either policy URL is unavailable.
     request:
       url: "{{baseUrl}}/api/identity/signup"
       method: POST
@@ -208,15 +198,13 @@ examples:
             "given_name": "{{identityGivenName}}",
             "family_name": "{{identityFamilyName}}",
             "terms_accepted": true,
-            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-            "terms_policy_version": "{{termsPolicyVersion}}",
+            "terms_policy_url": "{{termsPolicyUrl}}",
             "privacy_accepted": true,
-            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-            "privacy_policy_version": "{{privacyPolicyVersion}}"
+            "privacy_policy_url": "{{privacyPolicyUrl}}"
           }
     response:
-      status: 503
-      statusText: Service Unavailable
+      status: 202
+      statusText: Accepted
       headers:
         - name: Content-Type
           value: application/json
@@ -224,7 +212,7 @@ examples:
         type: json
         data: |-
           {
-            "message": "Registration is unavailable because approved legal policies are not configured."
+            "message": "If the account can be registered, instructions will be sent."
           }
 
-docs: Creates a pending self-service registration and queues verification instructions when registration is eligible. Requires given/family names and explicit acknowledgement of the current Terms and Privacy policies using the matching owner-configured identifiers and versions; incomplete policy configuration returns 503. The accepted response is deliberately generic and does not confirm whether an email address is already registered. Passwords must be 12–1024 bytes. Rate limited to 5 requests per minute per source IP.
+docs: Creates a pending self-service registration and queues verification instructions when registration is eligible. Requires given/family names and explicit acknowledgement of the configured Terms and Privacy URLs; stale or missing URLs receive 400. When either URL is unavailable, the generic 202 response is returned without creating an account. Passwords must be 12–1024 bytes. Rate limited to 5 requests per minute per source IP.

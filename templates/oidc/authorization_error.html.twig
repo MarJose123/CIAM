@@ -3,15 +3,18 @@
 {% block title %}Authorization request could not be completed{% endblock %}
 
 {% block body %}
-    <section class="mx-auto w-full max-w-2xl rounded-2xl border border-red-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
-        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-red-800">Authorization error</p>
-        <h1 id="page-title" class="mb-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">We couldn't complete this sign-in</h1>
-        <p role="alert" class="rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950">{{ error_message }}</p>
+    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 border-destructive/30 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-destructive">Authorization error</p>
+        <h1 id="page-title" class="mb-4 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">We couldn't complete this sign-in</h1>
+        <twig:Alert variant="destructive">
+            <twig:Alert:Title>Authorization request could not be completed</twig:Alert:Title>
+            <twig:Alert:Description>{{ error_message }}</twig:Alert:Description>
+        </twig:Alert>
         {% if return_url %}
-            <p class="mt-5 text-slate-700">The application return address was verified. Choose below to continue with the authorization error.</p>
-            <a class="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white no-underline shadow-md transition hover:border-blue-900 hover:bg-blue-900 hover:text-white motion-reduce:transition-none" href="{{ return_url }}">Return to the application</a>
+            <p class="mt-5 text-muted-foreground">The application return address was verified. Choose below to continue with the authorization error.</p>
+            <a data-slot="button" data-variant="default" data-size="lg" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/80 h-9 gap-1.5 px-2.5 mt-4 min-h-12 no-underline')|tailwind_merge }}" href="{{ return_url }}">Return to the application</a>
         {% else %}
-            <p class="mt-5 text-slate-700">For your safety, we did not return you to an unverified application address.</p>
+            <p class="mt-5 text-muted-foreground">For your safety, we did not return you to an unverified application address.</p>
         {% endif %}
-    </section>
+    </twig:Card>
 {% endblock %}

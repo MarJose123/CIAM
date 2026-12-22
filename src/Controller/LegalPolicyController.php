@@ -18,12 +18,16 @@ final class LegalPolicyController extends AbstractController
     #[Route('/terms', name: 'browser_identity_terms', methods: ['GET'])]
     public function terms(): Response
     {
-        return $this->render('identity/terms.html.twig', ['policy' => $this->policies->terms()]);
+        $url = $this->policies->termsUrl();
+
+        return $url === null ? $this->render('identity/terms.html.twig') : $this->redirect($url);
     }
 
     #[Route('/privacy', name: 'browser_identity_privacy', methods: ['GET'])]
     public function privacy(): Response
     {
-        return $this->render('identity/privacy.html.twig', ['policy' => $this->policies->privacy()]);
+        $url = $this->policies->privacyUrl();
+
+        return $url === null ? $this->render('identity/privacy.html.twig') : $this->redirect($url);
     }
 }

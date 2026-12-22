@@ -97,10 +97,10 @@ final class IdentityLifecycleTest extends KernelTestCase
     {
         static::getContainer()->set(
             LegalPolicyConfiguration::class,
-            new LegalPolicyConfiguration('', '', '', '', '', '', '', ''),
+            new LegalPolicyConfiguration('', ''),
         );
         $lifecycle = $this->service(AccountLifecycleService::class);
-        $acknowledgement = new LegalConsentAcknowledgement(false, '', '', false, '', '');
+        $acknowledgement = new LegalConsentAcknowledgement(false, '', false, '');
         $localEmail = sprintf('signup-no-policy-%s@example.test', bin2hex(random_bytes(6)));
 
         self::assertFalse($lifecycle->register(
@@ -144,8 +144,10 @@ final class IdentityLifecycleTest extends KernelTestCase
         self::assertSame('Alice Example', $account->getDisplayName());
         $consent = $this->entityManager->getRepository(AccountLegalConsent::class)->findOneBy(['account' => $account]);
         self::assertInstanceOf(AccountLegalConsent::class, $consent);
-        self::assertSame('test-terms-policy', $consent->getTermsPolicyIdentifier());
-        self::assertSame('test-privacy-policy', $consent->getPrivacyPolicyIdentifier());
+        self::assertSame(hash('sha256', 'https://terms.example.test/policy'), $consent->getTermsPolicyIdentifier());
+        self::assertSame('url-derived', $consent->getTermsPolicyVersion());
+        self::assertSame(hash('sha256', 'https://privacy.example.test/policy'), $consent->getPrivacyPolicyIdentifier());
+        self::assertSame('url-derived', $consent->getPrivacyPolicyVersion());
         self::assertNotSame('a sufficiently long password', $account->getPassword());
 
         $verificationToken = $tokens->issue(
@@ -713,11 +715,9 @@ final class IdentityLifecycleTest extends KernelTestCase
         $current = $this->legalConsentAcknowledgement();
         $stale = new LegalConsentAcknowledgement(
             $current->termsAccepted,
-            $current->termsIdentifier,
-            'old-version',
+            'https://terms.example.test/old-policy',
             $current->privacyAccepted,
-            $current->privacyIdentifier,
-            $current->privacyVersion,
+            $current->privacyUrl,
         );
 
         self::assertFalse($this->service(AccountLifecycleService::class)->acceptInvitation(
@@ -808,11 +808,9 @@ final class IdentityLifecycleTest extends KernelTestCase
 
         return new LegalConsentAcknowledgement(
             true,
-            $terms->identifier,
-            $terms->version,
+            $terms->url,
             true,
-            $privacy->identifier,
-            $privacy->version,
+            $privacy->url,
         );
     }
 

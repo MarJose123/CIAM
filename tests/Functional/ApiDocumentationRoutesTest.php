@@ -65,7 +65,7 @@ final class ApiDocumentationRoutesTest extends WebTestCase
             $invitationUnavailableResponse = $invitationResponses['503'] ?? null;
             self::assertIsArray($invitationUnavailableResponse);
             self::assertSame(
-                'Invitation acceptance is unavailable until approved Terms and Privacy policies are configured.',
+                'Invitation acceptance is unavailable until valid Terms and Privacy policy URLs are configured.',
                 $invitationUnavailableResponse['description'] ?? null,
             );
             self::assertArrayHasKey('/authorize', $paths);
@@ -128,12 +128,18 @@ final class ApiDocumentationRoutesTest extends WebTestCase
                 self::assertContains($property, $signupRequired);
             }
             foreach ([
-                'terms_accepted',
                 'terms_policy_identifier',
                 'terms_policy_version',
-                'privacy_accepted',
                 'privacy_policy_identifier',
                 'privacy_policy_version',
+            ] as $property) {
+                self::assertArrayNotHasKey($property, $signupProperties);
+            }
+            foreach ([
+                'terms_accepted',
+                'terms_policy_url',
+                'privacy_accepted',
+                'privacy_policy_url',
             ] as $property) {
                 self::assertArrayHasKey($property, $signupProperties);
                 self::assertNotContains($property, $signupRequired);
@@ -150,14 +156,20 @@ final class ApiDocumentationRoutesTest extends WebTestCase
                 'given_name',
                 'family_name',
                 'terms_accepted',
-                'terms_policy_identifier',
-                'terms_policy_version',
+                'terms_policy_url',
                 'privacy_accepted',
-                'privacy_policy_identifier',
-                'privacy_policy_version',
+                'privacy_policy_url',
             ] as $property) {
                 self::assertArrayHasKey($property, $invitationProperties);
                 self::assertContains($property, $invitationRequired);
+            }
+            foreach ([
+                'terms_policy_identifier',
+                'terms_policy_version',
+                'privacy_policy_identifier',
+                'privacy_policy_version',
+            ] as $property) {
+                self::assertArrayNotHasKey($property, $invitationProperties);
             }
             $openIdConfiguration = $schemas['OpenIdConfiguration'] ?? null;
             self::assertIsArray($openIdConfiguration);

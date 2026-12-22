@@ -42,7 +42,7 @@ final class IdentityController extends AbstractController
         operationId: 'signupIdentityAccount',
         tags: ['Identity'],
         summary: 'Create a local account with configured policy consent',
-        description: 'Creates a pending registration and queues verification instructions only when valid owner-approved Terms and Privacy policies are configured and the request acknowledges their exact current identifiers and versions. Missing policy configuration or mismatched acknowledgement fails closed without creating an account. The response remains non-enumerating and does not disclose whether the email is already registered. Passwords must be 12–1024 bytes. Rate limited to 5 requests per minute per source IP.',
+        description: 'Creates a pending registration only when valid owner-approved Terms and Privacy URLs are configured and the request acknowledges both exact current URLs. Missing policy configuration or mismatched acknowledgement fails closed without creating an account. The response remains non-enumerating and does not disclose whether the email is already registered. Passwords must be 12–1024 bytes. Rate limited to 5 requests per minute per source IP.',
         security: [],
         requestBody: new OA\RequestBody(
             required: true,
@@ -95,7 +95,7 @@ final class IdentityController extends AbstractController
             return $this->invalidRequest();
         }
 
-        $acknowledgement ??= new LegalConsentAcknowledgement(false, '', '', false, '', '');
+        $acknowledgement ??= new LegalConsentAcknowledgement(false, '', false, '');
         $this->lifecycle->register($email, $password, $givenName, $familyName, $acknowledgement);
 
         return new JsonResponse(
@@ -121,7 +121,6 @@ final class IdentityController extends AbstractController
             new OA\Response(response: '413', ref: '#/components/responses/RequestTooLarge'),
             new OA\Response(response: '415', ref: '#/components/responses/UnsupportedMediaType'),
             new OA\Response(response: '429', ref: '#/components/responses/RateLimited'),
-            new OA\Response(response: '503', description: 'Invitation acceptance is unavailable until approved Terms and Privacy policies are configured.', content: new OA\JsonContent(ref: '#/components/schemas/IdentityMessage')),
         ],
     )]
     #[Route('/verify-email', name: 'verify_email', methods: ['POST'])]
@@ -157,7 +156,7 @@ final class IdentityController extends AbstractController
         operationId: 'acceptIdentityInvitation',
         tags: ['Identity'],
         summary: 'Accept an administrator invitation',
-        description: 'Accepts a one-time invitation token, sets the invited account password, and saves given/family names. Requires explicit acknowledgement of the configured Terms and Privacy policy identifiers and versions. Invitation acceptance is unavailable until approved policy content and versions are configured. The response does not disclose whether the token is current, expired, or already used. Shares the verification limit of 10 requests per minute per source IP.',
+        description: 'Accepts a one-time invitation token, sets the invited account password, and saves given/family names. Requires explicit acknowledgement of the configured Terms and Privacy URLs. Invitation acceptance is unavailable until valid policy URLs are configured. The response does not disclose whether the token is current, expired, or already used. Shares the verification limit of 10 requests per minute per source IP.',
         security: [],
         requestBody: new OA\RequestBody(
             required: true,
@@ -169,7 +168,7 @@ final class IdentityController extends AbstractController
             new OA\Response(response: '413', ref: '#/components/responses/RequestTooLarge'),
             new OA\Response(response: '415', ref: '#/components/responses/UnsupportedMediaType'),
             new OA\Response(response: '429', ref: '#/components/responses/RateLimited'),
-            new OA\Response(response: '503', description: 'Invitation acceptance is unavailable until approved Terms and Privacy policies are configured.', content: new OA\JsonContent(ref: '#/components/schemas/IdentityMessage')),
+            new OA\Response(response: '503', description: 'Invitation acceptance is unavailable until valid Terms and Privacy policy URLs are configured.', content: new OA\JsonContent(ref: '#/components/schemas/IdentityMessage')),
         ],
     )]
     #[Route('/invitations/accept', name: 'accept_invitation', methods: ['POST'])]
@@ -378,29 +377,23 @@ final class IdentityController extends AbstractController
     private function legalConsentAcknowledgement(array $payload): ?LegalConsentAcknowledgement
     {
         $termsAccepted = $payload['terms_accepted'] ?? null;
-        $termsIdentifier = $payload['terms_policy_identifier'] ?? null;
-        $termsVersion = $payload['terms_policy_version'] ?? null;
+        $termsUrl = $payload['terms_policy_url'] ?? null;
         $privacyAccepted = $payload['privacy_accepted'] ?? null;
-        $privacyIdentifier = $payload['privacy_policy_identifier'] ?? null;
-        $privacyVersion = $payload['privacy_policy_version'] ?? null;
+        $privacyUrl = $payload['privacy_policy_url'] ?? null;
 
         if (!is_bool($termsAccepted)
-            || !is_string($termsIdentifier)
-            || !is_string($termsVersion)
+            || !is_string($termsUrl)
             || !is_bool($privacyAccepted)
-            || !is_string($privacyIdentifier)
-            || !is_string($privacyVersion)
+            || !is_string($privacyUrl)
         ) {
             return null;
         }
 
         return new LegalConsentAcknowledgement(
             $termsAccepted,
-            $termsIdentifier,
-            $termsVersion,
+            $termsUrl,
             $privacyAccepted,
-            $privacyIdentifier,
-            $privacyVersion,
+            $privacyUrl,
         );
     }
 

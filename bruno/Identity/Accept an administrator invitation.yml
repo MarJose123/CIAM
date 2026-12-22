@@ -17,11 +17,9 @@ http:
         "given_name": "{{identityGivenName}}",
         "family_name": "{{identityFamilyName}}",
         "terms_accepted": true,
-        "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-        "terms_policy_version": "{{termsPolicyVersion}}",
+        "terms_policy_url": "{{termsPolicyUrl}}",
         "privacy_accepted": true,
-        "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-        "privacy_policy_version": "{{privacyPolicyVersion}}"
+        "privacy_policy_url": "{{privacyPolicyUrl}}"
       }
 
 runtime:
@@ -55,11 +53,9 @@ examples:
             "given_name": "Example",
             "family_name": "Account",
             "terms_accepted": true,
-            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-            "terms_policy_version": "{{termsPolicyVersion}}",
+            "terms_policy_url": "{{termsPolicyUrl}}",
             "privacy_accepted": true,
-            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-            "privacy_policy_version": "{{privacyPolicyVersion}}"
+            "privacy_policy_url": "{{privacyPolicyUrl}}"
           }
     response:
       status: 200
@@ -87,11 +83,9 @@ examples:
             "given_name": "Example",
             "family_name": "Account",
             "terms_accepted": true,
-            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-            "terms_policy_version": "{{termsPolicyVersion}}",
+            "terms_policy_url": "{{termsPolicyUrl}}",
             "privacy_accepted": true,
-            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-            "privacy_policy_version": "{{privacyPolicyVersion}}"
+            "privacy_policy_url": "{{privacyPolicyUrl}}"
           }
     response:
       status: 400
@@ -119,11 +113,9 @@ examples:
             "given_name": "Example",
             "family_name": "Account",
             "terms_accepted": true,
-            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-            "terms_policy_version": "{{termsPolicyVersion}}",
+            "terms_policy_url": "{{termsPolicyUrl}}",
             "privacy_accepted": true,
-            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-            "privacy_policy_version": "{{privacyPolicyVersion}}",
+            "privacy_policy_url": "{{privacyPolicyUrl}}",
             "padding": "{{oversizedPayload}}"
           }
     response:
@@ -149,7 +141,7 @@ examples:
       body:
         type: text
         data: |-
-          {"token":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","password":"set-a-disposable-test-password","given_name":"Example","family_name":"Account","terms_accepted":true,"terms_policy_identifier":"{{termsPolicyIdentifier}}","terms_policy_version":"{{termsPolicyVersion}}","privacy_accepted":true,"privacy_policy_identifier":"{{privacyPolicyIdentifier}}","privacy_policy_version":"{{privacyPolicyVersion}}"}
+          {"token":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","password":"set-a-disposable-test-password","given_name":"Example","family_name":"Account","terms_accepted":true,"terms_policy_url":"{{termsPolicyUrl}}","privacy_accepted":true,"privacy_policy_url":"{{privacyPolicyUrl}}"}
     response:
       status: 415
       statusText: Unsupported Media Type
@@ -176,11 +168,9 @@ examples:
             "given_name": "Example",
             "family_name": "Account",
             "terms_accepted": true,
-            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-            "terms_policy_version": "{{termsPolicyVersion}}",
+            "terms_policy_url": "{{termsPolicyUrl}}",
             "privacy_accepted": true,
-            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-            "privacy_policy_version": "{{privacyPolicyVersion}}"
+            "privacy_policy_url": "{{privacyPolicyUrl}}"
           }
     response:
       status: 429
@@ -195,7 +185,7 @@ examples:
             "message": "Please try again later."
           }
   - name: 503 Response
-    description: Owner-approved Terms and Privacy policy content or current versions are not configured.
+    description: One or both valid policy URLs are not configured.
     request:
       url: "{{baseUrl}}/api/identity/invitations/accept"
       method: POST
@@ -208,11 +198,9 @@ examples:
             "given_name": "Example",
             "family_name": "Account",
             "terms_accepted": true,
-            "terms_policy_identifier": "{{termsPolicyIdentifier}}",
-            "terms_policy_version": "{{termsPolicyVersion}}",
+            "terms_policy_url": "{{termsPolicyUrl}}",
             "privacy_accepted": true,
-            "privacy_policy_identifier": "{{privacyPolicyIdentifier}}",
-            "privacy_policy_version": "{{privacyPolicyVersion}}"
+            "privacy_policy_url": "{{privacyPolicyUrl}}"
           }
     response:
       status: 503
@@ -227,4 +215,4 @@ examples:
             "message": "Registration is unavailable because approved legal policies are not configured."
           }
 
-docs: Accepts a one-time invitation token, sets the invited account's password, saves given/family names, and records the explicit current Terms and Privacy acknowledgement. Passwords must be 12–1024 bytes. Names must be nonblank and at most 120 characters. Policy identifiers and versions must match the service owner's configured values; incomplete policy configuration returns 503. The message does not disclose whether the token is current, expired, or already used. Shares the verification limit of 10 requests per minute per source IP.
+docs: Accepts a one-time invitation token, sets the invited account's password, saves given/family names, and records explicit acknowledgement of the current Terms and Privacy URLs. Passwords must be 12–1024 bytes. Names must be nonblank and at most 120 characters. Missing or stale URLs receive 400, and invitation acceptance returns 503 if either valid policy URL is not configured. The message does not disclose whether the token is current, expired, or already used. Shares the verification limit of 10 requests per minute per source IP.

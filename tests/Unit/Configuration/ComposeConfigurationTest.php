@@ -149,6 +149,7 @@ final class ComposeConfigurationTest extends TestCase
             '%env(default:identity_legal_policy_empty:IDENTITY_PRIVACY_POLICY_URL)%',
             $arguments['$privacyUrl'] ?? null,
         );
+        self::assertSame(['$termsUrl', '$privacyUrl'], array_keys($arguments));
     }
 
     public function testMailerUsesTheEnvironmentDsnInDevelopment(): void

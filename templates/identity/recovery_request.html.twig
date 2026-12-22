@@ -3,19 +3,56 @@
 {% block title %}Recover your account{% endblock %}
 
 {% block body %}
-    <section class="mx-auto w-full max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-10" aria-labelledby="page-title">
-        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-800">Account recovery</p>
-        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Recover your account</h1>
-        <p class="mb-7 text-slate-600">Enter your email address. If an eligible account exists, we will send recovery instructions.</p>
+    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account recovery</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Recover your account</h1>
+        <p class="mb-7 text-muted-foreground">Enter your email address. If an eligible account exists, we will send recovery instructions.</p>
         {% if rate_limited %}
-            <p class="notice notice-error my-5 rounded-xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-950" role="alert">Please try again later.</p>
+            <twig:Alert variant="destructive" class="notice notice-error my-5">
+                <twig:Alert:Title>Recovery temporarily unavailable</twig:Alert:Title>
+                <twig:Alert:Description>Too many requests were made. Wait a few minutes, then request recovery again.</twig:Alert:Description>
+            </twig:Alert>
         {% endif %}
-        {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'space-y-5', 'aria-labelledby': 'page-title'}}) }}
+        {% set form_attributes = form.vars.attr|merge({
+            method: form.vars.method|lower,
+            action: form.vars.attr.action|default(form.vars.action ?: false),
+            name: form.vars.attr.name|default(form.vars.name ?: false),
+            id: form.vars.attr.id|default(form.vars.id),
+            enctype: form.vars.multipart ? 'multipart/form-data' : false,
+            class: 'space-y-5',
+            novalidate: true,
+            'aria-labelledby': 'page-title',
+        }) %}
+        <twig:Form {{ ...form_attributes }}>
             {{ form_errors(form) }}
             {{ form_errors(form._token) }}
-            {{ form_row(form.email) }}
-            <button class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-blue-950 bg-blue-950 px-5 py-3 font-semibold text-white shadow-md transition hover:border-blue-900 hover:bg-blue-900 motion-reduce:transition-none" type="submit">Send recovery instructions</button>
-        {{ form_end(form) }}
-        <p class="mb-0 mt-7 text-center text-sm"><a class="inline-flex min-h-11 items-center font-semibold" href="{{ path('browser_identity_signin') }}">Return to sign in</a></p>
-    </section>
+            {% set email = form.email.vars %}
+            {% set email_described_by = email.attr['aria-describedby']|default('') %}
+            {% if email.errors|length > 0 and (email.id ~ '_errors') not in email_described_by|split(' ') %}
+                {% set email_described_by = (email_described_by ~ ' ' ~ email.id ~ '_errors')|trim %}
+            {% endif %}
+            {% set email_attributes = email.attr|merge({
+                id: email.id,
+                name: email.full_name,
+                value: email.value,
+                disabled: email.disabled,
+                required: email.required,
+                'aria-invalid': email.errors|length > 0 ? 'true' : false,
+                'aria-describedby': email_described_by ?: null,
+                class: ('min-h-12 rounded-lg bg-background px-4 py-3 text-base shadow-xs ' ~ (email.attr.class|default('')))|tailwind_merge,
+            }) %}
+            <twig:Field data-invalid="{{ email.errors|length > 0 ? 'true' : 'false' }}">
+                <twig:Field:Label for="{{ email.id }}">{{ email.label }}</twig:Field:Label>
+                <twig:Input type="email" {{ ...email_attributes }} />
+                {{ form_errors(form.email) }}
+            </twig:Field>
+            {% do form.email.setRendered() %}
+            {% set token = form._token.vars %}
+            {% set token_attributes = token.attr|merge({id: token.id, name: token.full_name, value: token.value, disabled: token.disabled, required: token.required}) %}
+            <twig:Input type="hidden" {{ ...token_attributes }} />
+            {% do form._token.setRendered() %}
+            <twig:Button class="min-h-12 w-full" type="submit">Send recovery instructions</twig:Button>
+        </twig:Form>
+        <p class="mb-0 mt-7 text-center text-sm"><twig:Button as="a" variant="link" class="min-h-11 px-0" href="{{ path('browser_identity_signin') }}">Return to sign in</twig:Button></p>
+    </twig:Card>
 {% endblock %}

@@ -477,9 +477,14 @@ final class OidcProviderTest extends WebTestCase
         self::assertStringStartsWith('/oidc/consent/', $consentPath);
         $consent = $this->client->followRedirect();
         self::assertSelectorTextContains('h1', 'Continue to OIDC test client');
+        self::assertSelectorExists('[data-slot="card"][role="region"][aria-labelledby="page-title"]');
+        self::assertSelectorExists('[data-slot="alert"][role="status"] [data-slot="alert-title"]');
+        self::assertSelectorTextSame('[data-slot="alert-title"]', 'Review before granting access');
+        self::assertSelectorTextContains('[data-slot="alert-description"]', 'Cancel if you do not recognize this application');
+        self::assertSelectorExists('ul[aria-labelledby="requested-access-title"] li');
         self::assertStringNotContainsString('code=', (string) $this->client->getResponse()->getContent());
 
-        $this->client->submit($consent->selectButton('Continue')->form());
+        $this->client->submit($consent->selectButton('Approve access')->form());
         self::assertResponseRedirects();
         $consentedAuthorization = (string) $this->client->getResponse()->headers->get('Location');
         self::assertSame('/authorize', parse_url($consentedAuthorization, PHP_URL_PATH));
@@ -581,7 +586,7 @@ final class OidcProviderTest extends WebTestCase
         $this->client->loginUser($otherAccount, 'main');
         $otherAccountConsent = $this->requestConsentPage();
         self::assertSelectorTextContains('h1', 'Continue to OIDC test client');
-        $pendingForm = $otherAccountConsent->selectButton('Continue')->form();
+        $pendingForm = $otherAccountConsent->selectButton('Approve access')->form();
 
         $this->client->loginUser($this->account, 'main');
         $this->client->submit($pendingForm);
@@ -749,6 +754,10 @@ final class OidcProviderTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(400);
         self::assertNull($this->client->getResponse()->headers->get('Location'));
+        self::assertSelectorExists('[data-slot="card"][role="region"][aria-labelledby="page-title"]');
+        self::assertSelectorExists('[data-slot="alert"][role="alert"] [data-slot="alert-title"]');
+        self::assertSelectorTextSame('[data-slot="alert-title"]', 'Authorization request could not be completed');
+        self::assertSelectorTextContains('[data-slot="alert-description"]', 'permissions that are not available');
         $returnLink = $this->client->getCrawler()->filter('main a')->last()->attr('href');
         self::assertIsString($returnLink);
         self::assertStringStartsWith('https://client.example.test/callback?', $returnLink);
@@ -1119,7 +1128,7 @@ final class OidcProviderTest extends WebTestCase
             self::assertSelectorTextContains('ul', 'offline_access');
         }
 
-        $this->client->submit($consent->selectButton('Continue')->form());
+        $this->client->submit($consent->selectButton('Approve access')->form());
         self::assertResponseRedirects();
         $this->client->followRedirect();
         $location = $this->client->getResponse()->headers->get('Location');
@@ -1163,7 +1172,7 @@ final class OidcProviderTest extends WebTestCase
 
     private function approveConsent(Crawler $consent): void
     {
-        $this->client->submit($consent->selectButton('Continue')->form());
+        $this->client->submit($consent->selectButton('Approve access')->form());
         self::assertResponseRedirects();
         $this->client->followRedirect();
         self::assertResponseRedirects();

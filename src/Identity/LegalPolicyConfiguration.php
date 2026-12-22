@@ -12,23 +12,13 @@ final readonly class LegalPolicyConfiguration
 {
     private ?LegalPolicy $terms;
     private ?LegalPolicy $privacy;
-    private string $termsUrl;
-    private string $privacyUrl;
 
     public function __construct(
-        string $termsIdentifier,
-        string $termsVersion,
-        string $termsContent,
         string $termsUrl,
-        string $privacyIdentifier,
-        string $privacyVersion,
-        string $privacyContent,
         string $privacyUrl,
     ) {
-        $this->termsUrl = trim($termsUrl);
-        $this->privacyUrl = trim($privacyUrl);
-        $this->terms = self::policy($termsIdentifier, $termsVersion, $termsContent, $termsUrl);
-        $this->privacy = self::policy($privacyIdentifier, $privacyVersion, $privacyContent, $privacyUrl);
+        $this->terms = self::policy($termsUrl);
+        $this->privacy = self::policy($privacyUrl);
     }
 
     public function terms(): ?LegalPolicy
@@ -43,12 +33,12 @@ final readonly class LegalPolicyConfiguration
 
     public function termsUrl(): ?string
     {
-        return self::isValidHttpUrl($this->termsUrl) ? $this->termsUrl : null;
+        return $this->terms?->url;
     }
 
     public function privacyUrl(): ?string
     {
-        return self::isValidHttpUrl($this->privacyUrl) ? $this->privacyUrl : null;
+        return $this->privacy?->url;
     }
 
     public function isAvailable(): bool
@@ -65,10 +55,8 @@ final readonly class LegalPolicyConfiguration
             && $privacy !== null
             && $acknowledgement->termsAccepted
             && $acknowledgement->privacyAccepted
-            && $acknowledgement->termsIdentifier === $terms->identifier
-            && $acknowledgement->termsVersion === $terms->version
-            && $acknowledgement->privacyIdentifier === $privacy->identifier
-            && $acknowledgement->privacyVersion === $privacy->version;
+            && $acknowledgement->termsUrl === $terms->url
+            && $acknowledgement->privacyUrl === $privacy->url;
     }
 
     public function createConsent(
@@ -99,20 +87,15 @@ final readonly class LegalPolicyConfiguration
         );
     }
 
-    private static function policy(string $identifier, string $version, string $content, string $url): ?LegalPolicy
+    private static function policy(string $url): ?LegalPolicy
     {
-        $identifier = trim($identifier);
-        $version = trim($version);
         $url = trim($url);
 
-        if ($identifier === '' || $version === '' || trim($content) === ''
-            || mb_strlen($identifier) > 120 || mb_strlen($version) > 80
-            || !self::isValidHttpUrl($url)
-        ) {
+        if (!self::isValidHttpUrl($url)) {
             return null;
         }
 
-        return new LegalPolicy($identifier, $version, $content, $url);
+        return new LegalPolicy($url);
     }
 
     private static function isValidHttpUrl(string $url): bool

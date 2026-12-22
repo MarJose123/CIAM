@@ -10,6 +10,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use InvalidArgumentException;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -19,6 +20,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 #[ORM\Table(name: 'local_accounts')]
 #[ORM\UniqueConstraint(name: 'uniq_local_accounts_email', columns: ['email'])]
 #[ORM\UniqueConstraint(name: 'uniq_local_accounts_subject_id', columns: ['subject_id'])]
+#[UniqueEntity('email')]
 class LocalAccount implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     #[ORM\Id]

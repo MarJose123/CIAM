@@ -203,9 +203,8 @@ final class SocialAuthenticationTest extends WebTestCase
         self::assertSelectorNotExists('[role="note"]');
         self::assertCount(1, $crawler->filter('form input[type="checkbox"]'));
         self::assertSelectorExists('form input[type="checkbox"][required]');
-        self::assertSame('https://example.invalid/terms', $crawler->filter('form a')->eq(0)->attr('href'));
-        self::assertSame('https://example.invalid/privacy', $crawler->filter('form a')->eq(1)->attr('href'));
-        self::assertSelectorNotExists('button[type="submit"][disabled]');
+        self::assertCount(0, $crawler->filter('form a'));
+        self::assertSelectorExists('button[type="submit"][disabled]');
         $form = $crawler->selectButton('Complete registration')->form([
             'form[given_name]' => 'Grace',
             'form[family_name]' => 'Hopper',
@@ -288,8 +287,8 @@ final class SocialAuthenticationTest extends WebTestCase
             'form[family_name]' => 'Account',
         ]);
         $this->client->submit($unchecked);
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('div[data-slot="field"][data-orientation="horizontal"][data-invalid="true"] > #form_policy_acknowledged_errors[data-slot="form-message"][role="alert"]');
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSelectorExists('div[data-slot="field"][data-orientation="horizontal"][data-invalid="true"] > #form_policy_acknowledged_errors[data-slot="form-errors"][role="alert"]');
         self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
 
         $crawler = $this->client->request('GET', '/register/social/complete');

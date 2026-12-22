@@ -116,7 +116,7 @@
                 {% set policy_checkbox_attributes = policy_field.attr|merge({
                     id: policy_field.id,
                     name: policy_field.full_name,
-                    disabled: policy_field.disabled,
+                    disabled: policy_field.disabled or not legal_policies_available,
                     required: policy_field.required,
                     class: ('mt-1 ' ~ (policy_field.attr.class|default('')))|tailwind_merge,
                     'aria-label': 'I agree to the Terms and Privacy Policy',

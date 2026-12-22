@@ -46,6 +46,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Prepare Symfony environment
+        run: cp .env.example .env
+
       - name: Set up PHP 8.5
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:

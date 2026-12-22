@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Identity;
 
 use App\Identity\LegalPolicyConfiguration;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 
 final class IdentityRegistrationRenderingTest extends WebTestCase
 {
@@ -91,7 +92,7 @@ final class IdentityRegistrationRenderingTest extends WebTestCase
         self::assertSelectorExists('div[data-slot="form-errors"]#form_policy_acknowledged_errors > p[data-slot="form-message"].w-full#form_policy_acknowledged_error1');
         self::assertSelectorExists('#form_policy_acknowledged[aria-invalid="true"][aria-describedby~="form_policy_acknowledged_errors"]');
         self::assertSelectorExists('div[data-slot="field"][data-invalid="true"] > p[data-slot="field-description"]#form_password_help');
-        self::assertStringContainsString('[[data-slot=field-label]+&]:-mt-1', $client->getCrawler()->filter('#form_password_help')->attr('class'));
+        self::assertStringContainsString('[[data-slot=field-label]+&]:-mt-1', (string) $client->getCrawler()->filter('#form_password_help')->attr('class'));
     }
 
     public function testFlashAlertsRenderPurposeHeadingsAndAppropriateRoles(): void
@@ -100,6 +101,7 @@ final class IdentityRegistrationRenderingTest extends WebTestCase
         $client->request('GET', '/signin');
 
         $session = $client->getRequest()->getSession();
+        self::assertInstanceOf(FlashBagAwareSessionInterface::class, $session);
         $messages = [
             'success' => ['Success', 'Account settings saved.', 'status'],
             'status' => ['Status update', 'If the link is valid, the account status has been updated.', 'status'],

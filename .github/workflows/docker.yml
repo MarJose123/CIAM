@@ -33,6 +33,8 @@ jobs:
             'DATABASE_URL=postgresql://ci:ci-only@database:5432/identity?serverVersion=16&charset=utf8' \
             'IDENTITY_FROM_EMAIL=ci@example.test' \
             'IDENTITY_PUBLIC_BASE_URL=https://idp.invalid' \
+            'IDENTITY_TERMS_POLICY_URL=https://example.invalid/terms' \
+            'IDENTITY_PRIVACY_POLICY_URL=https://example.invalid/privacy' \
             'IDP_MFA_ENCRYPTION_KEY=ci-test-only' \
             'MAILER_DSN=null://null' \
             'OAUTH_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef' \

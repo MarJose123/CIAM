@@ -61,13 +61,14 @@ jobs:
       - name: Install locked Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
 
-      - name: Create ephemeral OAuth test keys
+      - name: Create ephemeral OAuth and MFA test keys
         run: |
           openssl genrsa -out "$RUNNER_TEMP/identity-ci-private.pem" 2048 >/dev/null 2>&1
           openssl pkey -in "$RUNNER_TEMP/identity-ci-private.pem" -pubout -out "$RUNNER_TEMP/identity-ci-public.pem" >/dev/null 2>&1
           chmod 600 "$RUNNER_TEMP/identity-ci-private.pem" "$RUNNER_TEMP/identity-ci-public.pem"
           printf 'OAUTH_PRIVATE_KEY=%s\n' "$RUNNER_TEMP/identity-ci-private.pem" >> "$GITHUB_ENV"
           printf 'OAUTH_PUBLIC_KEY=%s\n' "$RUNNER_TEMP/identity-ci-public.pem" >> "$GITHUB_ENV"
+          printf 'IDP_MFA_ENCRYPTION_KEY=%s\n' "$(php -r 'require "vendor/autoload.php"; echo \Defuse\Crypto\Key::createNewRandomKey()->saveToAsciiSafeString();')" >> "$GITHUB_ENV"
 
       - name: Set up Node.js 24
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

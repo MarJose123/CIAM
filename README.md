@@ -2,6 +2,8 @@
 
 A centralized identity provider (IdP) built with Symfony. It owns locally managed accounts and authentication, hosts the sign-in experience, and provides OpenID Connect (OIDC) single sign-on for registered applications. Relying applications authenticate users through the IdP instead of maintaining duplicate IdP credentials.
 
+![Centralized Identity and Access Management project banner](assets/github-social-preview.png)
+
 > **Project status:** This project is under active development and is not an OpenID Foundation-certified provider. Optional Google, Facebook, GitHub, and Microsoft browser sign-in is implemented as OAuth2 provider login, not as OIDC-certified integrations. See the [OIDC provider status](wiki/oidc-integration.md#provider-status) for current independent test evidence and known gaps.
 
 ## What it provides

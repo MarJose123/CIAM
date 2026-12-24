@@ -37,6 +37,19 @@ See [architecture](wiki/architecture.md) for the component overview and [OIDC in
 
 Docker Compose is the documented local development environment. Requirements and full setup instructions are in the [Docker deployment guide](wiki/deployment.md). On a fresh checkout, bootstrap Composer dependencies using the root example, then invoke the Symfony command `app:dev:env:init` as described in the guide to create the ignored root `.env` and local OAuth keys. The command refuses to overwrite an existing `.env` or signing key; preserve existing local secrets. After initialization, run all normal local Compose commands with `--env-file .env`.
 
+### Environment files
+
+- **Local development:** Use `.env.example` for the initial image build and dependency setup. Then run `app:dev:env:init` as shown below to generate the ignored `.env` and local signing keys; do not copy the example directly because the initializer creates local secrets and protects existing files.
+- **Production:** Create the ignored `.env.prod` from the production template, then replace its placeholders with deployment-specific values and securely provision secrets before starting Compose:
+
+  ```sh
+  cp -n .env.prod.example .env.prod
+  chmod 600 .env.prod
+  ```
+
+  Never load or deploy `.env.prod.example`; use `--env-file .env.prod` for production Compose commands and never reuse local secrets.
+- **Tests:** The tracked `.env.test` is already configured for the isolated `identity_test` database, so do not create it from `.env.example`. Use an ignored `.env.test.local` for machine-specific overrides, and keep the test database name ending in `_test`.
+
 ### Start locally with Docker
 
 Docker Engine and the Docker Compose plugin (`docker compose`) are required. From the project root, use `.env.example` to build the local image, install dependencies, and initialize a fresh local `.env`; then run Composer auto-scripts, start PostgreSQL, Mailpit, and Redis, migrate the database, and start the stack:
@@ -52,8 +65,6 @@ docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/comp
 ```
 
 The app is available at `http://localhost:8080`, Mailpit at `http://localhost:8025`, and PostgreSQL uses host port `5433` by default. See the [full Docker deployment guide](wiki/deployment.md) for details.
-
-Use the root [`.env.example`](.env.example) only for local development. Production uses a separate ignored root `.env.prod` with `--env-file .env.prod`; securely provision its values from the deployment secret manager, restrict file permissions, and never reuse development secrets. [`.env.prod.example`](.env.prod.example) contains placeholders only and must never be loaded or deployed.
 
 Both examples configure Terms and Privacy using only `IDENTITY_TERMS_POLICY_URL` and `IDENTITY_PRIVACY_POLICY_URL`, with `https://example.invalid/terms` and `https://example.invalid/privacy` placeholders. Browser signup, invitation acceptance, and social-registration completion require one combined acknowledgement linking to both validated destinations; consent records an internal URL fingerprint without requiring policy text, identifiers, or versions. Replace the placeholder URLs in the ignored root `.env` or `.env.prod` with owner-approved destinations before deployment; see the [deployment guide](wiki/deployment.md#production-deployment) for details.
 

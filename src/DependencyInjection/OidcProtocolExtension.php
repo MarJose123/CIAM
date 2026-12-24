@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\DependencyInjection;
 
 use League\Bundle\OAuth2ServerBundle\DependencyInjection\Configuration as LeagueConfiguration;
-use LogicException;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
@@ -25,13 +24,13 @@ final class OidcProtocolExtension extends Extension implements PrependExtensionI
         );
         $configuredScopes = $configuration['scopes']['available'] ?? null;
         if (!is_array($configuredScopes) || !array_is_list($configuredScopes)) {
-            throw new LogicException('The configured OIDC scopes must be a list.');
+            throw new \LogicException('The configured OIDC scopes must be a list.');
         }
 
         $availableScopes = [];
         foreach ($configuredScopes as $scope) {
             if (!is_string($scope) || $scope === '') {
-                throw new LogicException('Every configured OIDC scope must be a non-empty string.');
+                throw new \LogicException('Every configured OIDC scope must be a non-empty string.');
             }
             $availableScopes[] = $scope;
         }

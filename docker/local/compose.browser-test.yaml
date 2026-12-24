@@ -1,0 +1,138 @@
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: identity_browser_test
+      POSTGRES_PASSWORD: browser-test-only-postgres-password
+      POSTGRES_USER: browser_test
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "identity_browser_test", "-U", "browser_test"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - database
+    volumes:
+      - browser_test_database:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: ../..
+      dockerfile: docker/local/Dockerfile.browser-app
+    environment:
+      APP_ENV: test
+      APP_DEBUG: "1"
+      APP_SECRET: browser-test-only-app-secret
+      BROWSER_TEST_SESSION_STORAGE_FACTORY_ID: session.storage.factory.native
+      DATABASE_URL: postgresql://browser_test:browser-test-only-postgres-password@database:5432/identity_browser_test?serverVersion=16&charset=utf8
+      DEFAULT_URI: http://app:8080
+      TRUSTED_HOSTS: '^(?:app|localhost|127\.0\.0\.1)$'
+      IDENTITY_FROM_EMAIL: no-reply@example.test
+      IDENTITY_PUBLIC_BASE_URL: http://app:8080
+      IDENTITY_TERMS_POLICY_URL: https://terms.example.test/policy
+      IDENTITY_PRIVACY_POLICY_URL: https://privacy.example.test/policy
+      BROWSER_TEST_CLOCK_STATE_FILE: /tmp/identity-browser-clock-state
+      BROWSER_TEST_AUTHENTICATION_LIMIT: "100"
+      BROWSER_TEST_AUTHENTICATION_IP_LIMIT: "100"
+      ACCOUNT_PORTAL_DATA_CENTER: ${ACCOUNT_PORTAL_DATA_CENTER:-}
+      ACCOUNT_PORTAL_HELP_USER_GUIDE_URL: ${ACCOUNT_PORTAL_HELP_USER_GUIDE_URL:-}
+      ACCOUNT_PORTAL_HELP_DEVELOPER_GUIDE_URL: ${ACCOUNT_PORTAL_HELP_DEVELOPER_GUIDE_URL:-}
+      ACCOUNT_PORTAL_HELP_FAQS_URL: ${ACCOUNT_PORTAL_HELP_FAQS_URL:-}
+      ACCOUNT_PORTAL_HELP_SECURITY_BEST_PRACTICES_URL: ${ACCOUNT_PORTAL_HELP_SECURITY_BEST_PRACTICES_URL:-}
+      ACCOUNT_PORTAL_HELP_CONTACT_US_URL: ${ACCOUNT_PORTAL_HELP_CONTACT_US_URL:-}
+      ACCOUNT_SESSION_HMAC_KEYS: '{"v1":"YnJvd3Nlci10ZXN0LW9ubHktYWNjb3VudC1zZXNzaW9uLWhtYWMta2V5LXYxIQ=="}'
+      ACCOUNT_SESSION_HMAC_ACTIVE_VERSION: v1
+      GEOIP_IPINFO_TOKEN: ""
+      GEOIP_COUNTRY_DATABASE_PATH: ""
+      GEOIP_ASN_DATABASE_PATH: ""
+      IDP_MFA_ENCRYPTION_KEY: def0000000517eb23f69a6cf9fbbe2e966a99d7d91ac2a0567d639ecd6816b423fcd9817eec5512a561256355bf9b98679d3557c221cf57ce5dde013c43e6ddc2d8f0da8
+      MAILER_DSN: null://null
+      MESSENGER_TRANSPORT_DSN: in-memory://
+      OIDC_API_AUDIENCE: urn:centralized-identity:browser-test
+      OIDC_CORS_ORIGINS: "[]"
+      OIDC_KEYS_DIR: /tmp/identity-browser-oidc-keys
+      OIDC_PREVIOUS_PUBLIC_KEYS: "[]"
+      OAUTH_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+      OAUTH_PASSPHRASE: browser-test-only-passphrase
+      OAUTH_PRIVATE_KEY: /run/browser-test-keys/private.pem
+      OAUTH_PUBLIC_KEY: /run/browser-test-keys/public.pem
+      SOCIAL_GOOGLE_ENABLED: "0"
+      SOCIAL_GOOGLE_CLIENT_ID: ""
+      SOCIAL_GOOGLE_CLIENT_SECRET: ""
+      SOCIAL_FACEBOOK_ENABLED: "0"
+      SOCIAL_FACEBOOK_CLIENT_ID: ""
+      SOCIAL_FACEBOOK_CLIENT_SECRET: ""
+      SOCIAL_FACEBOOK_GRAPH_API_VERSION: ""
+      SOCIAL_GITHUB_ENABLED: "0"
+      SOCIAL_GITHUB_CLIENT_ID: ""
+      SOCIAL_GITHUB_CLIENT_SECRET: ""
+      SOCIAL_MICROSOFT_ENABLED: "0"
+      SOCIAL_MICROSOFT_CLIENT_ID: ""
+      SOCIAL_MICROSOFT_CLIENT_SECRET: ""
+      SOCIAL_MICROSOFT_TENANT: ""
+      IDENTITY_PROFILE_PHOTO_DIRECTORY: /tmp/identity-browser-profile-photos
+      BROWSER_TEST_ADMIN_EMAIL: ${BROWSER_TEST_ADMIN_EMAIL:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_ADMIN_PASSWORD: ${BROWSER_TEST_ADMIN_PASSWORD:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_ROLE_ONLY_EMAIL: ${BROWSER_TEST_ROLE_ONLY_EMAIL:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_ROLE_ONLY_PASSWORD: ${BROWSER_TEST_ROLE_ONLY_PASSWORD:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_OUTSIDE_OWNER_EMAIL: ${BROWSER_TEST_OUTSIDE_OWNER_EMAIL:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_OUTSIDE_MEMBER_EMAIL: ${BROWSER_TEST_OUTSIDE_MEMBER_EMAIL:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_OUTSIDE_OWNER_PASSWORD: ${BROWSER_TEST_OUTSIDE_OWNER_PASSWORD:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_OUTSIDE_MEMBER_PASSWORD: ${BROWSER_TEST_OUTSIDE_MEMBER_PASSWORD:?Use tests/Browser/run.sh to start the disposable stack}
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent --show-error http://localhost:8080/healthcheck >/dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    networks:
+      - database
+      - browser
+
+  browser:
+    build:
+      context: ../../tests/Browser
+      dockerfile: Dockerfile
+    user: "1001:1001"
+    environment:
+      CI: "1"
+      PLAYWRIGHT_BASE_URL: http://app:8080
+      BROWSER_TEST_ADMIN_EMAIL: ${BROWSER_TEST_ADMIN_EMAIL:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_ADMIN_PASSWORD: ${BROWSER_TEST_ADMIN_PASSWORD:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_ROLE_ONLY_EMAIL: ${BROWSER_TEST_ROLE_ONLY_EMAIL:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_ROLE_ONLY_PASSWORD: ${BROWSER_TEST_ROLE_ONLY_PASSWORD:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_OUTSIDE_OWNER_EMAIL: ${BROWSER_TEST_OUTSIDE_OWNER_EMAIL:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_OUTSIDE_MEMBER_EMAIL: ${BROWSER_TEST_OUTSIDE_MEMBER_EMAIL:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_OUTSIDE_OWNER_PASSWORD: ${BROWSER_TEST_OUTSIDE_OWNER_PASSWORD:?Use tests/Browser/run.sh to start the disposable stack}
+      BROWSER_TEST_OUTSIDE_MEMBER_PASSWORD: ${BROWSER_TEST_OUTSIDE_MEMBER_PASSWORD:?Use tests/Browser/run.sh to start the disposable stack}
+      ACCOUNT_PORTAL_DATA_CENTER: ${ACCOUNT_PORTAL_DATA_CENTER:-}
+      ACCOUNT_PORTAL_HELP_USER_GUIDE_URL: ${ACCOUNT_PORTAL_HELP_USER_GUIDE_URL:-}
+      ACCOUNT_PORTAL_HELP_DEVELOPER_GUIDE_URL: ${ACCOUNT_PORTAL_HELP_DEVELOPER_GUIDE_URL:-}
+      ACCOUNT_PORTAL_HELP_FAQS_URL: ${ACCOUNT_PORTAL_HELP_FAQS_URL:-}
+      ACCOUNT_PORTAL_HELP_SECURITY_BEST_PRACTICES_URL: ${ACCOUNT_PORTAL_HELP_SECURITY_BEST_PRACTICES_URL:-}
+      ACCOUNT_PORTAL_HELP_CONTACT_US_URL: ${ACCOUNT_PORTAL_HELP_CONTACT_US_URL:-}
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - browser
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 1gb
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+
+networks:
+  browser:
+    internal: true
+  database:
+    internal: true
+
+volumes:
+  browser_test_database:

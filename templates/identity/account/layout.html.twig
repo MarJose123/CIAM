@@ -1,0 +1,121 @@
+{% extends 'base.html.twig' %}
+
+{% block account_content %}{% endblock %}
+
+{% block body %}
+    {% set account_display_name = app.user.displayName|default('')|trim %}
+    {% set account_route = app.request.attributes.get('_route')|default('') %}
+    {% set account_current_title = block('title')|striptags|trim %}
+    {% set account_current_title = account_current_title is not empty ? account_current_title : 'Account' %}
+    {% set help_documents = [
+        {label: 'User Guide', url: account_portal_help_user_guide_url|default('')},
+        {label: 'Developer Guide', url: account_portal_help_developer_guide_url|default('')},
+        {label: 'FAQs', url: account_portal_help_faqs_url|default('')},
+        {label: 'Security Best Practices', url: account_portal_help_security_best_practices_url|default('')},
+        {label: 'Contact Us', url: account_portal_help_contact_us_url|default('')},
+    ] %}
+    {% set configured_help_documents = help_documents|filter(document => document.url|default('')|trim|lower starts with 'https://') %}
+    {% set account_content_html = block('account_content') %}
+
+    <twig:Sidebar:Provider id="account-sidebar" cookieName="account-sidebar:state">
+        <twig:AppSidebar :accountRoute="account_route" :accountDisplayName="account_display_name" />
+
+        <twig:Sidebar:Inset as="div">
+            <header class="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border">
+                <div class="flex min-w-0 flex-1 items-center gap-2 px-3">
+                    <twig:Sidebar:Trigger label="Toggle account navigation" class="size-11">
+                        <twig:ux:icon name="lucide:panel-left" aria-hidden="true" />
+                    </twig:Sidebar:Trigger>
+                    <twig:Separator orientation="vertical" class="me-2 data-vertical:h-4 data-vertical:self-auto" />
+                    <twig:Breadcrumb class="min-w-0">
+                        <twig:Breadcrumb:List class="min-w-0 flex-nowrap gap-2">
+                            <twig:Breadcrumb:Item class="hidden shrink-0 md:block">
+                                <twig:Breadcrumb:Link href="{{ path('browser_identity_account') }}" class="text-muted-foreground no-underline hover:text-foreground">Account</twig:Breadcrumb:Link>
+                            </twig:Breadcrumb:Item>
+                            <twig:Breadcrumb:Separator class="hidden shrink-0 md:block" />
+                            <twig:Breadcrumb:Item class="min-w-0">
+                                <twig:Breadcrumb:Page class="truncate font-medium">{{ account_current_title }}</twig:Breadcrumb:Page>
+                            </twig:Breadcrumb:Item>
+                        </twig:Breadcrumb:List>
+                    </twig:Breadcrumb>
+                </div>
+                <div class="shrink-0 px-3">
+                    <twig:Sheet id="account-menu" side="right">
+                        <twig:Sheet:Trigger>
+                            <twig:Button {{ ...sheet_trigger_attrs }} variant="ghost" size="lg" class="min-h-11 gap-2" aria-label="Open account menu">
+                                <twig:Avatar size="sm" aria-hidden="true">
+                                    {% if app.user.profilePhotoKey is not empty and app.user.shouldShowProfilePhoto() %}
+                                        <twig:Avatar:Image src="{{ path('account_settings_profile_photo') }}" />
+                                    {% else %}
+                                        <twig:Avatar:Fallback>{{ app.user.displayName|default(app.user.email)|slice(0, 1)|upper }}</twig:Avatar:Fallback>
+                                    {% endif %}
+                                </twig:Avatar>
+                            </twig:Button>
+                        </twig:Sheet:Trigger>
+                        <twig:Sheet:Content :showCloseButton="false" class="overflow-y-auto">
+                            <twig:Sheet:Header class="border-b border-border">
+                                <div class="flex items-start justify-between gap-4">
+                                    <twig:Sheet:Title>Account menu</twig:Sheet:Title>
+                                    <twig:Sheet:Close>
+                                        <twig:Button {{ ...sheet_close_attrs }} variant="ghost" size="sm" class="min-h-11">Close</twig:Button>
+                                    </twig:Sheet:Close>
+                                </div>
+                                <twig:Sheet:Description>Account details, help documents, and sign out.</twig:Sheet:Description>
+                            </twig:Sheet:Header>
+
+                            <dl class="space-y-4 px-4">
+                                {% if account_display_name is not empty %}
+                                    <div>
+                                        <dt class="text-xs font-medium text-muted-foreground">Display name</dt>
+                                        <dd class="mt-1 break-words text-sm text-foreground">{{ account_display_name }}</dd>
+                                    </div>
+                                {% endif %}
+                                {% if app.user.shouldShowEmailInMenu() %}
+                                    <div>
+                                        <dt class="text-xs font-medium text-muted-foreground">Email</dt>
+                                        <dd class="mt-1 break-all text-sm text-foreground">{{ app.user.email }}</dd>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <dt class="text-xs font-medium text-muted-foreground">Account identifier</dt>
+                                    <dd class="mt-1 break-all font-mono text-sm text-foreground">{{ app.user.subjectId }}</dd>
+                                </div>
+                                {% set account_data_center = account_portal_data_center|default('')|trim %}
+                                {% if account_data_center is not empty %}
+                                    <div>
+                                        <dt class="text-xs font-medium text-muted-foreground">Data center</dt>
+                                        <dd class="mt-1 break-words text-sm text-foreground">{{ account_data_center }}</dd>
+                                    </div>
+                                {% endif %}
+                            </dl>
+
+                            {% if configured_help_documents is not empty %}
+                                <section class="px-4" aria-labelledby="account-help-title">
+                                    <h3 id="account-help-title" class="mb-3 text-sm font-semibold text-foreground">Help documents</h3>
+                                    <ul class="space-y-2">
+                                        {% for help_document in configured_help_documents %}
+                                            {% set help_url = help_document.url|trim %}
+                                            <li><a class="inline-flex min-h-11 items-center break-words text-sm" href="{{ help_url }}">{{ help_document.label }}</a></li>
+                                        {% endfor %}
+                                    </ul>
+                                </section>
+                            {% endif %}
+
+                            <twig:Sheet:Footer class="border-t border-border">
+                                <twig:Form method="post" action="{{ path('browser_identity_logout') }}" aria-label="Sign out">
+                                    <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" />
+                                    <twig:Button variant="destructive" class="min-h-11 w-full" type="submit">Sign out</twig:Button>
+                                </twig:Form>
+                            </twig:Sheet:Footer>
+                        </twig:Sheet:Content>
+                    </twig:Sheet>
+                </div>
+            </header>
+            <div class="flex flex-1 flex-col gap-4 p-4">
+                <section class="min-w-0" aria-label="Account page content">
+                    {{ account_content_html|raw }}
+                </section>
+            </div>
+        </twig:Sidebar:Inset>
+    </twig:Sidebar:Provider>
+{% endblock %}

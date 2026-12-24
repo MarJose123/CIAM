@@ -6,7 +6,6 @@ namespace App\Tests\Unit\Command;
 
 use App\Command\InitializeLocalEnvironmentCommand;
 use Defuse\Crypto\Key;
-use OpenSSLAsymmetricKey;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -80,7 +79,7 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
         self::assertStringContainsString('BEGIN ENCRYPTED PRIVATE KEY', $privatePem);
 
         $privateKey = openssl_pkey_get_private($privatePem, $passphrase);
-        self::assertInstanceOf(OpenSSLAsymmetricKey::class, $privateKey);
+        self::assertInstanceOf(\OpenSSLAsymmetricKey::class, $privateKey);
         $details = openssl_pkey_get_details($privateKey);
         self::assertIsArray($details);
         self::assertSame($publicPem, $details['key'] ?? null);

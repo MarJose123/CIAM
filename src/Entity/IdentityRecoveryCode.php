@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\IdentityRecoveryCodeRepository;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -29,9 +28,9 @@ class IdentityRecoveryCode
     private string $codeHash;
 
     #[ORM\Column(name: 'created_at', type: Types::DATETIME_IMMUTABLE)]
-    private DateTimeImmutable $createdAt;
+    private \DateTimeImmutable $createdAt;
 
-    public function __construct(LocalAccount $account, string $codeHash, DateTimeImmutable $createdAt)
+    public function __construct(LocalAccount $account, string $codeHash, \DateTimeImmutable $createdAt)
     {
         $this->account = $account;
         $this->codeHash = $codeHash;
@@ -53,7 +52,7 @@ class IdentityRecoveryCode
         return $this->codeHash;
     }
 
-    public function getCreatedAt(): DateTimeImmutable
+    public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }

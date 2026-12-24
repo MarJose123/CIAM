@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Oidc;
 
-use App\Repository\LocalAccountRepository;
 use Ajgarlag\Bundle\OpenIDConnectProviderBundle\Event\UserClaimsResolveEvent;
+use App\Repository\LocalAccountRepository;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 

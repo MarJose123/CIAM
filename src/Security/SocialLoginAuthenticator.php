@@ -12,6 +12,7 @@ use App\Identity\SocialIdentityService;
 use App\Identity\SocialProvider;
 use App\Identity\SocialProviderConfiguration;
 use App\Identity\SocialProviderProfileMapper;
+use App\Identity\WebAuthnAuthentication;
 use App\Security\Exception\MfaRequiredException;
 use App\Security\Exception\SocialAuthenticationException;
 use App\Security\Exception\SocialRegistrationPendingException;
@@ -46,6 +47,7 @@ final class SocialLoginAuthenticator extends \KnpU\OAuth2ClientBundle\Security\A
         private readonly SocialAuthenticationFlow $flows,
         private readonly PendingSocialRegistrationStore $pendingSocialRegistrations,
         private readonly PendingMfaSession $pendingMfa,
+        private readonly WebAuthnAuthentication $webAuthn,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly IdentityAuditLogger $audit,
         private readonly UrlGeneratorInterface $urls,
@@ -142,16 +144,19 @@ final class SocialLoginAuthenticator extends \KnpU\OAuth2ClientBundle\Security\A
             $this->reject($request, $provider);
         }
 
-        $this->audit->record('account.social_authentication_succeeded', $account);
-
-        if ($account->isTotpEnabled()) {
+        if ($account->isTotpEnabled() || $this->webAuthn->hasCredentials($account)) {
             $accountId = $account->getId();
 
             if ($accountId === null) {
                 $this->reject($request, $provider);
             }
 
-            $this->pendingMfa->start($request->getSession(), $accountId, $account->getSecurityVersion());
+            $this->pendingMfa->start(
+                $request->getSession(),
+                $accountId,
+                $account->getSecurityVersion(),
+                socialAuthentication: true,
+            );
             throw new MfaRequiredException();
         }
 
@@ -171,6 +176,11 @@ final class SocialLoginAuthenticator extends \KnpU\OAuth2ClientBundle\Security\A
             }
 
             return new RedirectResponse($this->urls->generate('browser_identity_account'));
+        }
+
+        $account = $token->getUser();
+        if ($account instanceof LocalAccount) {
+            $this->audit->record('account.social_authentication_succeeded', $account);
         }
 
         $targetPath = $this->getTargetPath($request->getSession(), $firewallName);

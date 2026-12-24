@@ -1,0 +1,5 @@
+*
+!.gitignore
+!geoip/
+!geoip/GeoLite2-Country.mmdb
+!geoip/GeoLite2-ASN.mmdb

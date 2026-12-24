@@ -2907,7 +2907,7 @@
                         "$ref": "#/$defs/nodes/validation"
                     },
                     "serializer": {
-                        "$ref": "#/$defs/types/variable"
+                        "$ref": "#/$defs/nodes/serializer"
                     },
                     "property_access": {
                         "$ref": "#/$defs/nodes/property_access"
@@ -2949,7 +2949,7 @@
                         "$ref": "#/$defs/nodes/rate_limiter"
                     },
                     "uid": {
-                        "$ref": "#/$defs/types/variable"
+                        "$ref": "#/$defs/nodes/uid"
                     },
                     "html_sanitizer": {
                         "$ref": "#/$defs/types/variable"
@@ -4368,6 +4368,38 @@
                                 "$ref": "#/$defs/types/boolean",
                                 "default": true,
                                 "description": "Whether to enable the visibility of polling interval"
+                            },
+                            "metadata": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/object_null",
+                                        "properties": {
+                                            "enabled": {
+                                                "$ref": "#/$defs/types/boolean",
+                                                "default": false
+                                            },
+                                            "issuer": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": null,
+                                                "description": "The issuer identifier: an https URL without query or fragment. Required when the metadata are enabled.\nIt may be an environment variable, the endpoint checks it when it is requested.",
+                                                "examples": [
+                                                    "https://auth.example.com"
+                                                ]
+                                            }
+                                        },
+                                        "additionalProperties": false
+                                    },
+                                    {
+                                        "type": [
+                                            "boolean"
+                                        ]
+                                    }
+                                ],
+                                "default": {
+                                    "enabled": false,
+                                    "issuer": null
+                                },
+                                "description": "Serves the authorization server metadata document (RFC 8414).\nThe route is opt-in as well: import \"@LeagueOAuth2ServerBundle/config/routes_metadata.php\"."
                             }
                         },
                         "additionalProperties": false
@@ -10497,6 +10529,126 @@
                 },
                 "additionalProperties": false
             },
+            "serializer": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "enable_attributes": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "name_converter": {
+                                "$ref": "#/$defs/types/scalar"
+                            },
+                            "circular_reference_handler": {
+                                "$ref": "#/$defs/types/scalar"
+                            },
+                            "max_depth_handler": {
+                                "$ref": "#/$defs/types/scalar"
+                            },
+                            "mapping": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "properties": {
+                                    "paths": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                "patternProperties": {
+                                    "^path$": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/scalar"
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "paths": []
+                                }
+                            },
+                            "default_context": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/variable"
+                                }
+                            },
+                            "named_serializers": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/object_null_or_true",
+                                    "properties": {
+                                        "name_converter": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        },
+                                        "default_context": {
+                                            "$ref": "#/$defs/types/object_null_or_true",
+                                            "additionalProperties": {
+                                                "$ref": "#/$defs/types/variable"
+                                            }
+                                        },
+                                        "include_built_in_normalizers": {
+                                            "$ref": "#/$defs/types/boolean",
+                                            "default": true,
+                                            "description": "Whether to include the built-in normalizers"
+                                        },
+                                        "include_built_in_encoders": {
+                                            "$ref": "#/$defs/types/boolean",
+                                            "default": true,
+                                            "description": "Whether to include the built-in encoders"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                }
+                            }
+                        },
+                        "patternProperties": {
+                            "^named_serializer$": {
+                                "$ref": "#/$defs/types/variable"
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": [
+                            "boolean"
+                        ]
+                    }
+                ],
+                "default": {
+                    "enabled": true,
+                    "enable_attributes": true,
+                    "mapping": {
+                        "paths": []
+                    },
+                    "default_context": [],
+                    "named_serializers": []
+                }
+            },
             "stimulus": {
                 "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
@@ -11244,6 +11396,88 @@
                 "default": {
                     "enabled": true,
                     "aliases": []
+                }
+            },
+            "uid": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "default_uuid_version": {
+                                "anyOf": [
+                                    {
+                                        "enum": [
+                                            7,
+                                            6,
+                                            4,
+                                            1
+                                        ]
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/param"
+                                    }
+                                ],
+                                "default": 7
+                            },
+                            "name_based_uuid_version": {
+                                "anyOf": [
+                                    {
+                                        "enum": [
+                                            5,
+                                            3
+                                        ]
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/param"
+                                    }
+                                ],
+                                "default": 5
+                            },
+                            "name_based_uuid_namespace": {
+                                "$ref": "#/$defs/types/scalar"
+                            },
+                            "time_based_uuid_version": {
+                                "anyOf": [
+                                    {
+                                        "enum": [
+                                            7,
+                                            6,
+                                            1
+                                        ]
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/param"
+                                    }
+                                ],
+                                "default": 7
+                            },
+                            "time_based_uuid_node": {
+                                "$ref": "#/$defs/types/scalar"
+                            },
+                            "uuid47_secret": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null,
+                                "description": "A high-entropy secret used by the \"uuid47_transformer\" service. Defaults to the \"kernel.secret\" parameter; the service is not registered when neither is defined."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": [
+                            "boolean"
+                        ]
+                    }
+                ],
+                "default": {
+                    "enabled": true,
+                    "default_uuid_version": 7,
+                    "name_based_uuid_version": 5,
+                    "time_based_uuid_version": 7,
+                    "uuid47_secret": null
                 }
             },
             "ux_icons": {
@@ -14060,6 +14294,9 @@
         "security": {
             "$ref": "#/$defs/nodes/security"
         },
+        "serializer": {
+            "$ref": "#/$defs/nodes/serializer"
+        },
         "stimulus": {
             "$ref": "#/$defs/nodes/stimulus"
         },
@@ -14080,6 +14317,9 @@
         },
         "type_info": {
             "$ref": "#/$defs/nodes/type_info"
+        },
+        "uid": {
+            "$ref": "#/$defs/nodes/uid"
         },
         "ux_icons": {
             "$ref": "#/$defs/nodes/ux_icons"
@@ -14149,6 +14389,9 @@
                 "security": {
                     "$ref": "#/$defs/nodes/security"
                 },
+                "serializer": {
+                    "$ref": "#/$defs/nodes/serializer"
+                },
                 "services": true,
                 "stimulus": {
                     "$ref": "#/$defs/nodes/stimulus"
@@ -14170,6 +14413,9 @@
                 },
                 "type_info": {
                     "$ref": "#/$defs/nodes/type_info"
+                },
+                "uid": {
+                    "$ref": "#/$defs/nodes/uid"
                 },
                 "ux_icons": {
                     "$ref": "#/$defs/nodes/ux_icons"
@@ -14245,6 +14491,9 @@
                 "security": {
                     "$ref": "#/$defs/nodes/security"
                 },
+                "serializer": {
+                    "$ref": "#/$defs/nodes/serializer"
+                },
                 "services": true,
                 "stimulus": {
                     "$ref": "#/$defs/nodes/stimulus"
@@ -14266,6 +14515,9 @@
                 },
                 "type_info": {
                     "$ref": "#/$defs/nodes/type_info"
+                },
+                "uid": {
+                    "$ref": "#/$defs/nodes/uid"
                 },
                 "ux_icons": {
                     "$ref": "#/$defs/nodes/ux_icons"
@@ -14335,6 +14587,9 @@
                 "security": {
                     "$ref": "#/$defs/nodes/security"
                 },
+                "serializer": {
+                    "$ref": "#/$defs/nodes/serializer"
+                },
                 "stimulus": {
                     "$ref": "#/$defs/nodes/stimulus"
                 },
@@ -14355,6 +14610,9 @@
                 },
                 "type_info": {
                     "$ref": "#/$defs/nodes/type_info"
+                },
+                "uid": {
+                    "$ref": "#/$defs/nodes/uid"
                 },
                 "ux_icons": {
                     "$ref": "#/$defs/nodes/ux_icons"

@@ -1,0 +1,22 @@
+{% extends 'identity/account/layout.html.twig' %}
+
+{% block title %}Verify email address{% endblock %}
+
+{% block account_content %}
+    <div class="mx-auto w-full max-w-2xl">
+        <twig:Card role="region" class="gap-0 p-6 sm:p-8" aria-labelledby="email-verification-title">
+            <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Profile</p>
+            <h1 id="email-verification-title" class="text-2xl font-bold tracking-tight text-foreground">Verify email address</h1>
+            {% if usable and token %}
+                <p class="mt-3 text-muted-foreground">Confirm this address to replace your current account email. Your existing email remains active until you confirm.</p>
+                <twig:Form method="post" action="{{ path('account_settings_email_verify', {token: token}) }}" class="mt-6">
+                    <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token('account_email_verify') }}" />
+                    <twig:Button class="min-h-11 w-full" type="submit">Confirm email change</twig:Button>
+                </twig:Form>
+            {% else %}
+                <twig:Alert variant="warning" class="mt-3">This verification link is invalid, expired, already used, or belongs to a different account. Request a new link from your profile if needed.</twig:Alert>
+                <p class="mt-5"><twig:Button as="a" variant="outline" class="min-h-11" href="{{ path('account_settings_profile') }}">Return to profile</twig:Button></p>
+            {% endif %}
+        </twig:Card>
+    </div>
+{% endblock %}

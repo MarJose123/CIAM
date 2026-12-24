@@ -4,30 +4,37 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Identity;
 
-use App\Entity\IdentityAuditEvent;
 use App\Entity\AccountLegalConsent;
+use App\Entity\IdentityAuditEvent;
+use App\Entity\IdentityToken;
 use App\Entity\LocalAccount;
 use App\Entity\SocialIdentity;
+use App\Identity\AccountLifecycleService;
 use App\Identity\AccountState;
+use App\Identity\LegalConsentAcknowledgement;
 use App\Identity\LegalPolicy;
 use App\Identity\LegalPolicyConfiguration;
 use App\Identity\SecretCipher;
+use App\Identity\WebAuthnAuthentication;
 use App\Identity\SocialProvider;
 use App\Identity\SocialProviderConfiguration;
-use App\Identity\TokenPurpose;
 use App\Message\DeliverIdentityEmail;
 use App\Repository\SocialIdentityRepository;
 use App\Security\PendingMfaSession;
+use App\Tests\Support\AuthenticatedAccountTestLogin;
 use App\Tests\Support\FakeOAuth2Provider;
+use App\Tests\Support\OrganizationAccountFixture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
 use Doctrine\ORM\EntityManagerInterface;
 use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
 use KnpU\OAuth2ClientBundle\Client\OAuth2Client;
-use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 use League\OAuth2\Client\Provider\FacebookUser;
 use League\OAuth2\Client\Provider\GithubResourceOwner;
 use League\OAuth2\Client\Provider\GoogleUser;
 use League\OAuth2\Client\Provider\ResourceOwnerInterface;
+use OTPHP\TOTP;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -39,12 +46,11 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use TheNetworg\OAuth2\Client\Provider\AzureResourceOwner;
-use OTPHP\TOTP;
-use PHPUnit\Framework\Attributes\DataProvider;
-use Psr\Clock\ClockInterface;
 
 final class SocialAuthenticationTest extends WebTestCase
 {
+    use AuthenticatedAccountTestLogin;
+
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
 
@@ -148,6 +154,7 @@ final class SocialAuthenticationTest extends WebTestCase
         self::assertSame($provider === SocialProvider::Github ? 'GitHub' : ($provider === SocialProvider::Microsoft ? 'Grace' : 'Ada'), $account->getGivenName());
         self::assertSame($provider === SocialProvider::Github ? 'User' : ($provider === SocialProvider::Microsoft ? 'Hopper' : 'Lovelace'), $account->getFamilyName());
         self::assertSame($account->getGivenName().' '.$account->getFamilyName(), $account->getDisplayName());
+        self::assertNull($account->getOrganizationOrNull());
         self::assertNotContains('ROLE_SUPER_ADMIN', $account->getRoles());
         self::assertNull($account->getPassword());
         self::assertInstanceOf(AccountLegalConsent::class, $this->entityManager
@@ -173,6 +180,12 @@ final class SocialAuthenticationTest extends WebTestCase
         ]);
         self::assertInstanceOf(LocalAccount::class, $verifiedAccount);
         self::assertSame(AccountState::Active, $verifiedAccount->getState());
+        $ownerOrganization = $verifiedAccount->getOrganization();
+        self::assertSame($verifiedAccount->getFamilyName(), $ownerOrganization->getName());
+        self::assertFalse($ownerOrganization->isDefault());
+        self::assertSame($verifiedAccount->getId(), $ownerOrganization->getOwnerAccount()->getId());
+        self::assertSame($ownerOrganization->getId(), $this->entityManager->getRepository(AccountLegalConsent::class)
+            ->findOneBy(['account' => $verifiedAccount])?->getOrganization()?->getId());
 
         $session = serialize($this->client->getRequest()->getSession()->all());
         self::assertStringNotContainsString('fake-upstream-token-secret', $session);
@@ -181,6 +194,91 @@ final class SocialAuthenticationTest extends WebTestCase
             $this->entityManager->getRepository(IdentityAuditEvent::class)->findAll(),
             static fn (IdentityAuditEvent $event): bool => str_contains($event->getEventType(), 'fake-upstream-token-secret'),
         ));
+    }
+
+    public function testLocalRegistrationRejectsBlankFamilyNameWithoutCreatingAccountTokenOrConsent(): void
+    {
+        $email = sprintf('local-blank-family-%s@example.test', bin2hex(random_bytes(6)));
+        $accountsBefore = $this->entityManager->getRepository(LocalAccount::class)->count([]);
+        $tokensBefore = $this->entityManager->getRepository(IdentityToken::class)->count([]);
+        $consentsBefore = $this->entityManager->getRepository(AccountLegalConsent::class)->count([]);
+
+        self::assertFalse($this->service(AccountLifecycleService::class)->register(
+            $email,
+            'a sufficiently long registration password',
+            'Given',
+            '   ',
+            $this->legalConsentAcknowledgement(),
+        ));
+
+        self::assertSame($accountsBefore, $this->entityManager->getRepository(LocalAccount::class)->count([]));
+        self::assertSame($tokensBefore, $this->entityManager->getRepository(IdentityToken::class)->count([]));
+        self::assertSame($consentsBefore, $this->entityManager->getRepository(AccountLegalConsent::class)->count([]));
+    }
+
+    /** @param string $familyName */
+    #[DataProvider('invalidSocialFamilyNames')]
+    public function testSocialServiceRejectsMissingOrBlankFamilyNameWithoutCreatingEntities(string $familyName): void
+    {
+        $provider = SocialProvider::Google;
+        $subject = 'invalid-family-'.bin2hex(random_bytes(6));
+        $email = sprintf('social-invalid-family-%s@example.test', bin2hex(random_bytes(6)));
+        $this->resetLimiter('limiter.identity_audit_failures', 'account.social_signup_rejected');
+        $accountsBefore = $this->entityManager->getRepository(LocalAccount::class)->count([]);
+        $identitiesBefore = $this->entityManager->getRepository(SocialIdentity::class)->count([]);
+        $tokensBefore = $this->entityManager->getRepository(IdentityToken::class)->count([]);
+        $consentsBefore = $this->entityManager->getRepository(AccountLegalConsent::class)->count([]);
+
+        self::assertNull($this->service(AccountLifecycleService::class)->registerFromSocial(
+            $provider,
+            $subject,
+            $email,
+            'Provider Given',
+            $familyName,
+            $this->legalConsentAcknowledgement(),
+        ));
+
+        self::assertSame($accountsBefore, $this->entityManager->getRepository(LocalAccount::class)->count([]));
+        self::assertSame($identitiesBefore, $this->entityManager->getRepository(SocialIdentity::class)->count([]));
+        self::assertSame($tokensBefore, $this->entityManager->getRepository(IdentityToken::class)->count([]));
+        self::assertSame($consentsBefore, $this->entityManager->getRepository(AccountLegalConsent::class)->count([]));
+
+        $events = $this->entityManager->getRepository(IdentityAuditEvent::class)->findAll();
+        self::assertCount(1, $events);
+        self::assertSame('account.social_signup_rejected', $events[0]->getEventType());
+        self::assertNull($events[0]->getAccount());
+        self::assertStringNotContainsString($email, serialize($events[0]));
+        self::assertStringNotContainsString('Provider Given', serialize($events[0]));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function invalidSocialFamilyNames(): iterable
+    {
+        yield 'missing family name' => [''];
+        yield 'blank family name' => ['   '];
+    }
+
+    public function testSocialRegistrationRejectsBlankFamilyName(): void
+    {
+        $provider = SocialProvider::Github;
+        $suffix = bin2hex(random_bytes(6));
+        $subject = (string) random_int(10000000, 99999999);
+        $email = sprintf('github-blank-family-%s@example.test', $suffix);
+        $this->configureProvider($provider, $this->owner($provider, $subject, $email, emailVerified: false));
+
+        $state = $this->startLogin($provider);
+        $this->completeCallback($provider, $state);
+        self::assertResponseRedirects('/register/social/complete');
+
+        $crawler = $this->client->followRedirect();
+        $form = $crawler->selectButton('Complete registration')->form([
+            'form[given_name]' => 'GitHub',
+            'form[family_name]' => '   ',
+        ] + $this->legalConsentFields());
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertNull($this->entityManager->getRepository(LocalAccount::class)->findOneBy(['email' => $email]));
     }
 
     public function testSocialRegistrationFailsClosedWithoutConfiguredLegalPolicies(): void
@@ -389,7 +487,7 @@ final class SocialAuthenticationTest extends WebTestCase
         $this->configureProvider($provider, $this->owner($provider, $subject, $currentAccount->getEmail()));
         $accountsBefore = $this->entityManager->getRepository(LocalAccount::class)->count([]);
         $identitiesBefore = $this->entityManager->getRepository(SocialIdentity::class)->count([]);
-        $this->client->loginUser($currentAccount);
+        $this->loginUser($this->client, $currentAccount);
 
         $state = $this->startLink($provider);
         $this->completeCallback($provider, $state);
@@ -409,7 +507,7 @@ final class SocialAuthenticationTest extends WebTestCase
         $currentAccount = $this->createActiveAccount('link-target-'.bin2hex(random_bytes(6)).'@example.test');
         $subject = 'explicit-link-'.bin2hex(random_bytes(6));
         $this->configureProvider($provider, $this->owner($provider, $subject, $collisionEmail));
-        $this->client->loginUser($currentAccount);
+        $this->loginUser($this->client, $currentAccount);
 
         $state = $this->startLink($provider);
         $this->completeCallback($provider, $state);
@@ -432,6 +530,9 @@ final class SocialAuthenticationTest extends WebTestCase
         $account->setTotpEnabled(true);
         $this->entityManager->persist(new SocialIdentity($provider, $subject, $account));
         $this->entityManager->flush();
+        $successfulAuditsBefore = $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'eventType' => 'account.social_authentication_succeeded',
+        ]);
         $this->configureProvider($provider, $this->owner($provider, $subject, null));
 
         $crawler = $this->client->request('GET', '/signin');
@@ -444,6 +545,9 @@ final class SocialAuthenticationTest extends WebTestCase
         $this->completeCallback($provider, $state);
 
         self::assertResponseRedirects('/signin/mfa');
+        self::assertSame($successfulAuditsBefore, $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'eventType' => 'account.social_authentication_succeeded',
+        ]));
         $session = $this->client->getRequest()->getSession();
         self::assertArrayNotHasKey('_security_main', $session->all());
         self::assertSame($account->getId(), $this->service(PendingMfaSession::class)->accountId($session));
@@ -457,9 +561,56 @@ final class SocialAuthenticationTest extends WebTestCase
         $this->client->request('POST', '/signin/mfa', ['code' => $code, '_csrf_token' => $csrfToken]);
 
         self::assertSame('/authorize?client_id=continuation-test', $this->client->getResponse()->headers->get('Location'));
+        self::assertSame($successfulAuditsBefore + 1, $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'eventType' => 'account.social_authentication_succeeded',
+        ]));
         self::assertNull($this->service(PendingMfaSession::class)->accountId(
             $this->client->getRequest()->getSession(),
         ));
+    }
+
+    public function testWebAuthnOnlyLinkedSocialAccountRequiresMfaAndAuditsAfterAssertion(): void
+    {
+        $provider = SocialProvider::Google;
+        $subject = 'webauthn-only-'.bin2hex(random_bytes(6));
+        $account = $this->createActiveAccount('social-webauthn-'.bin2hex(random_bytes(6)).'@example.test');
+        $this->entityManager->persist(new SocialIdentity($provider, $subject, $account));
+        $this->entityManager->flush();
+        $this->setWebAuthnAuthentication(hasCredentials: true, assertionValid: true);
+        $successfulAuditsBefore = $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'eventType' => 'account.social_authentication_succeeded',
+        ]);
+        $this->configureProvider($provider, $this->owner($provider, $subject, null));
+
+        $state = $this->startLogin($provider);
+        $this->completeCallback($provider, $state);
+
+        self::assertResponseRedirects('/signin/mfa');
+        self::assertArrayNotHasKey('_security_main', $this->client->getRequest()->getSession()->all());
+        self::assertSame($account->getId(), $this->service(PendingMfaSession::class)->accountId(
+            $this->client->getRequest()->getSession(),
+        ));
+        self::assertSame($successfulAuditsBefore, $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'eventType' => 'account.social_authentication_succeeded',
+        ]));
+
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $this->resetLimiter('limiter.identity_mfa', 'webauthn:signin:'.$accountId);
+        $crawler = $this->client->request('GET', '/signin/mfa');
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $this->client->request(
+            'POST',
+            '/signin/mfa/webauthn/verify',
+            server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $csrfToken],
+            content: '{"id":"verified-passkey-assertion"}',
+        );
+
+        self::assertResponseRedirects();
+        self::assertSame($successfulAuditsBefore + 1, $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'eventType' => 'account.social_authentication_succeeded',
+        ]));
     }
 
     private function configureProvider(
@@ -483,6 +634,16 @@ final class SocialAuthenticationTest extends WebTestCase
         $registry = $this->createStub(ClientRegistry::class);
         $registry->method('getClient')->willReturnMap([[$provider->value, $client]]);
         static::getContainer()->set(ClientRegistry::class, $registry);
+    }
+
+    private function setWebAuthnAuthentication(bool $hasCredentials, bool $assertionValid): void
+    {
+        $webAuthn = $this->createStub(WebAuthnAuthentication::class);
+        $webAuthn->method('isConfigured')->willReturn(true);
+        $webAuthn->method('hasCredentials')->willReturn($hasCredentials);
+        $webAuthn->method('authenticationOptions')->willReturn(['challenge' => 'test-challenge']);
+        $webAuthn->method('verifyAssertion')->willReturn($assertionValid);
+        static::getContainer()->set(WebAuthnAuthentication::class, $webAuthn);
     }
 
     private function configuration(
@@ -600,6 +761,7 @@ final class SocialAuthenticationTest extends WebTestCase
     private function createActiveAccount(string $email): LocalAccount
     {
         $account = new LocalAccount($email);
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $account);
         $account->setWorkflowState(AccountState::Active->value);
         $account->setPasswordHash($this->service(UserPasswordHasherInterface::class)->hashPassword(
             $account,
@@ -624,7 +786,7 @@ final class SocialAuthenticationTest extends WebTestCase
                 $payload = json_decode($this->service(SecretCipher::class)->decrypt($message->ciphertext), true, flags: JSON_THROW_ON_ERROR);
                 self::assertIsArray($payload);
 
-                /** @var array<string, mixed> $payload */
+                /* @var array<string, mixed> $payload */
                 return $payload;
             }
         }
@@ -665,6 +827,17 @@ final class SocialAuthenticationTest extends WebTestCase
         ];
     }
 
+    private function legalConsentAcknowledgement(): LegalConsentAcknowledgement
+    {
+        $policies = $this->service(LegalPolicyConfiguration::class);
+        $terms = $policies->terms();
+        $privacy = $policies->privacy();
+        self::assertInstanceOf(LegalPolicy::class, $terms);
+        self::assertInstanceOf(LegalPolicy::class, $privacy);
+
+        return new LegalConsentAcknowledgement(true, $terms->url, true, $privacy->url);
+    }
+
     private function submitSocialCompletion(): void
     {
         $crawler = $this->client->followRedirect();
@@ -677,7 +850,9 @@ final class SocialAuthenticationTest extends WebTestCase
 
     /**
      * @template T of object
+     *
      * @param class-string<T> $class
+     *
      * @return T
      */
     private function service(string $class): object

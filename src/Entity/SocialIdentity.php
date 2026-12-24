@@ -6,10 +6,8 @@ namespace App\Entity;
 
 use App\Identity\SocialProvider;
 use App\Repository\SocialIdentityRepository;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use InvalidArgumentException;
 
 #[ORM\Entity(repositoryClass: SocialIdentityRepository::class)]
 #[ORM\Table(name: 'social_identities')]
@@ -34,18 +32,18 @@ final class SocialIdentity
     private LocalAccount $account;
 
     #[ORM\Column(name: 'created_at', type: Types::DATETIME_IMMUTABLE)]
-    private DateTimeImmutable $createdAt;
+    private \DateTimeImmutable $createdAt;
 
     public function __construct(SocialProvider $provider, string $subject, LocalAccount $account)
     {
         if ($subject === '' || strlen($subject) > 255 || preg_match('/[\x00-\x1f\x7f]/', $subject) === 1) {
-            throw new InvalidArgumentException('A social identity requires a valid provider subject.');
+            throw new \InvalidArgumentException('A social identity requires a valid provider subject.');
         }
 
         $this->provider = $provider->value;
         $this->subject = $subject;
         $this->account = $account;
-        $this->createdAt = new DateTimeImmutable();
+        $this->createdAt = new \DateTimeImmutable();
     }
 
     public function getId(): ?int
@@ -68,7 +66,7 @@ final class SocialIdentity
         return $this->account;
     }
 
-    public function getCreatedAt(): DateTimeImmutable
+    public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }

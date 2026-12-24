@@ -1,0 +1,99 @@
+{% extends 'identity/account/layout.html.twig' %}
+
+{% block title %}Profile{% endblock %}
+
+{% block account_content %}
+    <div class="mx-auto w-full max-w-3xl space-y-6">
+        <header>
+            <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account</p>
+            <h1 class="text-3xl font-bold tracking-tight text-foreground">Profile</h1>
+            <p class="mt-2 text-muted-foreground">Manage your profile photo and verified contact details.</p>
+        </header>
+
+        {% if error|default(null) %}
+            <twig:Alert variant="destructive">{{ error }}</twig:Alert>
+        {% endif %}
+        {% for message in app.flashes('status') %}
+            <twig:Alert variant="info">{{ message }}</twig:Alert>
+        {% endfor %}
+
+        <twig:Card role="region" class="gap-0 p-5 sm:p-6" aria-labelledby="profile-details-title">
+            <h2 id="profile-details-title" class="text-xl font-semibold text-foreground">Profile details</h2>
+            <dl class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                    <dt class="text-sm font-medium text-muted-foreground">Display name</dt>
+                    <dd class="mt-1 break-words text-foreground">{{ account.displayName|default('Not set') }}</dd>
+                </div>
+                <div>
+                    <dt class="text-sm font-medium text-muted-foreground">Verified email</dt>
+                    <dd class="mt-1 break-all text-foreground">{{ account.email }}</dd>
+                </div>
+            </dl>
+            <p class="mt-4"><twig:Button as="a" variant="outline" class="min-h-11" href="{{ path('browser_identity_account') }}">Edit display name</twig:Button></p>
+        </twig:Card>
+
+        <twig:Card role="region" class="gap-0 p-5 sm:p-6" aria-labelledby="profile-photo-title">
+            <h2 id="profile-photo-title" class="text-xl font-semibold text-foreground">Profile photo</h2>
+            <p class="mt-2 text-sm text-muted-foreground">Photos are visible only to you in your account portal. Images are validated and re-encoded before private storage.</p>
+            {% if account.profilePhotoKey is not empty and account.shouldShowProfilePhoto() %}
+                <twig:Avatar size="lg" class="mt-4 size-24 border border-border">
+                    <twig:Avatar:Image src="{{ path('account_settings_profile_photo') }}" alt="Your profile photo" />
+                    <twig:Avatar:Fallback aria-hidden="true">{{ account.displayName|default(account.email)|slice(0, 1)|upper }}</twig:Avatar:Fallback>
+                </twig:Avatar>
+            {% elseif account.profilePhotoKey is not empty %}
+                <p class="mt-4 text-sm text-muted-foreground">Your photo is hidden by your account preferences.</p>
+            {% endif %}
+
+            {% if photo_available %}
+                <twig:Form method="post" action="{{ path('account_settings_profile_photo_upload') }}" enctype="multipart/form-data" class="mt-5 space-y-4">
+                    <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token('account_profile_photo') }}" />
+                    <twig:Field>
+                        <twig:Field:Label for="profile-photo">Choose a JPEG, PNG, or WebP image (maximum 5 MB)</twig:Field:Label>
+                        <twig:Input id="profile-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required aria-describedby="profile-photo-help" />
+                        <twig:Field:Description id="profile-photo-help">Maximum dimensions are 4096 by 4096 pixels and 8 megapixels total.</twig:Field:Description>
+                    </twig:Field>
+                    <twig:Button class="min-h-11" type="submit">Save profile photo</twig:Button>
+                </twig:Form>
+            {% else %}
+                <p class="mt-4 text-sm text-muted-foreground">Photo processing is unavailable on this server.</p>
+            {% endif %}
+
+            {% if account.profilePhotoKey is not empty %}
+                <twig:Form method="post" action="{{ path('account_settings_profile_photo_remove') }}" class="mt-4">
+                    <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token('account_profile_photo_remove') }}" />
+                    <twig:Button variant="outline" class="min-h-11" type="submit">Remove photo</twig:Button>
+                </twig:Form>
+            {% endif %}
+        </twig:Card>
+
+        <twig:Card role="region" class="gap-0 p-5 sm:p-6" aria-labelledby="contact-details-title">
+            <h2 id="contact-details-title" class="text-xl font-semibold text-foreground">Contact details</h2>
+            <p class="mt-2 text-sm text-muted-foreground">Your current verified email remains available for sign-in and recovery until a new address is verified.</p>
+            {% if account.pendingEmail is not empty %}
+                <p class="mt-3 break-all text-sm text-foreground">Pending email: <strong>{{ account.pendingEmail }}</strong></p>
+            {% endif %}
+
+            {% if email_change_available %}
+                <twig:Form method="post" action="{{ path('account_settings_email_change') }}" class="mt-5 space-y-4">
+                    <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token('account_email_change') }}" />
+                    <twig:Field>
+                        <twig:Field:Label for="new-email">New email address</twig:Field:Label>
+                        <twig:Input id="new-email" type="email" name="email" maxlength="254" autocomplete="email" required />
+                    </twig:Field>
+                    <twig:Field>
+                        <twig:Field:Label for="current-password">Current password</twig:Field:Label>
+                        <twig:Input id="current-password" type="password" name="current_password" maxlength="1024" autocomplete="current-password" required />
+                    </twig:Field>
+                    <twig:Button class="min-h-11" type="submit">Send verification link</twig:Button>
+                </twig:Form>
+            {% else %}
+                <p class="mt-4 text-sm text-muted-foreground">Changing your email requires a local password for step-up verification; this account does not currently have one.</p>
+            {% endif %}
+
+            <div class="mt-6 border-t border-border pt-5">
+                <h3 class="font-medium text-foreground">Mobile number</h3>
+                <p class="mt-2 text-sm text-muted-foreground">Mobile changes are unavailable until a verified SMS delivery service is configured. No number will be treated as verified without proof of control.</p>
+            </div>
+        </twig:Card>
+    </div>
+{% endblock %}

@@ -14,4 +14,10 @@ Active users can enroll TOTP from their account page by scanning the provisionin
 
 Password recovery uses a time-limited, single-use email link and gives the same outward response whether or not an eligible account exists. Rate limits apply to sensitive identity flows. Account recovery and email journeys are described in [accounts and onboarding](accounts-onboarding.md) and [transactional email](transactional-email.md).
 
+## Account reauthentication
+
+Protected account and administrator pages require a bound successful local authentication and enforce a ten-minute portal inactivity timeout. The HTML challenge at `GET /account/reauthenticate` renders `identity/account/reauthenticate.html.twig` with `state` (`required`, `fresh`, `unavailable`, `invalid_request`, `invalid_credentials`, or `rate_limited`), `challenge_available` (boolean), `csrf_token` (the `account_reauthentication` token), `idle_timeout_seconds` (integer), and `error_message` (nullable generic message). Render any non-null `error_message` in an accessible alert, and only render the password form when `challenge_available` is true; error responses use HTML and are not cacheable.
+
+For `unavailable`, the response is HTTP 503 and must omit the password form while giving sign-out guidance through a real POST form using `logout_path` and `logout_csrf_token` (the `logout` CSRF token). The status route, `GET /account/reauthenticate/status`, remains JSON-only. OAuth provider callbacks do not establish or refresh reauthentication proof; users without a supported local password must sign out and choose a supported sign-in method.
+
 For browser-client integration and session behavior, see [OIDC and SSO integration](oidc-integration.md). For deployment of the hosted service, see [Docker deployment](deployment.md) and [security operations](security-deployment.md).

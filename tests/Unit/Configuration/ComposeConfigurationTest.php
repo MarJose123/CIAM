@@ -133,6 +133,30 @@ final class ComposeConfigurationTest extends TestCase
         }
     }
 
+    public function testSessionTrackingKeysAreForwardedByLocalAndProductionCompose(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $expected = [
+            'ACCOUNT_SESSION_HMAC_KEYS' => [
+                '${ACCOUNT_SESSION_HMAC_KEYS:?Set ACCOUNT_SESSION_HMAC_KEYS in root .env}',
+                '${ACCOUNT_SESSION_HMAC_KEYS:?Inject ACCOUNT_SESSION_HMAC_KEYS from the deployment secret manager}',
+            ],
+            'ACCOUNT_SESSION_HMAC_ACTIVE_VERSION' => [
+                '${ACCOUNT_SESSION_HMAC_ACTIVE_VERSION:?Set ACCOUNT_SESSION_HMAC_ACTIVE_VERSION in root .env}',
+                '${ACCOUNT_SESSION_HMAC_ACTIVE_VERSION:?Inject ACCOUNT_SESSION_HMAC_ACTIVE_VERSION from the deployment secret manager}',
+            ],
+        ];
+
+        foreach (['local', 'production'] as $index => $environment) {
+            $compose = $this->stringKeyed(Yaml::parseFile($root.'/docker/'.$environment.'/compose.yaml'));
+            $appEnvironment = $this->stringKeyed($compose['x-app-environment'] ?? null);
+
+            foreach ($expected as $setting => $values) {
+                self::assertSame($values[$index], $appEnvironment[$setting] ?? null, $environment.' '.$setting);
+            }
+        }
+    }
+
     public function testLegalPolicyUrlsAreInjectedFromEnvironment(): void
     {
         $root = dirname(__DIR__, 3);

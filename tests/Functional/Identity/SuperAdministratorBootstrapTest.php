@@ -7,6 +7,8 @@ namespace App\Tests\Functional\Identity;
 use App\Entity\IdentityAuditEvent;
 use App\Entity\LocalAccount;
 use App\Identity\AccountState;
+use App\Tests\Support\AuthenticatedAccountTestLogin;
+use App\Tests\Support\OrganizationAccountFixture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -18,6 +20,8 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 final class SuperAdministratorBootstrapTest extends WebTestCase
 {
+    use AuthenticatedAccountTestLogin;
+
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
 
@@ -42,7 +46,7 @@ final class SuperAdministratorBootstrapTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testBootstrapAuditsTheGrantAndSuperadminInheritsAdminPermissions(): void
+    public function testBootstrapAuditsTheGrantAndSuperadminReceivesOnlyTheMemberDirectoryView(): void
     {
         $account = $this->createAccount(AccountState::Active, 'ROLE_ADMIN');
         $command = $this->commandTester();
@@ -52,10 +56,13 @@ final class SuperAdministratorBootstrapTest extends WebTestCase
         self::assertContains('ROLE_SUPER_ADMIN', $account->getRoles());
         self::assertCount(1, $this->auditEvents($account));
 
-        $this->client->loginUser($account);
+        $this->loginUser($this->client, $account);
         $this->client->request('GET', '/admin/accounts');
 
         self::assertResponseIsSuccessful();
+        self::assertStringContainsString($account->getOrganization()->getOwnerAccount()->getEmail(), (string) $this->client->getResponse()->getContent());
+        self::assertSelectorTextContains('[data-slot="alert-title"]', 'Read-only directory');
+        self::assertSelectorNotExists('form[action="/admin/accounts/invite"]');
     }
 
     public function testRepeatedAndAlreadyBootstrappedAttemptsDoNotGrantAnotherAccount(): void
@@ -183,6 +190,7 @@ final class SuperAdministratorBootstrapTest extends WebTestCase
     private function createAccount(AccountState $state, string $role): LocalAccount
     {
         $account = new LocalAccount(sprintf('bootstrap-%s@example.test', bin2hex(random_bytes(6))));
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $account);
         $account->setWorkflowState($state->value);
         $account->setRoles([$role]);
         $this->entityManager->persist($account);
@@ -207,13 +215,15 @@ final class SuperAdministratorBootstrapTest extends WebTestCase
             'eventType' => 'account.super_admin_bootstrapped',
         ]);
 
-        /** @var list<IdentityAuditEvent> $events */
+        /* @var list<IdentityAuditEvent> $events */
         return $events;
     }
 
     /**
      * @template T of object
+     *
      * @param class-string<T> $class
+     *
      * @return T
      */
     private function service(string $class): object

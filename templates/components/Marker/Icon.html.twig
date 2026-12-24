@@ -1,0 +1,10 @@
+<span
+    data-slot="marker-icon"
+    aria-hidden="true"
+    {{ attributes.defaults({
+        class: "size-4 shrink-0 [&_svg:not([class*='size-'])]:size-4"|tailwind_classes,
+    }) }}
+>
+    {##- The decorative icon rendered inside the marker. -#}
+    {%- block content %}{% endblock -%}
+</span>

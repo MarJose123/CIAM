@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Identity;
 
 use App\Entity\LocalAccount;
-use InvalidArgumentException;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -93,7 +92,7 @@ final readonly class PendingSocialRegistrationStore
 
         try {
             return LocalAccount::normalizePersonName($value);
-        } catch (InvalidArgumentException) {
+        } catch (\InvalidArgumentException) {
             return null;
         }
     }

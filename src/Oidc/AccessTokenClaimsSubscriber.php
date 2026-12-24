@@ -31,6 +31,5 @@ final readonly class AccessTokenClaimsSubscriber implements EventSubscriberInter
                 throw OAuthServerException::accessDenied('The account is unavailable.');
             }
         }
-
     }
 }

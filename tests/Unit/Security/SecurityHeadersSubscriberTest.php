@@ -40,6 +40,19 @@ final class SecurityHeadersSubscriberTest extends TestCase
         self::assertNull($developmentSecure->headers->get('Strict-Transport-Security'));
     }
 
+    public function testContentSecurityPolicyAllowsTurboProgressBarStylesheetHashWithoutInlineStyles(): void
+    {
+        $response = $this->response('dev', Request::create('https://localhost/'));
+        $contentSecurityPolicy = $response->headers->get('Content-Security-Policy', '');
+        self::assertIsString($contentSecurityPolicy);
+
+        self::assertStringContainsString(
+            "style-src 'self' 'sha256-WAyOw4V+FqDc35lQPyRADLBWbuNK8ahvYEaQIYF1+Ps=';",
+            $contentSecurityPolicy,
+        );
+        self::assertStringNotContainsString('unsafe-inline', $contentSecurityPolicy);
+    }
+
     private function response(string $environment, Request $request): Response
     {
         $kernel = $this->createStub(HttpKernelInterface::class);

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Identity;
 
-use App\Entity\LocalAccount;
 use App\Entity\AccountLegalConsent;
+use App\Entity\IdentityAuditEvent;
+use App\Entity\LocalAccount;
 use App\Identity\AccountRecoveryService;
+use App\Identity\AccountSessionService;
 use App\Identity\AccountState;
 use App\Identity\IdentityTokenManager;
 use App\Identity\LegalPolicy;
@@ -17,15 +19,14 @@ use App\Message\DeliverIdentityEmail;
 use App\Message\RequestPasswordRecovery;
 use App\MessageHandler\RequestPasswordRecoveryHandler;
 use App\Security\PendingMfaSession;
+use App\Tests\Support\AuthenticatedAccountTestLogin;
+use App\Tests\Support\OrganizationAccountFixture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
 use Doctrine\ORM\EntityManagerInterface;
 use OTPHP\TOTP;
 use Psr\Clock\ClockInterface;
-use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -34,6 +35,7 @@ use Symfony\Component\Workflow\Registry;
 
 final class IdentityBrowserTest extends WebTestCase
 {
+    use AuthenticatedAccountTestLogin;
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
 
@@ -46,8 +48,7 @@ final class IdentityBrowserTest extends WebTestCase
 
         $kernel = self::$kernel;
         self::assertNotNull($kernel);
-        $migrations = new CommandTester((new Application($kernel))->find('doctrine:migrations:migrate'));
-        self::assertSame(Command::SUCCESS, $migrations->execute(['--no-interaction' => true]));
+        PostgreSqlDatabaseCleaner::migrate($kernel);
         $this->entityManager = $this->service(EntityManagerInterface::class);
     }
 
@@ -69,7 +70,7 @@ final class IdentityBrowserTest extends WebTestCase
             sprintf('browser-guest-pages-%s@example.test', bin2hex(random_bytes(6))),
             'a sufficiently long guest pages password',
         );
-        $this->client->loginUser($account);
+        $this->loginUser($this->client, $account);
 
         foreach (['/signin', '/login', '/register', '/recovery'] as $path) {
             $this->client->request('GET', $path);
@@ -200,13 +201,13 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertStringContainsString('<svg', $favicon);
     }
 
-    public function testSignedInRootRedirectsToAccountWithoutTopbar(): void
+    public function testSignedInRootRedirectsToAccountWithAvatarHeader(): void
     {
         $account = $this->createActiveAccount(
             sprintf('browser-navigation-%s@example.test', bin2hex(random_bytes(6))),
             'a sufficiently long navigation password',
         );
-        $this->client->loginUser($account);
+        $this->loginUser($this->client, $account);
 
         $this->client->request('GET', '/');
 
@@ -215,7 +216,7 @@ final class IdentityBrowserTest extends WebTestCase
         $this->client->followRedirect();
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('header');
+        self::assertSelectorExists('button[aria-label="Open account menu"]');
         self::assertSelectorNotExists('nav[aria-label="Main navigation"]');
         self::assertSelectorTextContains('main', 'Your account');
     }
@@ -495,6 +496,7 @@ final class IdentityBrowserTest extends WebTestCase
     public function testInvitationAcceptanceUsesBrowserFormAndLifecycle(): void
     {
         $account = new LocalAccount(sprintf('browser-invitation-%s@example.test', bin2hex(random_bytes(6))));
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $account);
         $workflow = $this->service(Registry::class)->get($account, 'identity_account');
         $workflow->apply($account, 'admin_invite');
         $this->entityManager->persist($account);
@@ -623,6 +625,42 @@ final class IdentityBrowserTest extends WebTestCase
         ));
     }
 
+    public function testPasswordlessAccountCanEnrollPasswordThroughVerifiedEmailRecovery(): void
+    {
+        $email = sprintf('browser-passwordless-recovery-%s@example.test', bin2hex(random_bytes(6)));
+        $account = $this->createActiveAccount($email, null);
+        self::assertNull($account->getPassword());
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $remoteAddress = sprintf('203.0.113.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_recovery', $remoteAddress);
+
+        $unknownRequest = $this->submitRecoveryRequest('missing-'.$email);
+        $knownRequest = $this->submitRecoveryRequest($email);
+        self::assertSame($unknownRequest['response'], $knownRequest['response']);
+        $this->service(RequestPasswordRecoveryHandler::class)($knownRequest['message']);
+
+        $payload = $this->identityEmailPayload();
+        $text = $payload['text'] ?? null;
+        self::assertIsString($text);
+        $crawler = $this->client->request('GET', $this->emailPath($text));
+        self::assertResponseIsSuccessful();
+        $form = $crawler->selectButton('Reset password')->form([
+            'form[password]' => 'a recovered password for a social account',
+        ]);
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/signin');
+        $this->entityManager->clear();
+        $account = $this->entityManager->find(LocalAccount::class, $accountId);
+        self::assertInstanceOf(LocalAccount::class, $account);
+        self::assertTrue($this->service(UserPasswordHasherInterface::class)->isPasswordValid(
+            $account,
+            'a recovered password for a social account',
+        ));
+    }
+
     public function testUncheckedAndStaleSignupConsentAreRejected(): void
     {
         $email = sprintf('browser-consent-%s@example.test', bin2hex(random_bytes(6)));
@@ -741,8 +779,8 @@ final class IdentityBrowserTest extends WebTestCase
 
         self::assertTrue($policies->isAvailable());
         self::assertSame('https://terms.example.test/policy', $policies->terms()?->url);
-        self::assertSame('http://privacy.example.test/policy', $policies->privacy()?->url);
 
+        self::assertSame('http://privacy.example.test/policy', $policies->privacy()?->url);
     }
 
     public function testLoginRejectsInvalidPendingAndDisabledAccountsWithGenericErrors(): void
@@ -752,8 +790,10 @@ final class IdentityBrowserTest extends WebTestCase
             'a sufficiently long correct password',
         );
         $pending = new LocalAccount(sprintf('browser-pending-%s@example.test', bin2hex(random_bytes(6))));
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $pending);
         $pending->setPasswordHash($this->service(UserPasswordHasherInterface::class)->hashPassword($pending, 'a sufficiently long correct password'));
         $disabled = new LocalAccount(sprintf('browser-disabled-%s@example.test', bin2hex(random_bytes(6))));
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $disabled);
         $disabled->setWorkflowState(AccountState::Disabled->value);
         $disabled->setPasswordHash($this->service(UserPasswordHasherInterface::class)->hashPassword($disabled, 'a sufficiently long correct password'));
         $this->entityManager->persist($pending);
@@ -803,22 +843,27 @@ final class IdentityBrowserTest extends WebTestCase
     public function testLoginRejectsOversizedEmailAndPasswordBeforeAuthenticating(): void
     {
         $password = 'a sufficiently long boundary password';
-        $email = str_repeat('a', 240).'@example.test';
+        $email = sprintf('browser-login-boundary-%s@example.test', bin2hex(random_bytes(6)));
+        $oversizedEmail = str_repeat('a', 242).'@example.test';
         $account = $this->createActiveAccount($email, $password);
         $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
         $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
         $this->resetLimiter('limiter.identity_authentication_ip', $remoteAddress);
         $this->resetLimiter('limiter.identity_authentication', hash('sha256', $email));
+        $this->resetLimiter('limiter.identity_authentication', hash('sha256', $oversizedEmail));
 
-        $this->postLogin($email.'  ', $password);
+        $this->postLogin($oversizedEmail, $password);
         self::assertResponseRedirects('/signin');
 
+        $this->resetLimiter('limiter.identity_authentication_ip', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication', hash('sha256', $email));
         for ($attempt = 0; $attempt < 10; ++$attempt) {
             $this->postLogin($email, str_repeat('x', 1025));
             self::assertResponseRedirects('/signin');
         }
 
         $this->resetLimiter('limiter.identity_authentication_ip', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication', hash('sha256', $email));
         $this->postLogin($account->getEmail(), $password);
         self::assertResponseRedirects('/');
         $this->client->request('GET', '/account');
@@ -866,6 +911,9 @@ final class IdentityBrowserTest extends WebTestCase
         $this->entityManager->flush();
         $this->resetLimiter('limiter.identity_authentication', hash('sha256', $account->getEmail()));
         $this->resetLimiter('limiter.identity_mfa', (string) $account->getId());
+        $successfulAuditsBefore = $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'eventType' => 'account.authentication_succeeded',
+        ]);
 
         $this->client->request('GET', '/account?tab=settings');
         self::assertResponseRedirects('/signin');
@@ -880,6 +928,9 @@ final class IdentityBrowserTest extends WebTestCase
             '_csrf_token' => $csrfToken,
         ]);
         self::assertResponseRedirects('/signin/mfa');
+        self::assertSame($successfulAuditsBefore, $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'eventType' => 'account.authentication_succeeded',
+        ]));
         $pendingSession = $this->client->getRequest()->getSession();
         self::assertNotSame($initialSessionId, $pendingSession->getId());
         self::assertArrayNotHasKey('_security_main', $pendingSession->all());
@@ -950,6 +1001,9 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSame('/account', parse_url($location, PHP_URL_PATH));
         self::assertSame('tab=settings', parse_url($location, PHP_URL_QUERY));
         self::assertArrayNotHasKey(PendingMfaSession::KEY, $this->client->getRequest()->getSession()->all());
+        self::assertSame($successfulAuditsBefore + 1, $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'eventType' => 'account.authentication_succeeded',
+        ]));
         $this->client->request('GET', '/account');
         self::assertResponseIsSuccessful();
 
@@ -1069,7 +1123,7 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertFalse($account->isTotpEnabled());
     }
 
-    public function testMfaEnrollmentIsUnavailableForDisabledAndAlreadyEnabledAccounts(): void
+    public function testMfaEnabledAccountsCanViewStatusButCannotEnrollWhileDisabledAccountsAreDenied(): void
     {
         $enabled = $this->createActiveAccount(
             sprintf('browser-enrollment-enabled-%s@example.test', bin2hex(random_bytes(6))),
@@ -1080,19 +1134,27 @@ final class IdentityBrowserTest extends WebTestCase
         $enabled->setTotpEnabled(true);
         $this->entityManager->flush();
 
-        $this->client->loginUser($enabled);
+        $this->loginUser($this->client, $enabled);
         $this->client->request('GET', '/account');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Multi-factor authentication is enabled');
-        self::assertSelectorNotExists('a[href="/account/mfa"]');
         $this->client->request('GET', '/account/mfa');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Multi-factor authentication is enabled');
+        self::assertSelectorTextSame('h1', 'Multi-factor authentication');
+        self::assertSelectorNotExists('input[name="form[display_name]"]');
+        self::assertSelectorNotExists('form[action="/account/mfa/enroll"]');
+        self::assertSelectorNotExists('form[action="/account/mfa/confirm"]');
+
+        $this->client->request('POST', '/account/mfa/enroll', ['_csrf_token' => 'invalid']);
         self::assertResponseStatusCodeSame(403);
 
         $disabled = new LocalAccount(sprintf('browser-enrollment-disabled-%s@example.test', bin2hex(random_bytes(6))));
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $disabled);
         $disabled->setWorkflowState(AccountState::Disabled->value);
         $this->entityManager->persist($disabled);
         $this->entityManager->flush();
-        $this->client->loginUser($disabled);
+        $this->loginUser($this->client, $disabled);
         $this->client->request('GET', '/account/mfa');
         self::assertResponseRedirects('/signin');
     }
@@ -1112,7 +1174,7 @@ final class IdentityBrowserTest extends WebTestCase
         );
         $account->setDisplayName('Current display name');
         $this->entityManager->flush();
-        $this->client->loginUser($account);
+        $this->loginUser($this->client, $account);
 
         $crawler = $this->client->request('GET', '/account');
 
@@ -1141,7 +1203,7 @@ final class IdentityBrowserTest extends WebTestCase
         $otherAccountId = $otherAccount->getId();
         self::assertNotNull($accountId);
         self::assertNotNull($otherAccountId);
-        $this->client->loginUser($account);
+        $this->loginUser($this->client, $account);
 
         $crawler = $this->client->request('GET', '/account');
         $csrfToken = $crawler->filter('input[name="form[_token]"]')->attr('value');
@@ -1175,7 +1237,7 @@ final class IdentityBrowserTest extends WebTestCase
         );
         $account->setDisplayName('Original display name');
         $this->entityManager->flush();
-        $this->client->loginUser($account);
+        $this->loginUser($this->client, $account);
 
         foreach ([
             ['', 'Enter a display name.'],
@@ -1202,7 +1264,7 @@ final class IdentityBrowserTest extends WebTestCase
         );
         $account->setDisplayName('Original display name');
         $this->entityManager->flush();
-        $this->client->loginUser($account);
+        $this->loginUser($this->client, $account);
 
         $this->client->request('POST', '/account', [
             'form' => ['display_name' => 'Attempted change'],
@@ -1347,6 +1409,64 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertResponseRedirects('/signin');
     }
 
+    public function testNewTrackedSessionStoresPersistedSecurityVersionWhenAccountEntityIsStale(): void
+    {
+        $account = $this->createActiveAccount(
+            sprintf('browser-session-version-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long session version password',
+        );
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+
+        $connection = $this->entityManager->getConnection();
+        $connection->executeStatement(
+            'UPDATE local_accounts SET security_version = 3 WHERE id = :accountId',
+            ['accountId' => $accountId],
+        );
+        self::assertSame(0, $account->getSecurityVersion());
+
+        self::assertTrue($this->service(AccountSessionService::class)->recordRequest(
+            $account,
+            'first-capture-'.bin2hex(random_bytes(16)),
+            '',
+            null,
+        ));
+
+        $persistedVersion = filter_var($connection->fetchOne(
+            'SELECT security_version FROM account_sessions WHERE account_id = :accountId',
+            ['accountId' => $accountId],
+        ), FILTER_VALIDATE_INT);
+        self::assertSame(3, $persistedVersion);
+    }
+
+    public function testTrackedSessionIsRevokedWhenPersistedSecurityVersionChanges(): void
+    {
+        $account = $this->createActiveAccount(
+            sprintf('browser-session-version-change-%s@example.test', bin2hex(random_bytes(6))),
+            'a sufficiently long session version password',
+        );
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $sessionId = 'tracked-session-'.bin2hex(random_bytes(16));
+        $sessions = $this->service(AccountSessionService::class);
+        self::assertTrue($sessions->recordRequest($account, $sessionId, '', null));
+        $connection = $this->entityManager->getConnection();
+        $trackedSessionId = $connection->fetchOne(
+            'SELECT id FROM account_sessions WHERE account_id = :accountId',
+            ['accountId' => $accountId],
+        );
+        self::assertNotFalse($trackedSessionId);
+
+        $account->incrementSecurityVersion();
+        $this->entityManager->flush();
+
+        self::assertFalse($sessions->recordRequest($account, $sessionId, '', null));
+        self::assertNotNull($connection->fetchOne(
+            'SELECT revoked_at FROM account_sessions WHERE id = :sessionId',
+            ['sessionId' => $trackedSessionId],
+        ));
+    }
+
     private function postLogin(string $email, string $password): void
     {
         $crawler = $this->client->request('GET', '/signin');
@@ -1400,11 +1520,14 @@ final class IdentityBrowserTest extends WebTestCase
         ];
     }
 
-    private function createActiveAccount(string $email, string $password): LocalAccount
+    private function createActiveAccount(string $email, ?string $password): LocalAccount
     {
         $account = new LocalAccount($email);
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $account);
         $account->setWorkflowState(AccountState::Active->value);
-        $account->setPasswordHash($this->service(UserPasswordHasherInterface::class)->hashPassword($account, $password));
+        if ($password !== null) {
+            $account->setPasswordHash($this->service(UserPasswordHasherInterface::class)->hashPassword($account, $password));
+        }
         $this->entityManager->persist($account);
         $this->entityManager->flush();
 
@@ -1466,7 +1589,7 @@ final class IdentityBrowserTest extends WebTestCase
                 $payload = json_decode($this->service(SecretCipher::class)->decrypt($message->ciphertext), true, flags: JSON_THROW_ON_ERROR);
                 self::assertIsArray($payload);
 
-                /** @var array<string, mixed> $payload */
+                /* @var array<string, mixed> $payload */
                 return $payload;
             }
         }
@@ -1484,7 +1607,9 @@ final class IdentityBrowserTest extends WebTestCase
 
     /**
      * @template T of object
+     *
      * @param class-string<T> $class
+     *
      * @return T
      */
     private function service(string $class): object

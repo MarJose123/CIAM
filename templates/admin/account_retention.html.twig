@@ -1,0 +1,59 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Audit retention{% endblock %}
+
+{% block body %}
+    <div class="mx-auto w-full max-w-3xl space-y-6">
+        <header class="space-y-3">
+            <p class="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ organization.name }}</p>
+            <h1 class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Audit retention</h1>
+            <p class="text-muted-foreground">Choose how long organization audit events are retained. Expired events in a matching preview are removed immediately on confirmation; the daily sweep handles subsequent expiries.</p>
+            <a class="inline-flex min-h-11 items-center rounded-lg underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" href="{{ path('admin_accounts_index') }}">Back to organization accounts</a>
+        </header>
+
+        {% if error %}<div role="alert" aria-live="assertive" class="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">{{ error }}</div>{% endif %}
+
+        <twig:Card role="region" aria-labelledby="current-policy-title" class="gap-0 p-5 sm:p-6">
+            <h2 id="current-policy-title" class="text-xl font-semibold">Current policy</h2>
+            <p class="mt-2 text-sm text-muted-foreground">Audit events are retained for <strong class="text-foreground">{{ organization.auditRetentionDays }} days</strong>. Allowed values are 30 to 3,650 days.</p>
+        </twig:Card>
+
+        <twig:Card role="region" aria-labelledby="preview-title" class="gap-0 p-5 sm:p-6">
+            <h2 id="preview-title" class="text-xl font-semibold">Preview a retention period</h2>
+            <p class="mt-2 text-sm text-muted-foreground">Preview the number of events that would expire before saving. Confirm with your current password or <a class="underline" href="{{ path('account_reauthentication') }}">a passkey step-up</a>.</p>
+            <form method="post" action="{{ path('admin_accounts_retention_preview') }}" class="mt-5 space-y-4" data-turbo="false">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('organization_retention_preview') }}">
+                <div class="space-y-2">
+                    <label for="retention-days" class="text-sm font-medium">Retention period in days</label>
+                    <twig:Input id="retention-days" name="days" type="number" min="30" max="3650" step="1" value="{{ preview ? preview.requestedDays : organization.auditRetentionDays }}" required class="min-h-11" />
+                </div>
+                <div class="space-y-2">
+                    <label for="retention-preview-password" class="text-sm font-medium">Your current password</label>
+                    <twig:Input id="retention-preview-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-11" />
+                </div>
+                <twig:Button type="submit" class="min-h-11">Preview expiry</twig:Button>
+            </form>
+        </twig:Card>
+
+        {% if preview %}
+            <twig:Card role="region" aria-labelledby="confirm-title" class="gap-0 border-amber-500/40 p-5 sm:p-6">
+                <h2 id="confirm-title" class="text-xl font-semibold">Review and confirm</h2>
+                <p class="mt-2 text-sm text-muted-foreground">Changing retention from {{ preview.currentDays }} to {{ preview.requestedDays }} days would expire <strong class="text-foreground">{{ preview.eventCount }}</strong> audit events dated before {{ preview.cutoff|date('Y-m-d H:i T') }}. The preview expires after five minutes and must still match when confirmed.</p>
+                <form method="post" action="{{ path('admin_accounts_retention_confirm') }}" class="mt-5 space-y-4" data-turbo="false">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('organization_retention_confirm') }}">
+                    <input type="hidden" name="days" value="{{ preview.requestedDays }}">
+                    <div class="space-y-2">
+                        <label for="retention-confirmation" class="text-sm font-medium">Type DELETE EXPIRED AUDIT EVENTS to confirm</label>
+                        <twig:Input id="retention-confirmation" name="confirmation" autocomplete="off" required class="min-h-11" aria-describedby="retention-confirmation-help" />
+                        <p id="retention-confirmation-help" class="text-sm text-muted-foreground">Confirming removes the previewed expired audit events now. Later expiries are handled by the configured daily sweep.</p>
+                    </div>
+                    <div class="space-y-2">
+                        <label for="retention-confirm-password" class="text-sm font-medium">Your current password</label>
+                        <twig:Input id="retention-confirm-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-11" />
+                    </div>
+                    <twig:Button type="submit" variant="destructive" class="min-h-11">Save policy and delete expired events</twig:Button>
+                </form>
+            </twig:Card>
+        {% endif %}
+    </div>
+{% endblock %}

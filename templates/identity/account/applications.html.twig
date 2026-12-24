@@ -1,0 +1,68 @@
+{% extends 'identity/account/layout.html.twig' %}
+
+{% block title %}Connected applications{% endblock %}
+
+{% block account_content %}
+    <div class="mx-auto w-full max-w-3xl space-y-6">
+        <header>
+            <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account</p>
+            <h1 class="text-3xl font-bold tracking-tight text-foreground">Connected applications</h1>
+            <p class="mt-2 text-muted-foreground">Review OIDC consent grants and revoke access you no longer need.</p>
+        </header>
+
+        {% if error|default(null) %}
+            <twig:Alert variant="destructive">{{ error }}</twig:Alert>
+        {% endif %}
+        {% for message in app.flashes('status') %}
+            <twig:Alert variant="info">{{ message }}</twig:Alert>
+        {% endfor %}
+
+        {% if applications is not empty %}
+            <ul class="space-y-4">
+                {% for application in applications %}
+                    <li>
+                        <twig:Card role="region" class="gap-0 p-5 sm:p-6" aria-labelledby="application-title-{{ loop.index }}">
+                            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                <div class="min-w-0">
+                                    <h2 id="application-title-{{ loop.index }}" class="text-xl font-semibold text-foreground">{{ application.grant.client.name }}</h2>
+                                    <p class="mt-2 break-words text-sm text-muted-foreground">Granted scopes: {{ application.grant.scopes|join(', ') }}</p>
+                                    <p class="mt-2 text-xs text-muted-foreground">Last consent update <time datetime="{{ application.grant.updatedAt|date('c') }}">{{ application.grant.updatedAt|date('Y-m-d H:i T') }}</time></p>
+                                </div>
+                                <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:min-w-52">
+                                    <dt class="text-muted-foreground">Active access tokens</dt><dd class="text-right font-medium text-foreground">{{ application.active_access_tokens }}</dd>
+                                    <dt class="text-muted-foreground">Linked active refresh tokens</dt><dd class="text-right font-medium text-foreground">{{ application.active_refresh_tokens }}</dd>
+                                </dl>
+                            </div>
+                            <twig:Alert variant="info" class="mt-4">
+                                <twig:Alert:Description>Token status is read from the identity provider’s persisted token records; refresh-token counts include records linked to their access tokens. Revocation invalidates tracked records and prevents further refresh without this consent grant. External offline JWT validators may accept already-issued access tokens until expiry.</twig:Alert:Description>
+                            </twig:Alert>
+                            {% if password_step_up_available %}
+                                <twig:Form method="post" action="{{ path('account_connected_application_revoke', {clientId: application.grant.client.identifier}) }}" class="mt-5 space-y-4 border-t border-border pt-5">
+                                    <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token('account_oidc_consent_revoke') }}" />
+                                    <twig:Field>
+                                        <twig:Field:Label for="application-password-{{ loop.index }}">Current password</twig:Field:Label>
+                                        <twig:Input id="application-password-{{ loop.index }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required />
+                                    </twig:Field>
+                                    <twig:Button variant="destructive" class="min-h-11" type="submit">Revoke application access</twig:Button>
+                                </twig:Form>
+                            {% else %}
+                                <twig:Alert variant="warning" class="mt-4">
+                                    <twig:Alert:Description>Revoking application access requires a current local password, which is not available for this account.</twig:Alert:Description>
+                                </twig:Alert>
+                            {% endif %}
+                        </twig:Card>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <twig:Card role="region" class="gap-0 p-5 sm:p-6" aria-labelledby="no-applications-title">
+                <twig:Empty class="border border-border">
+                    <twig:Empty:Header>
+                        <h2 id="no-applications-title" class="text-xl font-semibold text-foreground">No connected applications</h2>
+                        <twig:Empty:Description>Applications you approve through the OIDC consent screen will appear here.</twig:Empty:Description>
+                    </twig:Empty:Header>
+                </twig:Empty>
+            </twig:Card>
+        {% endif %}
+    </div>
+{% endblock %}

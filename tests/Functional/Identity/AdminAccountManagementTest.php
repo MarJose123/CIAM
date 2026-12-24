@@ -6,31 +6,29 @@ namespace App\Tests\Functional\Identity;
 
 use App\Entity\IdentityAuditEvent;
 use App\Entity\LocalAccount;
+use App\Entity\Organization;
 use App\Identity\AccountLifecycleService;
+use App\Identity\AccountReauthenticationService;
 use App\Identity\AccountState;
-use App\Identity\IdentityAuditLogger;
-use App\Identity\IdentityMailer;
-use App\Identity\IdentityTokenManager;
-use App\Identity\LegalPolicyConfiguration;
-use App\Identity\PasswordPolicy;
 use App\Repository\LocalAccountRepository;
-use App\Repository\SocialIdentityRepository;
+use App\Repository\OrganizationRepository;
+use App\Tests\Support\AuthenticatedAccountTestLogin;
+use App\Tests\Support\OrganizationAccountFixture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
-use Doctrine\DBAL\Driver\AbstractException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
-use Symfony\Component\Workflow\Registry;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final class AdminAccountManagementTest extends WebTestCase
 {
+    use AuthenticatedAccountTestLogin;
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
     private LocalAccountRepository $accounts;
@@ -57,260 +55,226 @@ final class AdminAccountManagementTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testAdminInterfaceRequiresAuthenticationAndAdministratorRole(): void
+    public function testDirectoryRequiresAuthenticationAndShowsMembersOnlyTheirVerifiedOwner(): void
     {
         $this->client->request('GET', '/admin/accounts');
         self::assertResponseRedirects('/signin');
+        $this->entityManager = $this->service(EntityManagerInterface::class);
+        $this->accounts = $this->service(LocalAccountRepository::class);
 
-        $user = $this->createAccount(AccountState::Active, 'ROLE_USER');
-        $this->client->loginUser($user);
+        $defaultOrganization = $this->service(OrganizationRepository::class)->findDefault();
+        self::assertInstanceOf(Organization::class, $defaultOrganization);
+        $owner = $defaultOrganization->getOwnerAccount();
+        self::assertTrue($owner->isActive());
+        $owner->markPrimaryEmailVerified(new \DateTimeImmutable());
+        $this->entityManager->flush();
+
+        foreach (['ROLE_USER', 'ROLE_ADMIN', 'ROLE_SUPER_ADMIN'] as $role) {
+            $account = $this->createAccount(AccountState::Active, $role);
+            $this->loginUser($this->client, $account);
+            $crawler = $this->client->request('GET', '/admin/accounts');
+
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString($owner->getEmail(), $crawler->html());
+            self::assertStringNotContainsString($account->getEmail(), $crawler->html());
+            self::assertSelectorTextContains('[data-slot="alert-title"]', 'Read-only directory');
+            $this->client->getCookieJar()->clear();
+        }
+    }
+
+    public function testMemberDirectoryRequiresVerifiedPrimaryEmailFromOrganizationOwner(): void
+    {
+        $owner = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        $organization = OrganizationAccountFixture::makeOwner($this->entityManager, $owner, 'Verified Email Organization');
+        $member = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        $member->assignOrganization($organization);
+        $this->entityManager->flush();
+        $ownerId = $owner->getId();
+        self::assertNotNull($ownerId);
+
+        $this->loginUser($this->client, $member);
         $this->client->request('GET', '/admin/accounts');
+        self::assertResponseStatusCodeSame(403);
+        self::assertStringNotContainsString($owner->getEmail(), (string) $this->client->getResponse()->getContent());
 
+        $owner->markPrimaryEmailVerified(new \DateTimeImmutable());
+        $this->entityManager->flush();
+        $crawler = $this->client->request('GET', '/admin/accounts');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($owner->getEmail(), $crawler->html());
+
+        $this->entityManager = $this->service(EntityManagerInterface::class);
+        $managedOwner = $this->entityManager->find(LocalAccount::class, $ownerId);
+        self::assertInstanceOf(LocalAccount::class, $managedOwner);
+        $managedOwner->setEmail($this->email('changed-owner'));
+        $this->entityManager->flush();
+        $this->client->request('GET', '/admin/accounts');
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testAdministratorCanInviteProvisionUpdateActivateAndDisableAccounts(): void
+    public function testOwnerDirectoryIsScopedAndIncludesOwnerManagementActions(): void
     {
-        $admin = $this->createAccount(AccountState::Active, 'ROLE_ADMIN');
-        $this->client->loginUser($admin);
+        $owner = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        OrganizationAccountFixture::makeOwner($this->entityManager, $owner, 'Owner Organization');
+        $member = $this->createAccount(AccountState::Active, 'ROLE_ADMIN');
+        $member->assignOrganization($owner->getOrganization());
+        $outsideOwner = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        OrganizationAccountFixture::makeOwner($this->entityManager, $outsideOwner, 'Outside Organization');
+        $outsideMember = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        $outsideMember->assignOrganization($outsideOwner->getOrganization());
+        $this->entityManager->flush();
 
+        $this->loginUser($this->client, $owner);
         $crawler = $this->client->request('GET', '/admin/accounts');
-        self::assertSelectorExists('[data-slot="card"][role="region"][aria-labelledby="page-title"]');
-        self::assertSelectorExists('[data-slot="card"][data-size="sm"][aria-labelledby="invite-title"]');
-        self::assertSelectorTextContains('[aria-labelledby="invite-title"]', 'Send an invitation so a new account can be activated.');
-        $accountTable = $crawler->filter('div[role="region"][aria-labelledby="accounts-title"]');
-        self::assertCount(1, $accountTable);
-        self::assertSame('0', $accountTable->attr('tabindex'));
-        self::assertStringContainsString('focus-visible:outline-2', (string) $accountTable->attr('class'));
-        self::assertGreaterThan(0, $crawler->filter('th[scope="row"][id^="account-"]')->count());
-        self::assertSelectorExists('button[aria-label^="Update email for "]');
-        self::assertSelectorExists('button[aria-label^="Disable account "]');
-        $forms = $crawler->filter('form');
-        self::assertSame($forms->count(), $crawler->filter('form[aria-labelledby]')->count());
-        foreach ($forms as $formElement) {
-            self::assertInstanceOf(\DOMElement::class, $formElement);
-            $labelledBy = trim($formElement->getAttribute('aria-labelledby'));
-            self::assertNotSame('', $labelledBy);
-            foreach (preg_split('/\s+/', $labelledBy) ?: [] as $labelId) {
-                self::assertCount(1, $crawler->filter(sprintf('[id="%s"]', $labelId)));
-            }
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($owner->getEmail(), $crawler->html());
+        self::assertStringContainsString($member->getEmail(), $crawler->html());
+        self::assertStringNotContainsString($outsideOwner->getEmail(), $crawler->html());
+        self::assertStringNotContainsString($outsideMember->getEmail(), $crawler->html());
+
+        $memberId = $member->getId();
+        $ownerId = $owner->getId();
+        self::assertNotNull($memberId);
+        self::assertNotNull($ownerId);
+        self::assertSelectorTextContains(sprintf('article[aria-labelledby="account-%d-name"]', $memberId), 'Active');
+        self::assertSelectorExists('form[action="/admin/accounts/invite"]');
+        self::assertSelectorExists('form[action="/admin/accounts/provision"]');
+        self::assertSelectorExists(sprintf('form[action="/admin/accounts/%d/email"]', $memberId));
+        self::assertSelectorExists(sprintf('form[action="/admin/accounts/%d/disable"]', $memberId));
+        self::assertSelectorNotExists(sprintf('form[action="/admin/accounts/%d/disable"]', $ownerId));
+    }
+
+    public function testRepositoryAndDirectServiceCallsRejectCrossOrganizationMembers(): void
+    {
+        $owner = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        OrganizationAccountFixture::makeOwner($this->entityManager, $owner, 'Service Owner Organization');
+        $outsideOwner = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        OrganizationAccountFixture::makeOwner($this->entityManager, $outsideOwner, 'Service Outside Organization');
+        $outsideMember = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        $outsideMember->assignOrganization($outsideOwner->getOrganization());
+        $this->entityManager->flush();
+        $outsideId = $outsideMember->getId();
+        self::assertNotNull($outsideId);
+
+        self::assertNull($this->accounts->findMemberOfOwnerById($owner, $outsideId));
+        $this->loginUser($this->client, $owner);
+        $this->client->request('GET', '/admin/accounts');
+        self::assertResponseIsSuccessful();
+        $session = $this->client->getRequest()->getSession();
+        $reauthentication = $this->service(AccountReauthenticationService::class);
+        self::assertTrue($reauthentication->hasFreshSensitiveStepUp($owner, $session));
+
+        try {
+            $this->service(AccountLifecycleService::class)->disable($owner, $outsideMember, $session);
+            self::fail('A directory owner must not mutate a foreign organization member.');
+        } catch (AccessDeniedException) {
+            self::assertSame(AccountState::Active, $outsideMember->getState());
+            self::assertTrue($this->entityManager->isOpen());
         }
-        self::assertSelectorTextContains('#provision_password_help', 'Use a strong password with at least 12 characters.');
-        self::assertStringContainsString(
-            'provision_password_help',
-            (string) $crawler->filter('#provision_password')->attr('aria-describedby'),
-        );
-        self::assertSame('new-password', $crawler->filter('#provision_password')->attr('autocomplete'));
-        $passwordHash = $admin->getPassword();
-        self::assertNotNull($passwordHash);
-        self::assertStringNotContainsString($passwordHash, $crawler->html());
-        self::assertStringNotContainsString('password_hash', $crawler->html());
-        self::assertStringNotContainsString('ROLE_ADMIN', $crawler->html());
 
-        $invitedEmail = $this->email('invited');
-        $form = $crawler->selectButton('Send invitation')->form(['invite[email]' => $invitedEmail]);
-        $this->client->submit($form);
-        self::assertResponseRedirects('/admin/accounts');
-        self::assertSame(AccountState::Invited, $this->accounts->findByEmail($invitedEmail)?->getState());
-        $this->client->followRedirect();
-        self::assertSelectorExists('[data-flash="status"][role="status"]');
-        self::assertSelectorTextSame('[data-flash="status"] [data-slot="alert-title"]', 'Status update');
-        self::assertSelectorTextSame('[data-flash="status"] [data-slot="alert-description"]', 'Invitation sent.');
-
-        $provisionedEmail = $this->email('provisioned');
-        $plainPassword = 'a sufficiently long provision password';
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        $form = $crawler->selectButton('Provision account')->form([
-            'provision[email]' => $provisionedEmail,
-            'provision[password]' => $plainPassword,
-        ]);
-        $this->client->submit($form);
-        self::assertResponseRedirects('/admin/accounts');
-
-        $provisioned = $this->accounts->findByEmail($provisionedEmail);
-        self::assertNotNull($provisioned);
-        self::assertSame(AccountState::Active, $provisioned->getState());
-        self::assertNotSame($plainPassword, $provisioned->getPassword());
-        self::assertNotContains('ROLE_ADMIN', $provisioned->getRoles());
-
-        $newEmail = $this->email('updated');
-        $accountId = $provisioned->getId();
-        self::assertNotNull($accountId);
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        $form = $crawler->filter(sprintf('form[action="/admin/accounts/%d/email"]', $accountId))
-            ->form(['email_'.$accountId.'[email]' => $newEmail]);
-        $this->client->submit($form);
-        self::assertResponseRedirects('/admin/accounts');
-        self::assertSame($newEmail, $this->accounts->find($accountId)?->getEmail());
-
-        $disabled = $this->createAccount(AccountState::Disabled, 'ROLE_USER');
-        $disabledId = $disabled->getId();
-        self::assertNotNull($disabledId);
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        self::assertSelectorExists('button[aria-label^="Activate account "]');
-        $form = $crawler->filter(sprintf('form[action="/admin/accounts/%d/activate"]', $disabledId))->form();
-        $this->client->submit($form);
-        self::assertResponseRedirects('/admin/accounts');
-        self::assertSame(AccountState::Active, $this->accounts->find($disabledId)?->getState());
-
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        $form = $crawler->filter(sprintf('form[action="/admin/accounts/%d/disable"]', $accountId))->form();
-        $this->client->submit($form);
-        self::assertResponseRedirects('/admin/accounts');
-        self::assertSame(AccountState::Disabled, $this->accounts->find($accountId)?->getState());
+        try {
+            $this->service(AccountLifecycleService::class)->disable($owner, $owner, $session);
+            self::fail('A directory owner must not mutate their own account through member management.');
+        } catch (AccessDeniedException) {
+            self::assertSame(AccountState::Active, $owner->getState());
+            self::assertTrue($this->entityManager->isOpen());
+        }
     }
 
-    public function testConcurrentEmailConflictsRedirectSafelyForAdminMutations(): void
+    public function testGlobalRolesCannotMutateAndLegacyOwnerActionsAreGone(): void
     {
-        $admin = $this->createAccount(AccountState::Active, 'ROLE_ADMIN');
-        $account = $this->createAccount(AccountState::Active, 'ROLE_USER');
-        $accountId = $account->getId();
-        self::assertNotNull($accountId);
-        $this->client->loginUser($admin);
+        $outsideOwner = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        OrganizationAccountFixture::makeOwner($this->entityManager, $outsideOwner, 'Outside Global Role Organization');
+        $outsideMember = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        $outsideMember->assignOrganization($outsideOwner->getOrganization());
+        $this->entityManager->flush();
+        $outsideMemberId = $outsideMember->getId();
+        self::assertNotNull($outsideMemberId);
 
-        $exception = $this->emailConstraintViolation();
-        $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->expects(self::once())
-            ->method('wrapInTransaction')
-            ->willThrowException($exception);
-        $entityManager->expects(self::once())->method('persist');
-        $entityManager->expects(self::exactly(2))
-            ->method('flush')
-            ->willThrowException($exception);
-        static::getContainer()->set(
-            AccountLifecycleService::class,
-            $this->lifecycleWithEntityManager($entityManager),
-        );
+        foreach (['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'] as $role) {
+            $organizationOwner = $this->createAccount(AccountState::Active, 'ROLE_USER');
+            $organizationOwner->markPrimaryEmailVerified(new \DateTimeImmutable());
+            OrganizationAccountFixture::makeOwner($this->entityManager, $organizationOwner, $role.' Owner Organization');
+            $organization = $this->service(OrganizationRepository::class)->findOwnedBy($organizationOwner);
+            self::assertInstanceOf(Organization::class, $organization);
+            $administrator = $this->createAccount(AccountState::Active, $role);
+            $administrator->assignOrganization($organization);
+            $this->entityManager->flush();
+            $this->loginUser($this->client, $administrator);
+            $crawler = $this->client->request('GET', '/admin/accounts');
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString($organizationOwner->getEmail(), $crawler->html());
+            self::assertStringNotContainsString($outsideOwner->getEmail(), $crawler->html());
+            self::assertStringNotContainsString($outsideMember->getEmail(), $crawler->html());
+            self::assertSelectorTextContains('[data-slot="alert-title"]', 'Read-only directory');
+            $session = $this->client->getRequest()->getSession();
+            $reauthentication = $this->service(AccountReauthenticationService::class);
+            self::assertTrue($reauthentication->hasFreshSensitiveStepUp($administrator, $session));
 
-        $inviteEmail = $this->email('race-invite');
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        $form = $crawler->selectButton('Send invitation')->form(['invite[email]' => $inviteEmail]);
-        $this->client->submit($form);
-        self::assertResponseRedirects('/admin/accounts');
-        self::assertNull($this->accounts->findByEmail($inviteEmail));
+            foreach ([
+                '/admin/accounts/invite',
+                '/admin/accounts/provision',
+                sprintf('/admin/accounts/%d/email', $outsideMemberId),
+                sprintf('/admin/accounts/%d/activate', $outsideMemberId),
+                sprintf('/admin/accounts/%d/disable', $outsideMemberId),
+            ] as $path) {
+                $this->client->request('POST', $path);
+                self::assertResponseStatusCodeSame(403);
+            }
 
-        $provisionEmail = $this->email('race-provision');
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        $form = $crawler->selectButton('Provision account')->form([
-            'provision[email]' => $provisionEmail,
-            'provision[password]' => 'a sufficiently long provision password',
-        ]);
-        $this->client->submit($form);
-        self::assertResponseRedirects('/admin/accounts');
-        self::assertNull($this->accounts->findByEmail($provisionEmail));
+            $inviteEmail = $this->email('forbidden-invite');
+            try {
+                $this->service(AccountLifecycleService::class)->invite($administrator, $inviteEmail, $session);
+                self::fail(sprintf('%s must not invoke account mutations.', $role));
+            } catch (AccessDeniedException) {
+                self::assertNull($this->accounts->findByEmail($inviteEmail));
+            }
 
-        $updatedEmail = $this->email('race-update');
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        $form = $crawler->filter(sprintf('form[action="/admin/accounts/%d/email"]', $accountId))
-            ->form(['email_'.$accountId.'[email]' => $updatedEmail]);
-        $this->client->submit($form);
-        self::assertResponseRedirects('/admin/accounts');
-        self::assertSame($account->getEmail(), $this->accounts->find($accountId)?->getEmail());
-        self::assertNull($this->accounts->findByEmail($updatedEmail));
+            $provisionEmail = $this->email('forbidden-provision');
+            try {
+                $this->service(AccountLifecycleService::class)->provision(
+                    $administrator,
+                    $provisionEmail,
+                    'Blocked',
+                    'Provisioning',
+                    'a sufficiently long provision password',
+                    $session,
+                );
+                self::fail(sprintf('%s must not provision accounts without organization ownership.', $role));
+            } catch (AccessDeniedException) {
+                self::assertNull($this->accounts->findByEmail($provisionEmail));
+            }
+
+            $this->client->restart();
+        }
+
+        self::assertSame(AccountState::Active, $this->accounts->find($outsideMemberId)?->getState());
     }
 
-    public function testAdminMutationsRejectMissingCsrfAndInvalidWorkflowTransitions(): void
+    public function testOrganizationOwnerIsAMemberAndOwnsOnlyOneOrganization(): void
     {
-        $admin = $this->createAccount(AccountState::Active, 'ROLE_ADMIN');
-        $this->client->loginUser($admin);
+        $owner = $this->createAccount(AccountState::Active, 'ROLE_USER');
+        OrganizationAccountFixture::makeOwner($this->entityManager, $owner, 'Unique Owner Organization');
 
-        $this->client->request('GET', '/admin/accounts/invite');
-        self::assertResponseStatusCodeSame(405);
+        $organizations = $this->service(OrganizationRepository::class);
+        self::assertSame($owner->getId(), $organizations->findOwnedBy($owner)?->getOwnerAccount()->getId());
+        self::assertSame([$owner->getId()], array_map(
+            static fn (LocalAccount $member): ?int => $member->getId(),
+            $this->accounts->findMembersOfOwner($owner),
+        ));
+        self::assertNotContains('ROLE_SUPER_ADMIN', $owner->getRoles());
 
-        $invalidEmail = 'not-an-email';
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        $form = $crawler->selectButton('Provision account')->form([
-            'provision[email]' => $invalidEmail,
-            'provision[password]' => 'short',
+        $ownerId = $owner->getId();
+        self::assertNotNull($ownerId);
+        $this->expectException(UniqueConstraintViolationException::class);
+        $this->entityManager->getConnection()->insert('organizations', [
+            'name' => 'Duplicate Owner Organization',
+            'owner_account_id' => $ownerId,
+            'is_default' => false,
+        ], [
+            'is_default' => Types::BOOLEAN,
         ]);
-        $crawler = $this->client->submit($form);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('#provision_email_errors', 'Enter a valid email address.');
-        self::assertSelectorTextContains(
-            '#provision_password_errors',
-            'Use a strong password with at least 12 characters.',
-        );
-        self::assertSame('true', $crawler->filter('#provision_email')->attr('aria-invalid'));
-        self::assertSame('true', $crawler->filter('#provision_password')->attr('aria-invalid'));
-        self::assertStringContainsString(
-            'provision_email_errors',
-            (string) $crawler->filter('#provision_email')->attr('aria-describedby'),
-        );
-        self::assertStringContainsString(
-            'provision_password_errors',
-            (string) $crawler->filter('#provision_password')->attr('aria-describedby'),
-        );
-        self::assertSame(1, $crawler->filter('#provision_email_errors #provision_email_error1')->count());
-        self::assertSame(1, $crawler->filter('#provision_password_errors #provision_password_error1')->count());
-        self::assertNull($this->accounts->findByEmail($invalidEmail));
-
-        $inviteEmail = $this->email('csrf');
-        $this->client->request('POST', '/admin/accounts/invite', ['invite' => ['email' => $inviteEmail]]);
-        self::assertResponseStatusCodeSame(422);
-        self::assertNull($this->accounts->findByEmail($inviteEmail));
-
-        $disabledAccount = $this->createAccount(AccountState::Disabled, 'ROLE_USER');
-        $disabledId = $disabledAccount->getId();
-        self::assertNotNull($disabledId);
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        self::assertSelectorExists('button[aria-label^="Activate account "]');
-        $activationForm = $crawler->filter(sprintf('form[action="/admin/accounts/%d/activate"]', $disabledId));
-        $csrfToken = $activationForm->filter('input[type="hidden"]')->attr('value');
-        self::assertIsString($csrfToken);
-        $this->client->submit($activationForm->form());
-        self::assertResponseRedirects('/admin/accounts');
-        self::assertSame(AccountState::Active, $this->accounts->find($disabledId)?->getState());
-
-        $this->client->request('POST', sprintf('/admin/accounts/%d/activate', $disabledId), [
-            'activate_'.$disabledId => ['_token' => $csrfToken, 'submit' => 'Activate account'],
-        ]);
-        self::assertResponseStatusCodeSame(409);
-        self::assertSame(AccountState::Active, $this->accounts->find($disabledId)?->getState());
-    }
-
-    public function testAdminAccountFormsShowFieldSpecificValidationMessages(): void
-    {
-        $admin = $this->createAccount(AccountState::Active, 'ROLE_ADMIN');
-        $account = $this->createAccount(AccountState::Active, 'ROLE_USER');
-        $accountId = $account->getId();
-        self::assertNotNull($accountId);
-        $this->client->loginUser($admin);
-
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        $form = $crawler->selectButton('Send invitation')->form(['invite[email]' => '']);
-        $crawler = $this->client->submit($form);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('#invite_email_errors', 'Enter an email address.');
-
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        $form = $crawler->selectButton('Send invitation')->form([
-            'invite[email]' => str_repeat('a', 255),
-        ]);
-        $crawler = $this->client->submit($form);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains(
-            '#invite_email_errors',
-            'Email address must be 254 characters or fewer.',
-        );
-
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        $form = $crawler->selectButton('Provision account')->form([
-            'provision[email]' => $this->email('validation'),
-            'provision[password]' => '',
-        ]);
-        $crawler = $this->client->submit($form);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('#provision_password_errors', 'Enter a password.');
-
-        $crawler = $this->client->request('GET', '/admin/accounts');
-        $form = $crawler->filter(sprintf('form[action="/admin/accounts/%d/email"]', $accountId))
-            ->form(['email_'.$accountId.'[email]' => 'not-an-email']);
-        $crawler = $this->client->submit($form);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains(
-            '#email_'.$accountId.'_email_errors',
-            'Enter a valid email address.',
-        );
     }
 
     public function testAdministratorBootstrapCommandIsAuditedIdempotentAndRequiresActiveAccount(): void
@@ -338,6 +302,7 @@ final class AdminAccountManagementTest extends WebTestCase
     private function createAccount(AccountState $state, string $role): LocalAccount
     {
         $account = new LocalAccount($this->email('account'));
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $account);
         $account->setWorkflowState($state->value);
         $account->setRoles([$role]);
         $account->setPasswordHash($this->service(UserPasswordHasherInterface::class)->hashPassword($account, 'a sufficiently long test password'));
@@ -368,45 +333,15 @@ final class AdminAccountManagementTest extends WebTestCase
             'eventType' => 'account.admin_granted',
         ]);
 
-        /** @var list<IdentityAuditEvent> $events */
+        /* @var list<IdentityAuditEvent> $events */
         return $events;
-    }
-
-    private function lifecycleWithEntityManager(EntityManagerInterface $entityManager): AccountLifecycleService
-    {
-        $authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
-        $authorizationChecker->expects(self::exactly(3))
-            ->method('isGranted')
-            ->with('ROLE_ADMIN')
-            ->willReturn(true);
-
-        return new AccountLifecycleService(
-            entityManager: $entityManager,
-            accounts: $this->accounts,
-            socialIdentities: $this->service(SocialIdentityRepository::class),
-            workflows: $this->service(Registry::class),
-            authorizationChecker: $authorizationChecker,
-            passwordHasher: $this->service(UserPasswordHasherInterface::class),
-            passwordPolicy: $this->service(PasswordPolicy::class),
-            tokens: $this->service(IdentityTokenManager::class),
-            mailer: $this->service(IdentityMailer::class),
-            audit: $this->service(IdentityAuditLogger::class),
-            clock: $this->service(ClockInterface::class),
-            legalPolicies: $this->service(LegalPolicyConfiguration::class),
-        );
-    }
-
-    private function emailConstraintViolation(): UniqueConstraintViolationException
-    {
-        $driverException = new class('UNIQUE constraint failed: local_accounts.email') extends AbstractException {
-        };
-
-        return new UniqueConstraintViolationException($driverException, null);
     }
 
     /**
      * @template T of object
+     *
      * @param class-string<T> $class
+     *
      * @return T
      */
     private function service(string $class): object

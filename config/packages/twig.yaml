@@ -3,6 +3,13 @@ twig:
     file_name_pattern: '*.twig'
     form_themes:
         - 'form/fields.html.twig'
+    globals:
+        account_portal_data_center: '%env(ACCOUNT_PORTAL_DATA_CENTER)%'
+        account_portal_help_user_guide_url: '%env(ACCOUNT_PORTAL_HELP_USER_GUIDE_URL)%'
+        account_portal_help_developer_guide_url: '%env(ACCOUNT_PORTAL_HELP_DEVELOPER_GUIDE_URL)%'
+        account_portal_help_faqs_url: '%env(ACCOUNT_PORTAL_HELP_FAQS_URL)%'
+        account_portal_help_security_best_practices_url: '%env(ACCOUNT_PORTAL_HELP_SECURITY_BEST_PRACTICES_URL)%'
+        account_portal_help_contact_us_url: '%env(ACCOUNT_PORTAL_HELP_CONTACT_US_URL)%'
 
 when@test:
     twig:

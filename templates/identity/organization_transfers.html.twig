@@ -1,0 +1,110 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Organization ownership transfer{% endblock %}
+
+{% block body %}
+    <div class="mx-auto w-full max-w-4xl space-y-6">
+        <header class="space-y-3">
+            <p class="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Organization security</p>
+            <h1 class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Ownership transfer</h1>
+            {% if owner_mode %}
+                <p class="text-muted-foreground">Transfers require confirmation by an active member and a final confirmation from you. Each request expires after 30 minutes. Confirm sensitive actions with your current password or <a class="underline" href="{{ path('account_reauthentication') }}">a passkey step-up</a>.</p>
+                <a class="inline-flex min-h-11 items-center rounded-lg underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" href="{{ path('admin_accounts_index') }}">Back to organization accounts</a>
+            {% else %}
+                <p class="text-muted-foreground">Review transfer requests sent to you by your current organization owner. Confirm sensitive actions with your current password or <a class="underline" href="{{ path('account_reauthentication') }}">a passkey step-up</a>.</p>
+            {% endif %}
+        </header>
+
+        {% if error %}<div role="alert" aria-live="assertive" class="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">{{ error }}</div>{% endif %}
+
+        {% if owner_mode %}
+            <twig:Card role="region" aria-labelledby="request-transfer-title" class="gap-0 p-5 sm:p-6">
+                <h2 id="request-transfer-title" class="text-xl font-semibold">Request a transfer</h2>
+                {% if members is empty %}
+                    <p class="mt-2 text-sm text-muted-foreground">There are no other active organization members to transfer ownership to.</p>
+                {% else %}
+                    <form method="post" action="{{ path('account_organization_transfers_request') }}" class="mt-5 space-y-4">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_organization_transfer_request') }}">
+                        <div class="space-y-2">
+                            <label for="transfer-target" class="text-sm font-medium">Active organization member</label>
+                            <select id="transfer-target" name="target_account_id" required class="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                                <option value="">Choose a member</option>
+                                {% for member in members %}
+                                    <option value="{{ member.id }}">{{ member.displayName|default(member.email) }} — {{ member.email }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="space-y-2">
+                            <label for="transfer-request-password" class="text-sm font-medium">Your current password</label>
+                            <twig:Input id="transfer-request-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-11" />
+                        </div>
+                        <twig:Button type="submit" class="min-h-11">Send transfer request</twig:Button>
+                    </form>
+                {% endif %}
+            </twig:Card>
+
+            <section aria-labelledby="pending-transfers-title" class="space-y-4">
+                <h2 id="pending-transfers-title" class="text-2xl font-semibold">Pending transfers</h2>
+                {% if transfers is empty %}
+                    <p class="rounded-lg border border-border p-4 text-sm text-muted-foreground">There are no pending ownership transfers.</p>
+                {% else %}
+                    {% for transfer in transfers %}
+                        <article class="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6" aria-labelledby="transfer-{{ transfer.id }}-title">
+                            <div>
+                                <h3 id="transfer-{{ transfer.id }}-title" class="text-lg font-semibold">Transfer to {{ transfer.targetAccount.displayName|default(transfer.targetAccount.email) }}</h3>
+                                <p class="mt-1 break-all text-sm text-muted-foreground">{{ transfer.targetAccount.email }}</p>
+                                <p class="mt-1 text-sm text-muted-foreground">Expires {{ transfer.expiresAt|date('Y-m-d H:i T') }}</p>
+                            </div>
+                            {% if transfer.targetConfirmedAt %}
+                                <p role="status" class="rounded-lg border border-border bg-muted/40 p-3 text-sm">The member confirmed. Complete the transfer within five minutes of their confirmation.</p>
+                                <form method="post" action="{{ path('account_organization_transfers_complete', {id: transfer.id}) }}" class="space-y-3">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_organization_transfer_complete_' ~ transfer.id) }}">
+                                    <div class="space-y-2">
+                                        <label for="transfer-{{ transfer.id }}-complete-password" class="text-sm font-medium">Your current password</label>
+                                        <twig:Input id="transfer-{{ transfer.id }}-complete-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-11" />
+                                    </div>
+                                    <twig:Button type="submit" class="min-h-11">Complete ownership transfer</twig:Button>
+                                </form>
+                            {% else %}
+                                <p class="text-sm text-muted-foreground">Waiting for the selected member to confirm.</p>
+                            {% endif %}
+                            <form method="post" action="{{ path('account_organization_transfers_cancel', {id: transfer.id}) }}" class="space-y-3 border-t border-border pt-4">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_organization_transfer_cancel_' ~ transfer.id) }}">
+                                <div class="space-y-2">
+                                    <label for="transfer-{{ transfer.id }}-cancel-password" class="text-sm font-medium">Your current password to cancel</label>
+                                    <twig:Input id="transfer-{{ transfer.id }}-cancel-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-11" />
+                                </div>
+                                <twig:Button type="submit" variant="outline" class="min-h-11">Cancel transfer</twig:Button>
+                            </form>
+                        </article>
+                    {% endfor %}
+                {% endif %}
+            </section>
+        {% else %}
+            <section aria-labelledby="incoming-transfers-title" class="space-y-4">
+                <h2 id="incoming-transfers-title" class="text-2xl font-semibold">Requests sent to you</h2>
+                {% if transfers is empty %}
+                    <p class="rounded-lg border border-border p-4 text-sm text-muted-foreground">There are no pending ownership transfer requests.</p>
+                {% else %}
+                    {% for transfer in transfers %}
+                        <article class="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6" aria-labelledby="incoming-transfer-{{ transfer.id }}-title">
+                            <div>
+                                <h3 id="incoming-transfer-{{ transfer.id }}-title" class="text-lg font-semibold">Transfer request from your organization owner</h3>
+                                <p class="mt-1 text-sm text-muted-foreground">Confirming does not transfer ownership immediately. Your owner must complete the transfer within five minutes.</p>
+                                <p class="mt-2 text-sm text-muted-foreground">Request expires {{ transfer.expiresAt|date('Y-m-d H:i T') }}.</p>
+                            </div>
+                            <form method="post" action="{{ path('account_organization_transfers_confirm', {id: transfer.id}) }}" class="space-y-4">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_organization_transfer_confirm_' ~ transfer.id) }}">
+                                <div class="space-y-2">
+                                    <label for="incoming-transfer-{{ transfer.id }}-password" class="text-sm font-medium">Your current password</label>
+                                    <twig:Input id="incoming-transfer-{{ transfer.id }}-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-11" />
+                                </div>
+                                <twig:Button type="submit" class="min-h-11">Confirm ownership transfer</twig:Button>
+                            </form>
+                        </article>
+                    {% endfor %}
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

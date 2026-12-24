@@ -6,7 +6,6 @@ namespace App\Tests\Unit\Identity;
 
 use App\Entity\LocalAccount;
 use App\Identity\AccountState;
-use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -50,7 +49,7 @@ final class LocalAccountProfileTest extends TestCase
     {
         $account = $this->activeAccount();
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         $account->setDisplayName(" \t\n ");
     }
@@ -59,7 +58,7 @@ final class LocalAccountProfileTest extends TestCase
     {
         $account = $this->activeAccount();
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         $account->setDisplayName(str_repeat('a', 121));
     }

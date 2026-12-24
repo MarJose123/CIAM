@@ -12,6 +12,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
@@ -23,7 +24,6 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class LocalAccountAuthenticator extends AbstractLoginFormAuthenticator
 {
@@ -67,7 +67,7 @@ final class LocalAccountAuthenticator extends AbstractLoginFormAuthenticator
             throw new BadCredentialsException('Invalid credentials.');
         }
 
-        $authentication = $this->credentials->authenticate($email, $password);
+        $authentication = $this->credentials->authenticate($email, $password, $request->getClientIp());
 
         if ($authentication === null) {
             throw new BadCredentialsException('Invalid credentials.');

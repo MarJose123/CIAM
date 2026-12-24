@@ -1,0 +1,24 @@
+{
+  "sms": {
+    "delivery": "captured-only",
+    "verificationCode": "246810",
+    "liveProvider": false
+  },
+  "manualIpPolicy": {
+    "allowedAddress": "192.0.2.44",
+    "blockedAddress": "198.51.100.27",
+    "spoofedForwardedFor": "203.0.113.99"
+  },
+  "photoStorage": {
+    "directory": "/tmp/identity-browser-profile-photos",
+    "defaultVisibility": "owner-only"
+  },
+  "linkedProviderFreshness": {
+    "provider": "fixture-only",
+    "subject": "browser-linked-subject",
+    "authTimeOffsetSeconds": -30,
+    "maximumAgeSeconds": 300,
+    "liveProvider": false
+  },
+  "externalServices": []
+}

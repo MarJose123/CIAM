@@ -1,12 +1,18 @@
-{% extends 'base.html.twig' %}
+{% extends 'identity/account/layout.html.twig' %}
 
-{% block title %}Set up multi-factor authentication{% endblock %}
+{% block title %}{% if mfa_enabled and recovery_codes is null %}Multi-factor authentication{% else %}Set up multi-factor authentication{% endif %}{% endblock %}
 
-{% block body %}
+{% block account_content %}
     <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account security</p>
-        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Set up multi-factor authentication</h1>
-        <p class="mb-7 text-muted-foreground">Use an authenticator app to add an extra sign-in verification step.</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{% if mfa_enabled and recovery_codes is null %}Multi-factor authentication{% else %}Set up multi-factor authentication{% endif %}</h1>
+        {% if mfa_enabled and recovery_codes is null %}
+            <twig:Alert variant="success" class="mb-7">
+                <twig:Alert:Title>Multi-factor authentication is enabled</twig:Alert:Title>
+            </twig:Alert>
+        {% else %}
+            <p class="mb-7 text-muted-foreground">Use an authenticator app to add an extra sign-in verification step.</p>
+        {% endif %}
         {% if recovery_codes is not null %}
             <h2 class="mt-8 mb-4 text-xl font-semibold text-foreground">Save your recovery codes</h2>
             <twig:Alert variant="success">
@@ -19,13 +25,13 @@
                 {% endfor %}
             </ul>
             <p class="mb-0 mt-7 text-center text-sm"><twig:Button as="a" variant="link" class="min-h-11 px-0" href="{{ path('browser_identity_account') }}">Return to your account</twig:Button></p>
-        {% elseif enrollment is not null %}
-            <div class="space-y-4 rounded-lg border border-border bg-muted/50 p-4 sm:p-5">
+        {% elseif enrollment is not null and not mfa_enabled %}
+            <twig:Alert variant="info" class="my-4">
                 <p class="m-0 text-sm text-foreground">Add this account to your authenticator app using the details below. Keep the setup secret private.</p>
                 <p id="mfa-provisioning-uri" class="m-0 text-sm text-muted-foreground"><strong>Provisioning URI</strong><br><code class="mt-1 block break-all rounded-lg border border-border bg-background p-3 text-xs text-foreground">{{ enrollment.provisioningUri }}</code></p>
                 <p id="mfa-manual-secret" class="m-0 text-sm text-muted-foreground"><strong>Manual secret</strong><br><code class="mt-1 block break-all rounded-lg border border-border bg-background p-3 text-sm text-foreground">{{ enrollment.secret }}</code></p>
-            </div>
-            <twig:Form class="mt-7 space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_confirm') }}" aria-labelledby="page-title">
+            </twig:Alert>
+            <twig:Form class="mt-7 space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_confirm') }}" aria-labelledby="page-title" data-turbo="false">
                 <twig:Field orientation="vertical" data-invalid="{{ error ? 'true' : 'false' }}">
                     <twig:Field:Label for="code">Six-digit authenticator code</twig:Field:Label>
                     {% set code_input_attributes = {
@@ -52,8 +58,8 @@
                 <twig:Input type="hidden" name="_csrf_token" value="{{ confirm_csrf_token }}" />
                 <twig:Button class="min-h-12 w-full" type="submit">Confirm and enable</twig:Button>
             </twig:Form>
-        {% else %}
-            <twig:Form class="space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_start') }}" aria-labelledby="page-title">
+        {% elseif not mfa_enabled %}
+            <twig:Form class="space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_start') }}" aria-labelledby="page-title" data-turbo="false">
                 <twig:Input type="hidden" name="_csrf_token" value="{{ start_csrf_token }}" />
                 <twig:Button class="min-h-12 w-full" type="submit">Start enrollment</twig:Button>
             </twig:Form>

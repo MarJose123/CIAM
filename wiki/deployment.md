@@ -24,6 +24,17 @@ docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/comp
 
 The IdP is at `http://localhost:8080`. Mailpit is local-only: its UI is at `http://localhost:8025` and its SMTP listener is at port `1025`; use it to inspect development mail rather than delivering mail externally. The local app waits for healthy PostgreSQL, Redis, and Mailpit services. Redis is attached only to an internal network shared with the app, has no published host port, requires the development password from `.env`, and persists its AOF in the `redis_data` volume. Its stream is `async` and consumer group is `messenger`; each Docker container supplies its own consumer name. Compose `up --wait` also waits for the app health check, which checks the web endpoint and Messenger consumer. S6 supervises the consumer and restarts it if the process exits; the health check marks the app unhealthy if the consumer is absent. The project is bind-mounted at `/workspace` and exposed to the image through `/var/www/html`, so application source changes do not require a rebuild or get copied into the local image. The documented sequence migrates after PostgreSQL, Redis, and Mailpit become healthy and before the app starts; rerun migrations after updates that require schema changes. `down` preserves named data volumes; `down --volumes` deletes the local database, Redis queue data, and other named data.
 
+## Daily organization retention sweep
+
+Run the bounded retention sweep once per day on a single designated trusted production host. It removes at most 20 batches of 500 expired audit events per organization and 20 batches of 500 detached consent records per run; any larger backlog is handled by later runs. Install this entry in that host's root crontab for 02:15 UTC. `flock -n` prevents overlapping runs on that host, and the command reports deleted-record counts without logging account data:
+
+```cron
+CRON_TZ=UTC
+15 2 * * * /usr/bin/flock -n /run/lock/identity-org-retention-sweep.lock /usr/bin/docker compose --env-file /srv/centralized-identity/.env.prod -f /srv/centralized-identity/docker/production/compose.yaml run --rm --no-deps --entrypoint php app bin/console app:organization:retention:sweep --no-interaction >> /var/log/identity-org-retention-sweep.log 2>&1
+```
+
+Replace `/srv/centralized-identity` with the deployed project directory and ensure the cron user can access Docker, the lock file, and the log file. The Compose invocation uses the production configuration and the `app:organization:retention:sweep` command.
+
 ## PostgreSQL test suite
 
 PHPUnit uses the isolated `identity_test` database on the local PostgreSQL service, separate from the application database `identity`. Start the service and create the test database once:
@@ -45,9 +56,13 @@ For isolated OIDC tests that require HTTPS, use the optional local Caddy profile
 
 Run the app behind a TLS-terminating reverse proxy. The app port binds to loopback and must not be exposed directly to the Internet; configure the canonical host, HTTPS forwarding, request-body limits, `TRUSTED_HOSTS`, and `TRUSTED_PROXIES` as described in [security and operations](security-deployment.md).
 
+Review the [GeoIP and WebAuthn deployment settings](security-deployment.md#geoip-and-webauthn-configuration) before enabling either feature. GeoIP lookups disclose public client IPs to external providers before trying the committed GeoLite2 databases under `storage/app/private/geoip/`; the database files are included in the production image and are not served from the public web root.
+
 Production Compose requires `IDENTITY_FROM_EMAIL` to be set to a verified sender address; unlike local Compose, it has no fallback.
 
 Use the separate [production environment contract](../.env.prod.example) as a checklist of required and optional variables. It contains placeholders only and must never be loaded by Compose or deployed. Securely provision production values from the deployment secret manager into the ignored root `.env.prod`, restrict its file permissions, and never reuse local development secrets. Run all production Compose commands with `--env-file .env.prod`.
+
+Before enabling owner-account deletion or automatic cleanup of detached consent evidence, select an approved legal retention policy and set `LEGAL_CONSENT_RETENTION_DAYS` in the ignored `.env.prod` to an integer from `365` through `36500`. Leave it blank if no policy is approved: account deletion then fails closed, and the daily sweep skips detached-consent cleanup while continuing its audit-event retention work.
 
 The local and production examples configure policy destinations only through `IDENTITY_TERMS_POLICY_URL` and `IDENTITY_PRIVACY_POLICY_URL`, with `https://example.invalid/terms` and `https://example.invalid/privacy` placeholders; replace these values in the ignored local `.env` or production `.env.prod` with owner-approved policy URLs. Browser signup, invitation acceptance, and social-registration completion require one combined checkbox linking to both destinations when both URLs are valid. Consent is stored with URL-derived internal identifiers, so inline content, configured identifiers, and versions are not required. `/terms` and `/privacy` redirect to their validated configured destinations, or show an unavailable placeholder when a destination is missing or invalid.
 

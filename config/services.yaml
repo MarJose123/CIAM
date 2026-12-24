@@ -8,11 +8,25 @@
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
     oidc.keys_dir: '%env(resolve:OIDC_KEYS_DIR)%'
+    env(ACCOUNT_PORTAL_DATA_CENTER): ''
+    env(ACCOUNT_PORTAL_HELP_USER_GUIDE_URL): ''
+    env(ACCOUNT_PORTAL_HELP_DEVELOPER_GUIDE_URL): ''
+    env(ACCOUNT_PORTAL_HELP_FAQS_URL): ''
+    env(ACCOUNT_PORTAL_HELP_SECURITY_BEST_PRACTICES_URL): ''
+    env(ACCOUNT_PORTAL_HELP_CONTACT_US_URL): ''
+    account_session_hmac_keys_empty: ''
+    account_session_hmac_active_version_empty: ''
+    optional_empty: ''
+    geoip_timeout_default: '1.5'
+    geoip_country_database_default: '%kernel.project_dir%/storage/app/private/geoip/GeoLite2-Country.mmdb'
+    geoip_asn_database_default: '%kernel.project_dir%/storage/app/private/geoip/GeoLite2-ASN.mmdb'
     identity.from_email: 'no-reply@example.invalid'
     oidc_previous_public_keys_default: '[]'
     oidc_api_audience_default: 'urn:centralized-identity:api'
     oidc_cors_origins_default: '[]'
     identity_legal_policy_empty: ''
+    legal_consent_retention_empty: ''
+    unattributed_audit_retention_days_default: '365'
     social_provider_empty: ''
     social_provider_disabled: '0'
     social_provider_placeholder_secret: 'social-auth-disabled-placeholder'
@@ -27,6 +41,36 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+
+    geoip.http_client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
+        autoconfigure: false
+
+    App\Identity\GeoIpResolver:
+        arguments:
+            $httpClient: '@geoip.http_client'
+            $ipinfoToken: '%env(default:optional_empty:GEOIP_IPINFO_TOKEN)%'
+            $countryDatabasePath: '%env(default:geoip_country_database_default:GEOIP_COUNTRY_DATABASE_PATH)%'
+            $asnDatabasePath: '%env(default:geoip_asn_database_default:GEOIP_ASN_DATABASE_PATH)%'
+            $timeoutSeconds: '%env(float:default:geoip_timeout_default:GEOIP_TIMEOUT_SECONDS)%'
+
+    App\Identity\GeoLiteDatabaseUpdater:
+        arguments:
+            $accountId: '%env(default:optional_empty:MAXMIND_ACCOUNT_ID)%'
+            $licenseKey: '%env(default:optional_empty:MAXMIND_LICENSE_KEY)%'
+            $countryDatabasePath: '%env(default:geoip_country_database_default:GEOIP_COUNTRY_DATABASE_PATH)%'
+            $asnDatabasePath: '%env(default:geoip_asn_database_default:GEOIP_ASN_DATABASE_PATH)%'
+
+    App\Identity\AccountSessionDigest:
+        arguments:
+            $keysJson: '%env(default:account_session_hmac_keys_empty:ACCOUNT_SESSION_HMAC_KEYS)%'
+            $activeVersion: '%env(default:account_session_hmac_active_version_empty:ACCOUNT_SESSION_HMAC_ACTIVE_VERSION)%'
+
+    App\Identity\WebAuthnService:
+        arguments:
+            $relyingPartyId: '%env(default:optional_empty:WEBAUTHN_RP_ID)%'
+            $origin: '%env(default:optional_empty:WEBAUTHN_ORIGIN)%'
 
     App\Controller\OidcJwksController:
         arguments:
@@ -92,6 +136,14 @@ services:
         arguments:
             $termsUrl: '%env(default:identity_legal_policy_empty:IDENTITY_TERMS_POLICY_URL)%'
             $privacyUrl: '%env(default:identity_legal_policy_empty:IDENTITY_PRIVACY_POLICY_URL)%'
+
+    App\Identity\LegalConsentRetentionPolicy:
+        arguments:
+            $configuredDays: '%env(default:legal_consent_retention_empty:LEGAL_CONSENT_RETENTION_DAYS)%'
+
+    App\Identity\OrganizationRetentionService:
+        arguments:
+            $unattributedAuditRetentionDays: '%env(int:default:unattributed_audit_retention_days_default:IDENTITY_UNATTRIBUTED_AUDIT_RETENTION_DAYS)%'
 
     App\Identity\SecretCipher:
         arguments:

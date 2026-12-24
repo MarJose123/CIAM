@@ -193,6 +193,7 @@ final readonly class TotpMfaService
 
     /**
      * @param list<string> $plainCodes
+     *
      * @return list<IdentityRecoveryCode>
      */
     private function createRecoveryCodes(LocalAccount $account, array &$plainCodes): array

@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace App\Security;
 
 use App\Entity\LocalAccount;
+use App\Identity\IdentityAuditLogger;
 use App\Identity\TotpMfaService;
+use App\Identity\WebAuthnAuthentication;
 use App\Repository\LocalAccountRepository;
 use App\Security\Exception\PendingMfaExpiredException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
@@ -23,24 +28,33 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class MfaAuthenticator extends AbstractAuthenticator
 {
+    private const SUCCESS_AUDIT_EVENT_ATTRIBUTE = '_identity_mfa_success_audit_event';
     use TargetPathTrait;
 
     public function __construct(
         private readonly LocalAccountRepository $accounts,
         private readonly PendingMfaSession $pendingMfa,
         private readonly TotpMfaService $mfa,
+        private readonly WebAuthnAuthentication $webAuthn,
+        private readonly IdentityAuditLogger $audit,
         private readonly CsrfTokenManagerInterface $csrfTokens,
         private readonly UrlGeneratorInterface $urls,
+        #[Autowire(service: 'limiter.identity_mfa')]
+        private readonly RateLimiterFactoryInterface $mfaLimiter,
+        #[Autowire(service: 'limiter.identity_authentication_ip')]
+        private readonly RateLimiterFactoryInterface $ipLimiter,
     ) {
     }
 
     public function supports(Request $request): bool
     {
-        return $request->isMethod('POST') && $request->attributes->get('_route') === 'browser_identity_mfa';
+        return $request->isMethod('POST') && in_array($request->attributes->get('_route'), [
+            'browser_identity_mfa',
+            'browser_identity_webauthn_mfa_verify',
+        ], true);
     }
 
     public function authenticate(Request $request): Passport
@@ -52,7 +66,10 @@ final class MfaAuthenticator extends AbstractAuthenticator
             throw new PendingMfaExpiredException();
         }
 
-        $csrfToken = $request->request->get('_csrf_token');
+        $isWebAuthn = $request->attributes->get('_route') === 'browser_identity_webauthn_mfa_verify';
+        $csrfToken = $isWebAuthn
+            ? $request->headers->get('X-CSRF-Token')
+            : $request->request->get('_csrf_token');
 
         if (!is_string($csrfToken) || !$this->csrfTokens->isTokenValid(new CsrfToken('mfa_challenge', $csrfToken))) {
             throw new InvalidCsrfTokenException('Invalid CSRF token.');
@@ -60,7 +77,11 @@ final class MfaAuthenticator extends AbstractAuthenticator
 
         $account = $this->accounts->find($accountId);
 
-        if (!$account instanceof LocalAccount || !$account->isActive() || !$account->isTotpEnabled()) {
+        if (
+            !$account instanceof LocalAccount
+            || !$account->isActive()
+            || ($isWebAuthn ? !$this->webAuthn->hasCredentials($account) : !$account->isTotpEnabled())
+        ) {
             throw new PendingMfaExpiredException();
         }
 
@@ -68,11 +89,35 @@ final class MfaAuthenticator extends AbstractAuthenticator
             throw new PendingMfaExpiredException();
         }
 
-        $code = $request->request->get('code');
+        if ($isWebAuthn) {
+            $accountId = $account->getId();
+            if (
+                $accountId === null
+                || !$this->mfaLimiter->create('webauthn:signin:'.$accountId)->consume()->isAccepted()
+                || !$this->ipLimiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted()
+                || strlen($request->getContent()) > 16384
+                || !$this->webAuthn->verifyAssertion($account, $request->getContent())
+            ) {
+                $this->audit->record('account.webauthn_authentication_failed', $account);
 
-        if (!is_string($code) || strlen($code) > 32 || !$this->mfa->verifyChallenge($account, $code)) {
+                throw new BadCredentialsException('Invalid authentication code.');
+            }
+        } else {
+            $code = $request->request->get('code');
+            if (!is_string($code) || strlen($code) > 32 || !$this->mfa->verifyChallenge($account, $code)) {
+                throw new BadCredentialsException('Invalid authentication code.');
+            }
+        }
+
+        if (!$isWebAuthn && !$account->isTotpEnabled()) {
             throw new BadCredentialsException('Invalid authentication code.');
         }
+
+        $successAuditEvent = $this->pendingMfa->successAuditEvent($session);
+        if ($successAuditEvent === null) {
+            throw new PendingMfaExpiredException();
+        }
+        $request->attributes->set(self::SUCCESS_AUDIT_EVENT_ATTRIBUTE, $successAuditEvent);
 
         return new SelfValidatingPassport(new UserBadge(
             $account->getUserIdentifier(),
@@ -82,6 +127,12 @@ final class MfaAuthenticator extends AbstractAuthenticator
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): Response
     {
+        $account = $token->getUser();
+        $successAuditEvent = $request->attributes->get(self::SUCCESS_AUDIT_EVENT_ATTRIBUTE);
+        if ($account instanceof LocalAccount && is_string($successAuditEvent)) {
+            $this->audit->record($successAuditEvent, $account);
+        }
+
         $this->pendingMfa->clear($request->getSession());
         $session = $request->getSession();
         $targetPath = $this->getTargetPath($session, $firewallName);

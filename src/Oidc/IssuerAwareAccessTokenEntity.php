@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Oidc;
 
-use InvalidArgumentException;
 use Lcobucci\JWT\Builder;
 use Lcobucci\JWT\ClaimsFormatter;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
@@ -21,9 +20,9 @@ final class IssuerAwareAccessTokenEntity implements AccessTokenEntityInterface
     use TokenEntityTrait;
 
     /**
-     * @param non-empty-string $issuer
-     * @param non-empty-string $keyId
-     * @param non-empty-string $apiAudience
+     * @param non-empty-string               $issuer
+     * @param non-empty-string               $keyId
+     * @param non-empty-string               $apiAudience
      * @param array<non-empty-string, mixed> $extraClaims
      */
     public function __construct(
@@ -44,7 +43,7 @@ final class IssuerAwareAccessTokenEntity implements AccessTokenEntityInterface
 
         foreach ($this->extraClaims as $name => $value) {
             if (in_array($name, ['iss', 'aud', 'exp', 'iat', 'nbf', 'jti', 'sub', 'scopes'], true)) {
-                throw new InvalidArgumentException(sprintf('The "%s" claim is reserved by the OAuth token.', $name));
+                throw new \InvalidArgumentException(sprintf('The "%s" claim is reserved by the OAuth token.', $name));
             }
             $builder = $builder->withClaim($name, $value);
         }

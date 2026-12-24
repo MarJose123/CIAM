@@ -10,7 +10,7 @@
         "@symfony/webpack-encore": "^7.2.1",
         "babel-plugin-polyfill-corejs3": "^1.0.0",
         "core-js": "^3.52.0",
-        "webpack": "^5.114.1",
+        "webpack": "^5.114.2",
         "webpack-cli": "^7.3.3"
     },
     "license": "MIT",

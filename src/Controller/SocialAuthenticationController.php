@@ -70,7 +70,6 @@ final class SocialAuthenticationController extends AbstractController
         return new Response('Social authentication could not be completed.', Response::HTTP_BAD_REQUEST);
     }
 
-
     private function begin(Request $request, SocialProvider $provider, ?int $accountId): Response
     {
         $client = $this->clients->getClient($provider->value);

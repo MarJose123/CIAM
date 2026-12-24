@@ -6,7 +6,6 @@ namespace App\Identity;
 
 use App\Entity\AccountLegalConsent;
 use App\Entity\LocalAccount;
-use DateTimeImmutable;
 
 final readonly class LegalPolicyConfiguration
 {
@@ -62,8 +61,8 @@ final readonly class LegalPolicyConfiguration
     public function createConsent(
         LocalAccount $account,
         LegalConsentAcknowledgement $acknowledgement,
-        DateTimeImmutable $termsAcceptedAt,
-        DateTimeImmutable $privacyAcceptedAt,
+        \DateTimeImmutable $termsAcceptedAt,
+        \DateTimeImmutable $privacyAcceptedAt,
     ): ?AccountLegalConsent {
         if (!$this->matches($acknowledgement)) {
             return null;
@@ -78,6 +77,7 @@ final readonly class LegalPolicyConfiguration
 
         return new AccountLegalConsent(
             $account,
+            $account->getOrganizationOrNull(),
             $terms->identifier,
             $terms->version,
             $termsAcceptedAt,

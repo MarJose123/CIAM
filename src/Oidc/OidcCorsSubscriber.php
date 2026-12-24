@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Oidc;
 
-use InvalidArgumentException;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,12 +29,12 @@ final readonly class OidcCorsSubscriber implements EventSubscriberInterface
     {
         $allowedOrigins = json_decode($allowedOriginsJson, true, flags: JSON_THROW_ON_ERROR);
         if (!is_array($allowedOrigins) || !array_is_list($allowedOrigins)) {
-            throw new InvalidArgumentException('OIDC_CORS_ORIGINS must be a JSON list of origins.');
+            throw new \InvalidArgumentException('OIDC_CORS_ORIGINS must be a JSON list of origins.');
         }
 
         foreach ($allowedOrigins as $origin) {
             if (!is_string($origin) || $origin === '' || $this->normalizeOrigin($origin) !== $origin) {
-                throw new InvalidArgumentException('OIDC_CORS_ORIGINS must contain canonical HTTP(S) origins without paths.');
+                throw new \InvalidArgumentException('OIDC_CORS_ORIGINS must contain canonical HTTP(S) origins without paths.');
             }
         }
 

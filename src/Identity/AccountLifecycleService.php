@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Identity;
 
 use App\Entity\LocalAccount;
+use App\Entity\Organization;
 use App\Entity\SocialIdentity;
-use App\Identity\LegalConsentAcknowledgement;
+use App\Repository\AccountLegalConsentRepository;
+use App\Repository\IdentityAuditEventRepository;
 use App\Repository\LocalAccountRepository;
 use App\Repository\SocialIdentityRepository;
-use DateInterval;
-use DomainException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Workflow\Registry;
 use Symfony\Component\Workflow\WorkflowInterface;
@@ -27,7 +27,8 @@ final readonly class AccountLifecycleService
         private LocalAccountRepository $accounts,
         private SocialIdentityRepository $socialIdentities,
         private Registry $workflows,
-        private AuthorizationCheckerInterface $authorizationChecker,
+        private OrganizationAuthorizationService $organizationAuthorization,
+        private OrganizationMembershipService $organizationMembership,
         private \Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface $passwordHasher,
         private PasswordPolicy $passwordPolicy,
         private IdentityTokenManager $tokens,
@@ -35,6 +36,12 @@ final readonly class AccountLifecycleService
         private IdentityAuditLogger $audit,
         private ClockInterface $clock,
         private LegalPolicyConfiguration $legalPolicies,
+        private AccountSettingsService $accountSettings,
+        private AccountReauthenticationService $reauthentication,
+        private LegalConsentRetentionPolicy $consentRetention,
+        private ProfilePhotoStorage $profilePhotos,
+        private AccountLegalConsentRepository $consents,
+        private IdentityAuditEventRepository $auditEvents,
     ) {
     }
 
@@ -44,8 +51,14 @@ final readonly class AccountLifecycleService
         string $givenName,
         string $familyName,
         LegalConsentAcknowledgement $acknowledgement,
-    ): bool
-    {
+    ): bool {
+        try {
+            $givenName = LocalAccount::normalizePersonName($givenName);
+            $familyName = LocalAccount::normalizePersonName($familyName);
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
+
         if (!$this->legalPolicies->isAvailable() || !$this->legalPolicies->matches($acknowledgement)) {
             return false;
         }
@@ -67,7 +80,7 @@ final readonly class AccountLifecycleService
 
         try {
             return $this->entityManager->wrapInTransaction(function () use ($account, $consent, $email): bool {
-                if ($this->accounts->findByEmail($email) !== null) {
+                if ($this->accounts->findByEmail($email) !== null || $this->accounts->findByPendingEmail($email) !== null) {
                     $this->audit->record('account.signup_duplicate');
 
                     return false;
@@ -79,8 +92,9 @@ final readonly class AccountLifecycleService
                 $token = $this->tokens->issue(
                     $account,
                     TokenPurpose::EmailVerification,
-                    $this->clock->now()->add(new DateInterval('PT1H')),
+                    $this->clock->now()->add(new \DateInterval('PT1H')),
                 );
+                $this->entityManager->flush();
                 $this->audit->record('account.self_signup', $account);
                 $this->mailer->sendVerification($account, $token);
 
@@ -103,11 +117,26 @@ final readonly class AccountLifecycleService
         string $familyName,
         LegalConsentAcknowledgement $acknowledgement,
     ): ?LocalAccount {
+        try {
+            $givenName = LocalAccount::normalizePersonName($givenName);
+            $familyName = LocalAccount::normalizePersonName($familyName);
+        } catch (\InvalidArgumentException) {
+            $this->audit->record('account.social_signup_rejected');
+
+            return null;
+        }
+
         if (!$this->legalPolicies->isAvailable() || !$this->legalPolicies->matches($acknowledgement)) {
             return null;
         }
 
-        $email = self::normalizeEmail($email);
+        try {
+            $email = self::normalizeEmail($email);
+        } catch (\InvalidArgumentException) {
+            $this->audit->record('account.social_signup_rejected');
+
+            return null;
+        }
 
         if (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             $this->audit->record('account.social_signup_rejected');
@@ -125,6 +154,7 @@ final readonly class AccountLifecycleService
                 $acknowledgement,
             ): ?LocalAccount {
                 if ($this->accounts->findByEmail($email) !== null
+                    || $this->accounts->findByPendingEmail($email) !== null
                     || $this->socialIdentities->findByProviderAndSubject($provider, $subject) !== null
                 ) {
                     $this->audit->record('account.social_signup_duplicate');
@@ -151,8 +181,9 @@ final readonly class AccountLifecycleService
                 $token = $this->tokens->issue(
                     $account,
                     TokenPurpose::EmailVerification,
-                    $this->clock->now()->add(new DateInterval('PT1H')),
+                    $this->clock->now()->add(new \DateInterval('PT1H')),
                 );
+                $this->entityManager->flush();
                 $this->audit->record('account.social_signup', $account);
                 $this->mailer->sendVerification($account, $token);
 
@@ -171,28 +202,37 @@ final readonly class AccountLifecycleService
         }
     }
 
-    public function invite(string $email): bool
+    public function invite(LocalAccount $owner, string $email, SessionInterface $session): bool
     {
-        $this->requireAdministrator();
+        $organization = $this->requireFreshOwner($owner, $session);
         $email = self::normalizeEmail($email);
 
         try {
-            return $this->entityManager->wrapInTransaction(function () use ($email): bool {
-                if ($this->accounts->findByEmail($email) !== null) {
-                    $this->audit->record('account.invitation_duplicate');
+            return $this->entityManager->wrapInTransaction(function () use ($owner, $email, $organization, $session): bool {
+                $this->entityManager->refresh($organization, LockMode::PESSIMISTIC_WRITE);
+                $this->entityManager->refresh($owner, LockMode::PESSIMISTIC_WRITE);
+                $currentOrganization = $this->requireFreshOwner($owner, $session);
+                if ($currentOrganization->getId() !== $organization->getId()) {
+                    throw new AccessDeniedException();
+                }
+
+                if ($this->accounts->findByEmail($email) !== null || $this->accounts->findByPendingEmail($email) !== null) {
+                    $this->audit->recordOrganizationEvent('organization.invitation_duplicate', $organization, $owner, null);
 
                     return false;
                 }
 
                 $account = new LocalAccount($email);
+                $account->assignOrganization($organization);
                 $this->workflow($account)->apply($account, 'admin_invite');
                 $this->entityManager->persist($account);
                 $token = $this->tokens->issue(
                     $account,
                     TokenPurpose::Invitation,
-                    $this->clock->now()->add(new DateInterval('P3D')),
+                    $this->clock->now()->add(new \DateInterval('P3D')),
                 );
-                $this->audit->record('account.invited', $account);
+                $this->entityManager->flush();
+                $this->audit->recordOrganizationEvent('organization.member_invited', $organization, $owner, $account);
                 $this->mailer->sendInvitation($account, $token);
 
                 return true;
@@ -206,32 +246,59 @@ final readonly class AccountLifecycleService
         }
     }
 
-    public function provision(string $email, string $password): LocalAccount
-    {
-        $this->requireAdministrator();
+    public function provision(
+        LocalAccount $owner,
+        string $email,
+        string $givenName,
+        string $familyName,
+        string $password,
+        SessionInterface $session,
+    ): LocalAccount {
+        $organization = $this->requireFreshOwner($owner, $session);
         $this->passwordPolicy->validate($password);
         $email = self::normalizeEmail($email);
+        $givenName = LocalAccount::normalizePersonName($givenName);
+        $familyName = LocalAccount::normalizePersonName($familyName);
 
-        if ($this->accounts->findByEmail($email) !== null) {
-            throw new \DomainException('The account already exists.');
-        }
-
-        $account = new LocalAccount($email);
-        $this->workflow($account)->apply($account, 'admin_provision');
-        $account->setPasswordHash($this->passwordHasher->hashPassword($account, $password));
-        $this->entityManager->persist($account);
         try {
-            $this->entityManager->flush();
+            return $this->entityManager->wrapInTransaction(function () use (
+                $owner,
+                $organization,
+                $email,
+                $givenName,
+                $familyName,
+                $password,
+                $session,
+            ): LocalAccount {
+                $this->entityManager->refresh($organization, LockMode::PESSIMISTIC_WRITE);
+                $this->entityManager->refresh($owner, LockMode::PESSIMISTIC_WRITE);
+                $currentOrganization = $this->requireFreshOwner($owner, $session);
+                if ($currentOrganization->getId() !== $organization->getId()) {
+                    throw new AccessDeniedException();
+                }
+
+                if ($this->accounts->findByEmail($email) !== null || $this->accounts->findByPendingEmail($email) !== null) {
+                    throw new \DomainException('The account already exists.');
+                }
+
+                $account = new LocalAccount($email);
+                $account->assignOrganization($organization);
+                $account->setRegistrationNames($givenName, $familyName);
+                $this->workflow($account)->apply($account, 'admin_provision');
+                $account->setPasswordHash($this->passwordHasher->hashPassword($account, $password));
+                $this->entityManager->persist($account);
+                $this->entityManager->flush();
+                $this->audit->recordOrganizationEvent('organization.member_provisioned', $organization, $owner, $account);
+
+                return $account;
+            });
         } catch (UniqueConstraintViolationException $exception) {
             if (!self::isEmailUniqueConstraintViolation($exception)) {
                 throw $exception;
             }
 
-            throw new DomainException('The account already exists.', previous: $exception);
+            throw new \DomainException('The account already exists.', previous: $exception);
         }
-        $this->audit->record('account.provisioned', $account);
-
-        return $account;
     }
 
     public function verifyEmail(string $token): bool
@@ -263,6 +330,14 @@ final readonly class AccountLifecycleService
             }
 
             $this->workflow($account)->apply($account, 'verify_email');
+            $account->markPrimaryEmailVerified($this->clock->now());
+            $this->organizationMembership->promoteVerifiedSignupToOwner($account);
+            $this->auditEvents->assignUnattributedToOrganization($account, $account->getOrganization());
+            $consent = $this->consents->findForAccount($account);
+            if ($consent === null) {
+                throw new \LogicException('A verified signup requires its legal consent record.');
+            }
+            $consent->assignOrganization($account->getOrganization());
             $this->audit->record('account.email_verified', $account);
 
             return true;
@@ -275,8 +350,7 @@ final readonly class AccountLifecycleService
         string $givenName,
         string $familyName,
         LegalConsentAcknowledgement $acknowledgement,
-    ): bool
-    {
+    ): bool {
         if (!$this->legalPolicies->matches($acknowledgement)) {
             return false;
         }
@@ -301,6 +375,7 @@ final readonly class AccountLifecycleService
             }
 
             $account = $record->getAccount();
+            $account->getOrganization();
 
             if ($record->getExpiresAt() <= $this->clock->now()) {
                 if ($this->workflow($account)->can($account, 'expire')) {
@@ -332,25 +407,34 @@ final readonly class AccountLifecycleService
 
             $this->entityManager->persist($consent);
             $this->workflow($account)->apply($account, 'accept_invitation');
+            $account->markPrimaryEmailVerified($this->clock->now());
             $this->audit->record('account.invitation_accepted', $account);
 
             return true;
         });
     }
 
-    public function activate(LocalAccount $account): void
+    public function activate(LocalAccount $owner, LocalAccount $account, SessionInterface $session): void
     {
-        $this->requireAdministrator();
-        $this->workflow($account)->apply($account, 'activate');
-        $this->entityManager->flush();
-        $this->audit->record('account.activated', $account);
+        $organization = $this->requireFreshOwner($owner, $session);
+        $this->organizationAuthorization->requireMemberManagement($owner, $account);
+
+        $this->entityManager->wrapInTransaction(function () use ($owner, $account, $organization, $session): void {
+            $this->lockAndRecheckMemberMutation($owner, $account, $organization, $session);
+
+            $this->workflow($account)->apply($account, 'activate');
+            $this->audit->recordOrganizationEvent('organization.member_activated', $organization, $owner, $account);
+        });
     }
 
-    public function disable(LocalAccount $account): void
+    public function disable(LocalAccount $owner, LocalAccount $account, SessionInterface $session): void
     {
-        $this->requireAdministrator();
-        $this->entityManager->wrapInTransaction(function () use ($account): void {
-            $this->entityManager->refresh($account, LockMode::PESSIMISTIC_WRITE);
+        $organization = $this->requireFreshOwner($owner, $session);
+        $this->organizationAuthorization->requireMemberManagement($owner, $account);
+
+        $this->entityManager->wrapInTransaction(function () use ($owner, $account, $organization, $session): void {
+            $this->lockAndRecheckMemberMutation($owner, $account, $organization, $session);
+
             $this->workflow($account)->apply($account, 'disable');
             $account->incrementSecurityVersion();
             $this->tokens->revokeOutstandingForAccount(
@@ -358,26 +442,70 @@ final readonly class AccountLifecycleService
                 TokenPurpose::PasswordRecovery,
                 $this->clock->now(),
             );
-            $this->audit->record('account.disabled', $account);
+            $this->audit->recordOrganizationEvent('organization.member_disabled', $organization, $owner, $account);
         });
     }
 
-    public function updateEmail(LocalAccount $account, string $email): void
-    {
-        $this->requireAdministrator();
-        $previousEmail = $account->getEmail();
-        $account->setEmail(self::normalizeEmail($email));
-        try {
-            $this->entityManager->flush();
-        } catch (UniqueConstraintViolationException $exception) {
-            if (!self::isEmailUniqueConstraintViolation($exception)) {
-                throw $exception;
+    public function updateEmail(
+        LocalAccount $owner,
+        LocalAccount $account,
+        string $email,
+        SessionInterface $session,
+    ): bool {
+        $organization = $this->requireFreshOwner($owner, $session);
+        $this->organizationAuthorization->requireMemberManagement($owner, $account);
+        $email = self::normalizeEmail($email);
+
+        return $this->entityManager->wrapInTransaction(function () use ($owner, $account, $organization, $email, $session): bool {
+            $this->lockAndRecheckMemberMutation($owner, $account, $organization, $session);
+            if (!$account->isActive()) {
+                return false;
             }
 
-            $account->setEmail($previousEmail);
-            throw new DomainException('The account already exists.', previous: $exception);
+            $updated = $this->accountSettings->requestEmailChange($account, $email);
+            if ($updated) {
+                $this->audit->recordOrganizationEvent(
+                    'organization.member_email_change_requested',
+                    $organization,
+                    $owner,
+                    $account,
+                );
+            }
+
+            return $updated;
+        });
+    }
+
+    public function deleteMember(
+        LocalAccount $owner,
+        LocalAccount $account,
+        string $confirmation,
+        SessionInterface $session,
+    ): void {
+        $organization = $this->requireFreshOwner($owner, $session);
+        $this->organizationAuthorization->requireMemberManagement($owner, $account);
+
+        if (!$this->consentRetention->isConfigured()) {
+            throw new \LogicException('Legal-consent retention must be explicitly configured before account deletion.');
         }
-        $this->audit->record('account.email_updated', $account);
+
+        if ($confirmation !== 'DELETE') {
+            throw new \InvalidArgumentException('Explicit deletion confirmation is required.');
+        }
+
+        $this->entityManager->wrapInTransaction(function () use ($owner, $account, $organization, $session): void {
+            $this->lockAndRecheckMemberMutation($owner, $account, $organization, $session);
+            if (!$this->consentRetention->isConfigured()) {
+                throw new AccessDeniedException();
+            }
+
+            $consent = $this->consents->findForAccount($account);
+            $consent?->detachAccount();
+            $this->audit->recordOrganizationEvent('organization.member_deleted', $organization, $owner, $account);
+            $this->entityManager->remove($account);
+        });
+
+        $this->profilePhotos->deleteAfterAccountDeletion($account);
     }
 
     public function updateProfile(LocalAccount $account, string $displayName): void
@@ -400,11 +528,33 @@ final readonly class AccountLifecycleService
         return $this->workflows->get($account, 'identity_account');
     }
 
-    private function requireAdministrator(): void
-    {
-        if (!$this->authorizationChecker->isGranted('ROLE_ADMIN')) {
+    private function lockAndRecheckMemberMutation(
+        LocalAccount $owner,
+        LocalAccount $account,
+        Organization $organization,
+        SessionInterface $session,
+    ): void {
+        $organizationId = $organization->getId();
+        $ownerId = $owner->getId();
+        $accountId = $account->getId();
+
+        if ($organizationId === null || $ownerId === null || $accountId === null || $ownerId === $accountId) {
             throw new AccessDeniedException();
         }
+
+        $this->entityManager->refresh($organization, LockMode::PESSIMISTIC_WRITE);
+        $this->entityManager->refresh($owner, LockMode::PESSIMISTIC_WRITE);
+        $this->entityManager->refresh($account, LockMode::PESSIMISTIC_WRITE);
+
+        $currentOrganization = $this->organizationAuthorization->requireOwner($owner);
+        if ($currentOrganization->getId() !== $organizationId
+            || $organization->getOwnerAccount()->getId() !== $ownerId
+            || $this->accounts->findMemberOfOrganizationById($organization, $accountId) === null
+        ) {
+            throw new AccessDeniedException();
+        }
+
+        $this->assertFreshStepUp($owner, $session);
     }
 
     private static function isEmailUniqueConstraintViolation(UniqueConstraintViolationException $exception): bool
@@ -415,6 +565,26 @@ final readonly class AccountLifecycleService
 
     private static function normalizeEmail(string $email): string
     {
-        return strtolower(trim($email));
+        $email = strtolower(trim($email));
+        if (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new \InvalidArgumentException('A valid email address of at most 254 characters is required.');
+        }
+
+        return $email;
+    }
+
+    private function requireFreshOwner(LocalAccount $owner, SessionInterface $session): Organization
+    {
+        $organization = $this->organizationAuthorization->requireOwner($owner);
+        $this->assertFreshStepUp($owner, $session);
+
+        return $organization;
+    }
+
+    private function assertFreshStepUp(LocalAccount $owner, SessionInterface $session): void
+    {
+        if (!$this->reauthentication->hasFreshSensitiveStepUp($owner, $session)) {
+            throw new AccessDeniedException();
+        }
     }
 }

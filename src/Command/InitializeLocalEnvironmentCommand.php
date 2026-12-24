@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Command;
 
 use Defuse\Crypto\Key;
-use OpenSSLAsymmetricKey;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -13,7 +12,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\KernelInterface;
-use Throwable;
 
 #[AsCommand(
     name: 'app:dev:env:init',
@@ -82,7 +80,7 @@ final class InitializeLocalEnvironmentCommand extends Command
             } finally {
                 umask($previousUmask);
             }
-        } catch (Throwable) {
+        } catch (\Throwable) {
             $this->rollback(
                 $createdFiles,
                 $createdDirectories,
@@ -156,7 +154,7 @@ final class InitializeLocalEnvironmentCommand extends Command
             'private_key_type' => OPENSSL_KEYTYPE_RSA,
         ]);
 
-        if (!$privateKey instanceof OpenSSLAsymmetricKey) {
+        if (!$privateKey instanceof \OpenSSLAsymmetricKey) {
             throw new \RuntimeException();
         }
 
@@ -255,7 +253,7 @@ final class InitializeLocalEnvironmentCommand extends Command
     }
 
     /** @param list<string> $createdFiles
-     *  @param list<string> $createdDirectories
+     * @param list<string> $createdDirectories
      */
     private function rollback(
         array $createdFiles,

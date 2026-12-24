@@ -6,7 +6,6 @@ namespace App\Identity;
 
 use App\Entity\LocalAccount;
 use App\Message\DeliverIdentityEmail;
-use InvalidArgumentException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -36,7 +35,7 @@ final readonly class IdentityMailer
             || (isset($parts['path']) && !in_array($parts['path'], ['', '/'], true))
             || ($environment === 'prod' && strtolower($parts['scheme']) !== 'https')
         ) {
-            throw new InvalidArgumentException('IDENTITY_PUBLIC_BASE_URL must be an origin using HTTPS in production.');
+            throw new \InvalidArgumentException('IDENTITY_PUBLIC_BASE_URL must be an origin using HTTPS in production.');
         }
 
         $scheme = strtolower($parts['scheme']);
@@ -55,6 +54,18 @@ final readonly class IdentityMailer
         );
     }
 
+    public function sendEmailChangeVerification(LocalAccount $account, string $address, string $token): void
+    {
+        $this->queue(
+            $account,
+            'Verify your new identity-provider email address',
+            'verification',
+            'account_settings_email_verify',
+            $token,
+            $address,
+        );
+    }
+
     public function sendInvitation(LocalAccount $account, string $token): void
     {
         $this->queue(
@@ -64,6 +75,25 @@ final readonly class IdentityMailer
             'browser_identity_invitation_accept',
             $token,
         );
+    }
+
+    public function sendOwnershipTransferNotification(LocalAccount $account): void
+    {
+        $url = $this->publicOrigin.$this->urls->generate(
+            'account_organization_transfers',
+            [],
+            UrlGeneratorInterface::ABSOLUTE_PATH,
+        );
+        $content = $this->emailRenderer->render('ownership_transfer', $url);
+        $payload = json_encode([
+            'to' => $account->getEmail(),
+            'from' => $this->sender,
+            'subject' => 'Organization ownership transfer requested',
+            'html' => $content['html'],
+            'text' => $content['text'],
+        ], JSON_THROW_ON_ERROR);
+
+        $this->messageBus->dispatch(new DeliverIdentityEmail($this->cipher->encrypt($payload)));
     }
 
     public function sendRecovery(LocalAccount $account, string $token): void
@@ -86,12 +116,18 @@ final readonly class IdentityMailer
         );
     }
 
-    private function queue(LocalAccount $account, string $subject, string $template, string $route, string $token): void
-    {
+    private function queue(
+        LocalAccount $account,
+        string $subject,
+        string $template,
+        string $route,
+        string $token,
+        ?string $recipient = null,
+    ): void {
         $url = $this->linkFor($route, $token);
         $content = $this->emailRenderer->render($template, $url);
         $payload = json_encode([
-            'to' => $account->getEmail(),
+            'to' => $recipient ?? $account->getEmail(),
             'from' => $this->sender,
             'subject' => $subject,
             'html' => $content['html'],

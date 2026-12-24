@@ -21,23 +21,23 @@ use App\Repository\SocialIdentityRepository;
 use App\Security\PendingMfaSession;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
-use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class IdentityBrowserController extends AbstractController
@@ -353,6 +353,7 @@ final class IdentityBrowserController extends AbstractController
             'account' => $account,
             'form' => $form->createView(),
             'mfa_available' => $account->isActive() && !$account->isTotpEnabled(),
+            'mfa_enabled' => $account->isTotpEnabled(),
             'totp_enabled' => $account->isTotpEnabled(),
             'linked_social_providers' => array_map(
                 static fn (SocialIdentity $identity): string => $identity->getProvider()->label(),
@@ -369,6 +370,10 @@ final class IdentityBrowserController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function mfaEnrollment(#[CurrentUser] LocalAccount $account): Response
     {
+        if ($account->isTotpEnabled() && $account->isActive()) {
+            return $this->renderMfaEnrollment(mfaEnabled: true);
+        }
+
         $this->assertMfaEnrollmentAvailable($account);
 
         return $this->renderMfaEnrollment($this->mfa->pendingEnrollment($account));
@@ -407,7 +412,7 @@ final class IdentityBrowserController extends AbstractController
             );
         }
 
-        return $this->renderMfaEnrollment(recoveryCodes: $recoveryCodes);
+        return $this->renderMfaEnrollment(recoveryCodes: $recoveryCodes, mfaEnabled: true);
     }
 
     private function registrationForm(): FormInterface
@@ -671,8 +676,7 @@ final class IdentityBrowserController extends AbstractController
         FormInterface $form,
         bool $rateLimited,
         array $additional = [],
-    ): Response
-    {
+    ): Response {
         $response = $this->render($template, [
             'form' => $form->createView(),
             'rate_limited' => $rateLimited,
@@ -692,13 +696,15 @@ final class IdentityBrowserController extends AbstractController
         ?TotpEnrollment $enrollment = null,
         ?array $recoveryCodes = null,
         ?string $error = null,
+        bool $mfaEnabled = false,
     ): Response {
         $response = $this->render('identity/mfa_enrollment.html.twig', [
             'enrollment' => $enrollment,
             'recovery_codes' => $recoveryCodes,
             'error' => $error,
-            'start_csrf_token' => $this->csrfTokens->getToken('mfa_enrollment_start')->getValue(),
-            'confirm_csrf_token' => $this->csrfTokens->getToken('mfa_enrollment_confirm')->getValue(),
+            'mfa_enabled' => $mfaEnabled,
+            'start_csrf_token' => $mfaEnabled ? null : $this->csrfTokens->getToken('mfa_enrollment_start')->getValue(),
+            'confirm_csrf_token' => $mfaEnabled ? null : $this->csrfTokens->getToken('mfa_enrollment_confirm')->getValue(),
         ]);
         $response->headers->set('Cache-Control', 'no-store, private');
 

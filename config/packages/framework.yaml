@@ -47,6 +47,14 @@ framework:
             policy: fixed_window
             limit: 5
             interval: '1 minute'
+        identity_owner_lifecycle:
+            policy: fixed_window
+            limit: 10
+            interval: '1 hour'
+        identity_owner_lifecycle_ip:
+            policy: fixed_window
+            limit: 30
+            interval: '1 hour'
         identity_audit_failures:
             policy: fixed_window
             limit: 60
@@ -67,8 +75,21 @@ framework:
     #fragments: true
 
 when@test:
+    parameters:
+        identity_authentication_limit_default: 10
+        identity_authentication_ip_limit_default: 10
+        browser_test_session_storage_factory_default: 'session.storage.factory.mock_file'
     framework:
         test: true
+        session:
+            storage_factory_id: '%env(default:browser_test_session_storage_factory_default:BROWSER_TEST_SESSION_STORAGE_FACTORY_ID)%'
+            handler_id: session.handler.native_file
+            save_path: '%kernel.cache_dir%/sessions'
+        rate_limiter:
+            identity_authentication:
+                limit: '%env(int:default:identity_authentication_limit_default:BROWSER_TEST_AUTHENTICATION_LIMIT)%'
+            identity_authentication_ip:
+                limit: '%env(int:default:identity_authentication_ip_limit_default:BROWSER_TEST_AUTHENTICATION_IP_LIMIT)%'
 
 when@prod:
     framework:

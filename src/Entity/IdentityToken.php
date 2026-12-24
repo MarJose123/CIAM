@@ -6,7 +6,6 @@ namespace App\Entity;
 
 use App\Identity\TokenPurpose;
 use App\Repository\IdentityTokenRepository;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -37,16 +36,16 @@ class IdentityToken
     private ?int $issuedAt;
 
     #[ORM\Column(name: 'expires_at', type: Types::DATETIME_IMMUTABLE)]
-    private DateTimeImmutable $expiresAt;
+    private \DateTimeImmutable $expiresAt;
 
     #[ORM\Column(name: 'consumed_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    private ?DateTimeImmutable $consumedAt = null;
+    private ?\DateTimeImmutable $consumedAt = null;
 
     public function __construct(
         LocalAccount $account,
         string $tokenHash,
         TokenPurpose $purpose,
-        DateTimeImmutable $expiresAt,
+        \DateTimeImmutable $expiresAt,
         ?int $issuedAt = null,
     ) {
         $this->account = $account;
@@ -81,17 +80,17 @@ class IdentityToken
         return $this->issuedAt;
     }
 
-    public function getExpiresAt(): DateTimeImmutable
+    public function getExpiresAt(): \DateTimeImmutable
     {
         return $this->expiresAt;
     }
 
-    public function getConsumedAt(): ?DateTimeImmutable
+    public function getConsumedAt(): ?\DateTimeImmutable
     {
         return $this->consumedAt;
     }
 
-    public function markConsumed(DateTimeImmutable $consumedAt): void
+    public function markConsumed(\DateTimeImmutable $consumedAt): void
     {
         $this->consumedAt = $consumedAt;
     }

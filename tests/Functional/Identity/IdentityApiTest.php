@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Identity;
 
-use App\Entity\LocalAccount;
 use App\Entity\AccountLegalConsent;
 use App\Entity\IdentityToken;
+use App\Entity\LocalAccount;
+use App\Identity\AccountState;
+use App\Identity\IdentityTokenManager;
 use App\Identity\LegalPolicy;
 use App\Identity\LegalPolicyConfiguration;
-use App\Identity\TokenPurpose;
-use App\Identity\IdentityTokenManager;
 use App\Identity\SecretCipher;
-use App\Identity\AccountState;
+use App\Identity\TokenPurpose;
 use App\Message\DeliverIdentityEmail;
 use App\Message\RequestPasswordRecovery;
+use App\Tests\Support\OrganizationAccountFixture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -22,10 +23,10 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Component\Workflow\Registry;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Workflow\Registry;
 
 final class IdentityApiTest extends WebTestCase
 {
@@ -89,6 +90,7 @@ final class IdentityApiTest extends WebTestCase
         $entityManager = $this->service(EntityManagerInterface::class);
         $hasher = $this->service(UserPasswordHasherInterface::class);
         $account = new LocalAccount('known@example.test');
+        OrganizationAccountFixture::assignToDefault($entityManager, $account);
         $account->setWorkflowState(AccountState::Active->value);
         $account->setPasswordHash($hasher->hashPassword($account, 'known account password'));
         $entityManager->persist($account);
@@ -123,7 +125,7 @@ final class IdentityApiTest extends WebTestCase
         self::assertSame(0, $entityManager->getRepository(IdentityToken::class)->count([]));
     }
 
-    public function testSignupQueuesEncryptedVerificationEmail(): void
+    public function testSignupStaysInDefaultOrganizationUntilVerificationPromotesTheOwner(): void
     {
         $email = sprintf('signup-%s@example.test', bin2hex(random_bytes(6)));
         $password = 'a sufficiently long signup password';
@@ -165,8 +167,10 @@ final class IdentityApiTest extends WebTestCase
         self::assertSame('Example', $account->getGivenName());
         self::assertSame('Account', $account->getFamilyName());
         self::assertSame('Example Account', $account->getDisplayName());
+        self::assertNull($account->getOrganizationOrNull());
         $consent = $this->service(EntityManagerInterface::class)->getRepository(AccountLegalConsent::class)->findOneBy(['account' => $account]);
         self::assertInstanceOf(AccountLegalConsent::class, $consent);
+        self::assertNull($consent->getOrganization());
         self::assertSame(hash('sha256', 'https://terms.example.test/policy'), $consent->getTermsPolicyIdentifier());
         self::assertSame('url-derived', $consent->getTermsPolicyVersion());
         self::assertSame(hash('sha256', 'https://privacy.example.test/policy'), $consent->getPrivacyPolicyIdentifier());
@@ -174,6 +178,23 @@ final class IdentityApiTest extends WebTestCase
         $now = $this->service(\Psr\Clock\ClockInterface::class)->now();
         self::assertEqualsWithDelta($now->getTimestamp(), $consent->getTermsAcceptedAt()->getTimestamp(), 5.0);
         self::assertEqualsWithDelta($now->getTimestamp(), $consent->getPrivacyAcceptedAt()->getTimestamp(), 5.0);
+
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $this->client->jsonRequest('POST', '/api/identity/verify-email', ['token' => $token]);
+        self::assertResponseIsSuccessful();
+
+        $entityManager = $this->service(EntityManagerInterface::class);
+        $entityManager->clear();
+        $verifiedAccount = $entityManager->find(LocalAccount::class, $accountId);
+        self::assertInstanceOf(LocalAccount::class, $verifiedAccount);
+        self::assertSame(AccountState::Active, $verifiedAccount->getState());
+        $ownerOrganization = $verifiedAccount->getOrganization();
+        self::assertSame('Account', $ownerOrganization->getName());
+        self::assertFalse($ownerOrganization->isDefault());
+        self::assertSame($accountId, $ownerOrganization->getOwnerAccount()->getId());
+        self::assertSame($ownerOrganization->getId(), $entityManager->getRepository(AccountLegalConsent::class)
+            ->findOneBy(['account' => $verifiedAccount])?->getOrganization()?->getId());
     }
 
     public function testRecoveryRecipientRateLimitSpansSourceIps(): void
@@ -236,6 +257,28 @@ final class IdentityApiTest extends WebTestCase
             ['message' => 'Invalid request.'],
             json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR),
         );
+    }
+
+    public function testSignupRejectsMissingOrWhitespaceFamilyName(): void
+    {
+        $email = sprintf('signup-family-name-%s@example.test', bin2hex(random_bytes(6)));
+        $remoteAddress = sprintf('198.51.100.%d', random_int(10, 200));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $limiter = static::getContainer()->get('limiter.identity_signup');
+        self::assertInstanceOf(RateLimiterFactoryInterface::class, $limiter);
+        $limiter->create($remoteAddress)->reset();
+
+        $payload = $this->signupPayload($email, 'a sufficiently long password');
+        unset($payload['family_name']);
+        $this->client->jsonRequest('POST', '/api/identity/signup', $payload);
+        self::assertResponseStatusCodeSame(400);
+
+        $payload['family_name'] = '   ';
+        $this->client->jsonRequest('POST', '/api/identity/signup', $payload);
+        self::assertResponseStatusCodeSame(400);
+        self::assertNull($this->service(EntityManagerInterface::class)
+            ->getRepository(LocalAccount::class)
+            ->findOneBy(['email' => $email]));
     }
 
     public function testSignupRejectsMissingUncheckedAndStaleConsent(): void
@@ -326,7 +369,10 @@ final class IdentityApiTest extends WebTestCase
     public function testInvitationRejectsStaleConsentWithoutConsumingToken(): void
     {
         $entityManager = $this->service(EntityManagerInterface::class);
+        $inviter = new LocalAccount(sprintf('api-inviter-%s@example.test', bin2hex(random_bytes(6))));
+        $inviterOrganization = OrganizationAccountFixture::makeOwner($entityManager, $inviter, 'Inviter Organization');
         $account = new LocalAccount(sprintf('api-invitation-%s@example.test', bin2hex(random_bytes(6))));
+        $account->assignOrganization($inviterOrganization);
         $this->service(Registry::class)->get($account, 'identity_account')->apply($account, 'admin_invite');
         $entityManager->persist($account);
         $entityManager->flush();
@@ -362,6 +408,8 @@ final class IdentityApiTest extends WebTestCase
         self::assertTrue($account->isActive());
         self::assertSame('Invited', $account->getGivenName());
         self::assertSame('Account', $account->getFamilyName());
+        self::assertSame($inviterOrganization->getId(), $account->getOrganization()->getId());
+        self::assertSame($inviter->getId(), $account->getOrganization()->getOwnerAccount()->getId());
         self::assertInstanceOf(AccountLegalConsent::class, $entityManager->getRepository(AccountLegalConsent::class)->findOneBy(['account' => $account]));
     }
 
@@ -370,7 +418,7 @@ final class IdentityApiTest extends WebTestCase
         $this->client->request('GET', '/', server: ['HTTP_ORIGIN' => 'https://attacker.example']);
 
         $response = $this->client->getResponse();
-        self::assertSame("default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'", $response->headers->get('Content-Security-Policy'));
+        self::assertSame("default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'sha256-WAyOw4V+FqDc35lQPyRADLBWbuNK8ahvYEaQIYF1+Ps='; img-src 'self' data:; font-src 'self'; connect-src 'self'", $response->headers->get('Content-Security-Policy'));
         self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         self::assertSame('DENY', $response->headers->get('X-Frame-Options'));
         self::assertSame('no-referrer', $response->headers->get('Referrer-Policy'));
@@ -445,7 +493,9 @@ final class IdentityApiTest extends WebTestCase
 
     /**
      * @template T of object
+     *
      * @param class-string<T> $class
+     *
      * @return T
      */
     private function service(string $class): object

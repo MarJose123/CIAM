@@ -33,10 +33,28 @@ export default class extends Controller {
     connect() {
         this._mobileQuery = window.matchMedia(`(max-width: ${this.mobileBreakpointValue - 1}px)`);
         this._shortcut = this.keyboardShortcutValue ? this.keyboardShortcutValue.toLowerCase() : '';
+        this._onMobileNavigation = (event) => {
+            if (!this._isMobile() || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
+            }
+
+            const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            if (!link || link.hasAttribute('download') || (link.target && '_self' !== link.target)) {
+                return;
+            }
+            if (new URL(link.href).origin !== window.location.origin) {
+                return;
+            }
+
+            this.close();
+        };
         this._sidebar = this.element.querySelector('[data-slot="sidebar"]');
         this._desktopSlot = this.element.querySelector('[data-slot="sidebar-inner"]');
         this._mobileSlot = this.element.querySelector('[data-slot="sidebar-mobile-inner"]');
         this._mobileDialog = this._mobileSlot?.closest('dialog') ?? null;
+        this._mobileSlot?.addEventListener('click', this._onMobileNavigation);
+        this._onDialogClose = () => this._render();
+        this._mobileDialog?.addEventListener('close', this._onDialogClose);
 
         const cookieValue = this._readCookie();
         if (STATE_EXPANDED === cookieValue || STATE_COLLAPSED === cookieValue) {
@@ -53,14 +71,12 @@ export default class extends Controller {
         };
         this._mobileQuery.addEventListener('change', this._onMediaChange);
 
-        this._onDialogClose = () => this._render();
-        this._mobileDialog?.addEventListener('close', this._onDialogClose);
-
         this._render();
     }
 
     disconnect() {
         this._mobileQuery.removeEventListener('change', this._onMediaChange);
+        this._mobileSlot?.removeEventListener('click', this._onMobileNavigation);
         this._mobileDialog?.removeEventListener('close', this._onDialogClose);
     }
 

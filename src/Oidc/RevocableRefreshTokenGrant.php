@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Oidc;
 
-use JsonException;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;
-use InvalidArgumentException;
 
 final class RevocableRefreshTokenGrant extends RefreshTokenGrant
 {
@@ -17,7 +15,7 @@ final class RevocableRefreshTokenGrant extends RefreshTokenGrant
     {
         try {
             $payload = json_decode($this->decrypt($refreshToken), true, flags: JSON_THROW_ON_ERROR);
-        } catch (InvalidArgumentException|JsonException) {
+        } catch (\InvalidArgumentException|\JsonException) {
             return null;
         }
 

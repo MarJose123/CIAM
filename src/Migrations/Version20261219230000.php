@@ -7,7 +7,6 @@ namespace App\Migrations;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
-use UnexpectedValueException;
 
 final class Version20261219230000 extends AbstractMigration
 {
@@ -19,7 +18,7 @@ final class Version20261219230000 extends AbstractMigration
     public function up(Schema $schema): void
     {
         $this->abortIf(
-            !($this->platform instanceof PostgreSQLPlatform),
+            !$this->platform instanceof PostgreSQLPlatform,
             sprintf('This migration only supports PostgreSQL, not %s.', $this->platform::class),
         );
 
@@ -117,12 +116,12 @@ final class Version20261219230000 extends AbstractMigration
     {
         $redirectUris = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         if (!is_array($redirectUris) || !array_is_list($redirectUris)) {
-            throw new UnexpectedValueException('A registered client has invalid redirect URI data.');
+            throw new \UnexpectedValueException('A registered client has invalid redirect URI data.');
         }
 
         foreach ($redirectUris as $redirectUri) {
             if (!is_string($redirectUri)) {
-                throw new UnexpectedValueException('A registered client has invalid redirect URI data.');
+                throw new \UnexpectedValueException('A registered client has invalid redirect URI data.');
             }
         }
 
@@ -134,7 +133,7 @@ final class Version20261219230000 extends AbstractMigration
     {
         $value = $row[$column] ?? null;
         if (!is_string($value)) {
-            throw new UnexpectedValueException(sprintf('The registered OIDC client %s value is invalid.', $column));
+            throw new \UnexpectedValueException(sprintf('The registered OIDC client %s value is invalid.', $column));
         }
 
         return $value;

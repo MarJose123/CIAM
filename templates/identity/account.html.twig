@@ -1,8 +1,8 @@
-{% extends 'base.html.twig' %}
+{% extends 'identity/account/layout.html.twig' %}
 
 {% block title %}Your account{% endblock %}
 
-{% block body %}
+{% block account_content %}
     <twig:Card role="region" class="mx-auto w-full max-w-3xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account settings</p>
         <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Your account</h1>
@@ -56,7 +56,9 @@
         {% if mfa_available %}
             <p class="mt-6"><twig:Button as="a" variant="link" class="min-h-11 px-0" href="{{ path('browser_identity_mfa_enrollment') }}">Set up multi-factor authentication</twig:Button></p>
         {% elseif totp_enabled %}
-            <p>Multi-factor authentication is enabled for your account.</p>
+            <twig:Alert variant="success" class="mt-6">
+                <twig:Alert:Description>Multi-factor authentication is enabled for your account.</twig:Alert:Description>
+            </twig:Alert>
         {% endif %}
         {% if account.isActive %}
             <twig:Card role="region" size="sm" class="mt-8 gap-0 p-5 text-base sm:p-6" aria-labelledby="social-accounts-title">

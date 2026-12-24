@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Confirm your identity{% endblock %}
+
+{% block main_layout %}grid place-content-center{% endblock %}
+
+{% block body %}
+    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account security</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Confirm your identity</h1>
+        <p class="mb-7 text-muted-foreground">For your security, confirm your identity to continue to your account.</p>
+
+        {% if error_message %}
+            <twig:Alert variant="destructive" class="my-5">
+                <twig:Alert:Title>Action could not be completed</twig:Alert:Title>
+                <twig:Alert:Description>{{ error_message }}</twig:Alert:Description>
+            </twig:Alert>
+        {% endif %}
+
+        {% if challenge_available and state != 'unavailable' %}
+            {% if password_step_up_available %}
+            <twig:Form method="post" action="{{ path('account_reauthentication_submit') }}" aria-labelledby="page-title" data-turbo="false" class="space-y-5">
+                <twig:Field orientation="vertical">
+                    <twig:Field:Label for="password">Current password</twig:Field:Label>
+                    <twig:Input class="min-h-12" id="password" name="password" type="password" autocomplete="current-password" maxlength="1024" required />
+                </twig:Field>
+                <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+                <twig:Button class="min-h-12 w-full" type="submit">Confirm identity</twig:Button>
+            </twig:Form>
+            {% endif %}
+            {% if webauthn_step_up_available %}
+                <div class="{% if password_step_up_available %}mt-6 border-t border-border pt-6{% endif %}" data-controller="webauthn" data-webauthn-mode-value="reauthenticate" data-webauthn-options-url-value="{{ path('account_reauthentication_webauthn_options') }}" data-webauthn-finish-url-value="{{ path('account_reauthentication_webauthn_verify') }}" data-webauthn-csrf-token-value="{{ csrf_token }}">
+                    <p class="mb-4 text-sm text-muted-foreground">You can also confirm this request with a passkey registered for this account.</p>
+                    <twig:Button class="min-h-12 w-full" variant="outline" data-webauthn-target="button" data-action="click->webauthn#perform" type="button">Confirm with a passkey</twig:Button>
+                    <p data-webauthn-target="status" role="status" aria-live="polite" aria-atomic="true" class="mt-3 text-sm text-muted-foreground"></p>
+                </div>
+            {% endif %}
+        {% else %}
+            <p class="mb-4">Fresh authentication is unavailable. Sign out, then use a supported sign-in method or recover access.</p>
+            <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+                <twig:Button as="a" variant="link" class="min-h-11 justify-start px-0" href="{{ path('browser_identity_signin') }}">Sign in</twig:Button>
+                <twig:Button as="a" variant="link" class="min-h-11 justify-start px-0" href="{{ path('browser_identity_recovery_request') }}">Account recovery</twig:Button>
+            </div>
+            <twig:Form method="post" action="{{ logout_path }}" aria-label="Sign out" data-turbo="false">
+                <twig:Input type="hidden" name="_csrf_token" value="{{ logout_csrf_token }}" />
+                <twig:Button variant="destructive" class="min-h-12 w-full" type="submit">Sign out</twig:Button>
+            </twig:Form>
+        {% endif %}
+    </twig:Card>
+{% endblock %}

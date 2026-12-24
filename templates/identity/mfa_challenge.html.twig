@@ -15,5 +15,10 @@
             <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
             <twig:Button class="min-h-12 w-full" type="submit">Verify and continue</twig:Button>
         </twig:Form>
+        <div class="mt-6 border-t border-border pt-6" data-controller="webauthn" data-webauthn-mode-value="authenticate" data-webauthn-options-url-value="{{ path('browser_identity_webauthn_mfa_options') }}" data-webauthn-finish-url-value="{{ path('browser_identity_webauthn_mfa_verify') }}" data-webauthn-csrf-token-value="{{ csrf_token }}">
+            <p class="mb-4 text-sm text-muted-foreground">If you have a passkey registered for this account, you can use it instead of a code.</p>
+            <twig:Button class="min-h-12 w-full" variant="outline" data-webauthn-target="button" data-action="click->webauthn#perform" type="button">Verify with a passkey</twig:Button>
+            <p data-webauthn-target="status" role="status" aria-live="polite" aria-atomic="true" class="mt-3 text-sm text-muted-foreground"></p>
+        </div>
     </twig:Card>
 {% endblock %}

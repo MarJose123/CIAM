@@ -9,7 +9,22 @@
     <title>{% block title %}Centralized Identity{% endblock %}</title>
     {% block stylesheets %}{{ encore_entry_link_tags('app') }}{% endblock %}
 </head>
-<body class="flex min-h-screen supports-[height:100dvh]:min-h-dvh flex-col bg-background font-sans text-foreground antialiased">
+{% set idle_reauth_path = app.request.pathInfo %}
+{% set idle_reauth_excluded_paths = ['/account/reauthenticate', '/account/reauthenticate/status', '/account/reauthenticate/activity', '/logout'] %}
+{% set idle_reauth_protected_path = idle_reauth_path == '/account'
+    or idle_reauth_path starts with '/account/'
+    or idle_reauth_path == '/admin/accounts'
+    or idle_reauth_path starts with '/admin/accounts/' %}
+<body
+    class="flex min-h-screen supports-[height:100dvh]:min-h-dvh flex-col bg-background font-sans text-foreground antialiased"
+    {% if app.user and idle_reauth_protected_path and idle_reauth_path not in idle_reauth_excluded_paths %}
+        data-controller="account-idle-reauth"
+        data-account-idle-reauth-status-url-value="{{ path('account_reauthentication_status') }}"
+        data-account-idle-reauth-activity-url-value="{{ path('account_reauthentication_activity') }}"
+        data-account-idle-reauth-csrf-token-value="{{ csrf_token('account_reauthentication') }}"
+        data-account-idle-reauth-timeout-value="600"
+    {% endif %}
+>
     <a class="skip-link absolute left-4 top-4 z-50 -translate-y-[200%] rounded-lg bg-card px-4 py-3 font-semibold text-card-foreground shadow-lg ring-1 ring-border transition-transform focus:translate-y-0" href="#main-content">Skip to main content</a>
     <main id="main-content" class="mx-auto my-6 w-full max-w-6xl flex-1 px-4 py-4 sm:my-10 sm:px-6 lg:px-8 {% block main_layout %}{% endblock %}">
         {% for message in app.flashes('success') %}

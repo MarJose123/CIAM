@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Identity;
 
-use InvalidArgumentException;
 use Twig\Environment;
 
 final readonly class IdentityEmailRenderer
@@ -20,8 +19,8 @@ final readonly class IdentityEmailRenderer
     public function render(string $template, string $url): array
     {
         $template = match ($template) {
-            'verification', 'invitation', 'recovery' => $template,
-            default => throw new InvalidArgumentException('Unsupported identity email template.'),
+            'verification', 'invitation', 'recovery', 'ownership_transfer' => $template,
+            default => throw new \InvalidArgumentException('Unsupported identity email template.'),
         };
 
         return [

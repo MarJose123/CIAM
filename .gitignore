@@ -27,6 +27,7 @@
 
 ###> symfony/webpack-encore-bundle ###
 /node_modules/
+**/node_modules/
 /public/build/
 ###< symfony/webpack-encore-bundle ###
 
@@ -57,6 +58,9 @@ npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 *.mmdb
+!storage/app/private/geoip/GeoLite2-Country.mmdb
+!storage/app/private/geoip/GeoLite2-ASN.mmdb
+storage/app/private/geoip/.geolite2-*
 
 ###> friendsofphp/php-cs-fixer ###
 /.php-cs-fixer.php

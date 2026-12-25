@@ -3,6 +3,11 @@
 {% block title %}Audit retention{% endblock %}
 
 {% block dashboard_content %}
+    {% set current_password_field_classes = {
+        field_class: 'space-y-2',
+        label_class: 'text-sm font-medium',
+        input_class: 'min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground',
+    } %}
     <div class="mx-auto w-full max-w-3xl space-y-6">
         <header class="space-y-3">
             <p class="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ organization.name }}</p>
@@ -27,10 +32,7 @@
                     <label for="retention-days" class="text-sm font-medium">Retention period in days</label>
                     <input id="retention-days" name="days" type="number" min="30" max="3650" step="1" value="{{ preview ? preview.requestedDays : organization.auditRetentionDays }}" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground">
                 </div>
-                <div class="space-y-2">
-                    <label for="retention-preview-password" class="text-sm font-medium">Your current password</label>
-                    <input id="retention-preview-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground">
-                </div>
+                {% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'retention-preview-password', label: 'Your current password', required: false}) only %}
                 <button data-slot="button" data-variant="default" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Preview expiry</button>
             </form>
         </section>
@@ -47,10 +49,7 @@
                         <input id="retention-confirmation" name="confirmation" autocomplete="off" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground" aria-describedby="retention-confirmation-help">
                         <p id="retention-confirmation-help" class="text-sm text-muted-foreground">Confirming removes the previewed expired audit events now. Later expiries are handled by the configured daily sweep.</p>
                     </div>
-                    <div class="space-y-2">
-                        <label for="retention-confirm-password" class="text-sm font-medium">Your current password</label>
-                        <input id="retention-confirm-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground">
-                    </div>
+                    {% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'retention-confirm-password', label: 'Your current password', required: false}) only %}
                     <button data-slot="button" data-variant="destructive" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Save policy and delete expired events</button>
                 </form>
             </section>

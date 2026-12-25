@@ -313,6 +313,11 @@
     }
 }
 
+[data-slot="button"][data-variant="ghost"][data-password-toggle]:hover:not(:disabled) {
+    border-color: var(--control-border-hover);
+    background-color: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
     :where(*, *::before, *::after) {
         animation-duration: 0.01ms !important;

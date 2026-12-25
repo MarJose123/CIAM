@@ -10,6 +10,7 @@ use App\Identity\AccountState;
 use App\Tests\Support\AuthenticatedAccountTestLogin;
 use App\Tests\Support\OrganizationAccountFixture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
+use DAMA\DoctrineTestBundle\PHPUnit\SkipDatabaseRollback;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -114,6 +115,7 @@ final class SuperAdministratorBootstrapTest extends WebTestCase
         yield 'disabled' => [AccountState::Disabled];
     }
 
+    #[SkipDatabaseRollback]
     public function testBootstrapMutexSerializesConcurrentDatabaseWriters(): void
     {
         if (!function_exists('proc_open')) {

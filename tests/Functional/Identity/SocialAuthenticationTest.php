@@ -561,7 +561,7 @@ final class SocialAuthenticationTest extends WebTestCase
         self::assertIsString($csrfToken);
         $code = TOTP::createFromSecret($secret, $this->service(ClockInterface::class))
             ->at(max(0, $this->service(ClockInterface::class)->now()->getTimestamp()));
-        $this->client->request('POST', '/signin/mfa', ['code' => $code, '_csrf_token' => $csrfToken]);
+        $this->client->request('POST', '/signin/mfa', ['otp_code' => $code, '_csrf_token' => $csrfToken]);
 
         self::assertSame('/authorize?client_id=continuation-test', $this->client->getResponse()->headers->get('Location'));
         self::assertSame($successfulAuditsBefore + 1, $this->entityManager->getRepository(IdentityAuditEvent::class)->count([

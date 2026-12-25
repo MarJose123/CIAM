@@ -938,8 +938,14 @@ final class IdentityBrowserTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/signin/mfa');
         self::assertResponseIsSuccessful();
-        self::assertSame('text', $crawler->filter('#code')->attr('inputmode'));
-        self::assertSame('one-time-code', $crawler->filter('#code')->attr('autocomplete'));
+        self::assertSame('numeric', $crawler->filter('#otp-code')->attr('inputmode'));
+        self::assertSame('one-time-code', $crawler->filter('#otp-code')->attr('autocomplete'));
+        self::assertSame('[0-9]{6}', $crawler->filter('#otp-code')->attr('pattern'));
+        self::assertSame('6', $crawler->filter('#otp-code')->attr('maxlength'));
+        self::assertSame('Authenticator app code', trim($crawler->filter('label[for="otp-code"]')->text()));
+        self::assertSame('recovery_code', $crawler->filter('#recovery-code-input')->attr('name'));
+        self::assertSame('Recovery code', trim($crawler->filter('label[for="recovery-code-input"]')->text()));
+        self::assertSelectorExists('a[href="#recovery-code-input"]');
 
         $pending = $pendingSession->get(PendingMfaSession::KEY);
         self::assertIsArray($pending);
@@ -961,7 +967,7 @@ final class IdentityBrowserTest extends WebTestCase
         ]);
         self::assertResponseRedirects('/signin/mfa');
 
-        $this->client->request('POST', '/signin/mfa', ['code' => 'not-a-code', '_csrf_token' => 'invalid']);
+        $this->client->request('POST', '/signin/mfa', ['otp_code' => 'not-a-code', '_csrf_token' => 'invalid']);
         self::assertResponseRedirects('/signin/mfa');
         self::assertArrayNotHasKey('_security_main', $this->client->getRequest()->getSession()->all());
 
@@ -969,7 +975,7 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSelectorTextContains('[data-flash="error"][role="alert"]', 'We could not verify your sign-in');
         $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
         self::assertIsString($csrfToken);
-        $this->client->request('POST', '/signin/mfa', ['code' => 'not-a-code', '_csrf_token' => $csrfToken]);
+        $this->client->request('POST', '/signin/mfa', ['otp_code' => 'not-a-code', '_csrf_token' => $csrfToken]);
         self::assertResponseRedirects('/signin/mfa');
         self::assertArrayNotHasKey('_security_main', $this->client->getRequest()->getSession()->all());
 
@@ -979,7 +985,7 @@ final class IdentityBrowserTest extends WebTestCase
             $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
             self::assertIsString($csrfToken);
             $this->client->request('POST', '/signin/mfa', [
-                'code' => str_repeat('1', 33),
+                'otp_code' => str_repeat('1', 33),
                 '_csrf_token' => $csrfToken,
             ]);
             self::assertResponseRedirects('/signin/mfa');
@@ -993,7 +999,7 @@ final class IdentityBrowserTest extends WebTestCase
         $session->save();
         $code = TOTP::createFromSecret($secret, $this->service(ClockInterface::class))
             ->at(max(0, $this->service(ClockInterface::class)->now()->getTimestamp()));
-        $this->client->request('POST', '/signin/mfa', ['code' => $code, '_csrf_token' => $csrfToken]);
+        $this->client->request('POST', '/signin/mfa', ['otp_code' => $code, '_csrf_token' => $csrfToken]);
 
         $location = $this->client->getResponse()->headers->get('Location');
         self::assertIsString($location);
@@ -1011,6 +1017,68 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertStringNotContainsString((string) $account->getPassword(), $serializedSession);
         self::assertStringNotContainsString((string) $account->getTotpSecret(), $serializedSession);
         self::assertStringNotContainsString($secret, $serializedSession);
+    }
+
+    public function testMfaChallengeAcceptsRecoveryCodeAndRejectsMissingOrAmbiguousCodes(): void
+    {
+        $email = sprintf('browser-mfa-recovery-challenge-%s@example.test', bin2hex(random_bytes(6)));
+        $password = 'a sufficiently long MFA recovery challenge password';
+        $account = $this->createActiveAccount($email, $password);
+        $mfa = $this->service(TotpMfaService::class);
+        $clock = $this->service(ClockInterface::class);
+        $enrollment = $mfa->beginEnrollment($account);
+        $totp = TOTP::createFromSecret($enrollment->secret, $clock);
+        $timestamp = max(0, $clock->now()->getTimestamp());
+        $recoveryCodes = $mfa->confirmEnrollment($account, $totp->at($timestamp));
+        self::assertNotNull($recoveryCodes);
+
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $remoteAddress = sprintf('192.0.2.%d', random_int(10, 240));
+        $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication_ip', $remoteAddress);
+        $this->resetLimiter('limiter.identity_authentication', hash('sha256', $email));
+        $this->resetLimiter('limiter.identity_mfa', (string) $accountId);
+
+        $crawler = $this->client->request('GET', '/signin');
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $this->client->request('POST', '/signin', [
+            'email' => $email,
+            'password' => $password,
+            '_csrf_token' => $csrfToken,
+        ]);
+        self::assertResponseRedirects('/signin/mfa');
+
+        $crawler = $this->client->request('GET', '/signin/mfa');
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $this->client->request('POST', '/signin/mfa', ['_csrf_token' => $csrfToken]);
+        self::assertResponseRedirects('/signin/mfa');
+
+        $crawler = $this->client->request('GET', '/signin/mfa');
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $otpCode = $totp->at(max(0, $timestamp + $totp->getPeriod()));
+        $this->client->request('POST', '/signin/mfa', [
+            'otp_code' => $otpCode,
+            'recovery_code' => $recoveryCodes[0],
+            '_csrf_token' => $csrfToken,
+        ]);
+        self::assertResponseRedirects('/signin/mfa');
+        self::assertArrayNotHasKey('_security_main', $this->client->getRequest()->getSession()->all());
+
+        $crawler = $this->client->request('GET', '/signin/mfa');
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+        $this->client->request('POST', '/signin/mfa', [
+            'recovery_code' => $recoveryCodes[0],
+            '_csrf_token' => $csrfToken,
+        ]);
+
+        self::assertResponseRedirects('/');
+        $this->client->request('GET', '/account');
+        self::assertResponseIsSuccessful();
     }
 
     public function testMfaEnrollmentRequiresAuthenticationAndValidCsrfTokens(): void
@@ -1417,7 +1485,7 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertIsString($csrfToken);
         $code = TOTP::createFromSecret($secret, $this->service(ClockInterface::class))
             ->at(max(0, $this->service(ClockInterface::class)->now()->getTimestamp()));
-        $this->client->request('POST', '/signin/mfa', ['code' => $code, '_csrf_token' => $csrfToken]);
+        $this->client->request('POST', '/signin/mfa', ['otp_code' => $code, '_csrf_token' => $csrfToken]);
 
         self::assertResponseRedirects('/signin');
         self::assertArrayNotHasKey('_security_main', $this->client->getRequest()->getSession()->all());
@@ -1592,7 +1660,7 @@ final class IdentityBrowserTest extends WebTestCase
             $code = TOTP::createFromSecret($secret, $clock)->at(max(0, $clock->now()->getTimestamp()));
             $this->resetLimiter('limiter.identity_mfa', (string) $account->getId());
             $this->client->request('POST', '/signin/mfa', [
-                'code' => $code,
+                'otp_code' => $code,
                 '_csrf_token' => $csrfToken,
             ]);
             self::assertResponseRedirects();

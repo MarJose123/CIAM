@@ -3,15 +3,9 @@
 {% block title %}Connected applications{% endblock %}
 
 {% block account_content %}
-    <div class="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
         {% include 'layout/_page_header.html.twig' with {title: 'Connected applications', description: 'Review OIDC consent grants and revoke access you no longer need.'} only %}
 
-        {% if error|default(null) %}
-            <div data-slot="alert" role="alert" aria-atomic="true" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>
-        {% endif %}
-        {% for message in app.flashes('status') %}
-            <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">{{ message }}</div>
-        {% endfor %}
+        {% include 'identity/account/_error_notice.html.twig' with {error: error|default(null)} only %}
 
         {% if applications is not empty %}
             <ul class="space-y-4">
@@ -35,10 +29,7 @@
                             {% if password_step_up_available %}
                                 <form data-slot="form" method="post" action="{{ path('account_connected_application_revoke', {clientId: application.grant.client.identifier}) }}" class="mt-5 space-y-4 border-t border-border pt-5">
                                     <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_oidc_consent_revoke') }}">
-                                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
-                                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="application-password-{{ loop.index }}">Current password</label>
-                                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="application-password-{{ loop.index }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
-                                    </div>
+                                    {% include 'identity/account/_current_password_field.html.twig' with {id: 'application-password-' ~ loop.index} only %}
                                     <button data-slot="button" data-variant="destructive" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-notice-error-border bg-notice-error-background px-4 py-2 text-sm font-semibold text-notice-error-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Revoke application access</button>
                                 </form>
                             {% else %}
@@ -56,5 +47,4 @@
                 <p class="mt-2 text-sm text-muted-foreground">Applications you approve through the OIDC consent screen will appear here.</p>
             </section>
         {% endif %}
-    </div>
 {% endblock %}

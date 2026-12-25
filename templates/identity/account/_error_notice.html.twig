@@ -1,0 +1,3 @@
+{% if error|default(null) %}
+    <div data-slot="alert" role="alert" aria-atomic="true" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>
+{% endif %}

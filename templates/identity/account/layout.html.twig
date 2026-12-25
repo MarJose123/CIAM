@@ -2,4 +2,8 @@
 
 {% block dashboard_context %}account{% endblock %}
 {% block account_content %}{% endblock %}
-{% block dashboard_content %}{{ block('account_content') }}{% endblock %}
+{% block dashboard_content %}
+    <div class="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
+        {{ block('account_content') }}
+    </div>
+{% endblock %}

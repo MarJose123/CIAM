@@ -3,15 +3,9 @@
 {% block title %}Security{% endblock %}
 
 {% block account_content %}
-    <div class="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
         {% include 'layout/_page_header.html.twig' with {title: 'Security', description: 'Manage your password, sign-in rules, app passwords, and passkeys.'} only %}
 
-        {% if error|default(null) %}
-            <div data-slot="alert" role="alert" aria-atomic="true" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>
-        {% endif %}
-        {% for message in app.flashes('status') %}
-            <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">{{ message }}</div>
-        {% endfor %}
+        {% include 'identity/account/_error_notice.html.twig' with {error: error|default(null)} only %}
 
         {% if not password_step_up_available %}
             <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">Password enrollment and sensitive owner actions can use a passkey step-up. If you have not enrolled a passkey, use verified account recovery to set a local password.</div>
@@ -24,10 +18,7 @@
                 <form data-slot="form" method="post" action="{{ path('account_settings_password_change') }}" class="mt-5 space-y-4">
                     <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_password_change') }}">
                     {% if password_step_up_available %}
-                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
-                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="password-current">Current password</label>
-                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="password-current" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
-                        </div>
+                        {% include 'identity/account/_current_password_field.html.twig' with {id: 'password-current'} only %}
                     {% endif %}
                     <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
                         <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="password-new">New password</label>
@@ -68,10 +59,7 @@
                             </div>
                         </div>
                     </fieldset>
-                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
-                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="ip-rule-password">Current password</label>
-                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="ip-rule-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
-                    </div>
+                    {% include 'identity/account/_current_password_field.html.twig' with {id: 'ip-rule-password'} only %}
                     <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Add IP rule</button>
                 </form>
             {% endif %}
@@ -87,10 +75,7 @@
                                 {% if password_step_up_available %}
                                     <form data-slot="form" method="post" action="{{ path('account_settings_security_rule_remove', {ruleId: rule.id}) }}" class="w-full space-y-3 sm:w-auto">
                                         <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_security_rule_remove') }}">
-                                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
-                                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="remove-ip-password-{{ rule.id }}">Current password</label>
-                                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="remove-ip-password-{{ rule.id }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
-                                        </div>
+                                        {% include 'identity/account/_current_password_field.html.twig' with {id: 'remove-ip-password-' ~ rule.id} only %}
                                         <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Remove rule</button>
                                     </form>
                                 {% endif %}
@@ -99,7 +84,7 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No IP address rules are set.</p>
+                {% include 'layout/_empty_state.html.twig' with {class: 'mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground', message: 'No IP address rules are set.'} only %}
             {% endif %}
         </section>
 
@@ -132,10 +117,7 @@
                             </div>
                         </div>
                     </fieldset>
-                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
-                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="country-rule-password">Current password</label>
-                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="country-rule-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
-                    </div>
+                    {% include 'identity/account/_current_password_field.html.twig' with {id: 'country-rule-password'} only %}
                     <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Add country rule</button>
                 </form>
 
@@ -157,10 +139,7 @@
                                 </div>
                             </div>
                         </fieldset>
-                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
-                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="allowlist-password">Current password</label>
-                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="allowlist-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
-                        </div>
+                        {% include 'identity/account/_current_password_field.html.twig' with {id: 'allowlist-password'} only %}
                         <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Save allowlist setting</button>
                     </form>
                 </div>
@@ -177,10 +156,7 @@
                                 {% if password_step_up_available %}
                                     <form data-slot="form" method="post" action="{{ path('account_settings_security_rule_remove', {ruleId: rule.id}) }}" class="w-full space-y-3 sm:w-auto">
                                         <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_security_rule_remove') }}">
-                                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
-                                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="remove-country-password-{{ rule.id }}">Current password</label>
-                                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="remove-country-password-{{ rule.id }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
-                                        </div>
+                                        {% include 'identity/account/_current_password_field.html.twig' with {id: 'remove-country-password-' ~ rule.id} only %}
                                         <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Remove rule</button>
                                     </form>
                                 {% endif %}
@@ -189,7 +165,7 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No country rules are set.</p>
+                {% include 'layout/_empty_state.html.twig' with {class: 'mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground', message: 'No country rules are set.'} only %}
             {% endif %}
         </section>
 
@@ -209,10 +185,7 @@
                         <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="app-password-label">App-password name</label>
                         <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="app-password-label" name="label" type="text" maxlength="80" autocomplete="off" required>
                     </div>
-                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
-                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="app-password-current">Current password</label>
-                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="app-password-current" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
-                    </div>
+                    {% include 'identity/account/_current_password_field.html.twig' with {id: 'app-password-current'} only %}
                     <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Create app password</button>
                 </form>
             {% endif %}
@@ -230,10 +203,7 @@
                                 {% if not app_password.isRevoked() and password_step_up_available %}
                                     <form data-slot="form" method="post" action="{{ path('account_settings_app_password_revoke', {passwordId: app_password.id}) }}" class="w-full space-y-3 sm:w-auto">
                                         <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_app_password_revoke') }}">
-                                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
-                                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="revoke-app-password-{{ app_password.id }}">Current password</label>
-                                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="revoke-app-password-{{ app_password.id }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
-                                        </div>
+                                        {% include 'identity/account/_current_password_field.html.twig' with {id: 'revoke-app-password-' ~ app_password.id} only %}
                                         <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-notice-error-border bg-notice-error-background px-4 py-2 text-sm font-semibold text-notice-error-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Revoke</button>
                                     </form>
                                 {% endif %}
@@ -242,7 +212,7 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No app passwords have been created.</p>
+                {% include 'layout/_empty_state.html.twig' with {class: 'mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground', message: 'No app passwords have been created.'} only %}
             {% endif %}
         </section>
 
@@ -286,10 +256,7 @@
                                 {% if password_step_up_available %}
                                     <form data-slot="form" method="post" action="{{ path('account_settings_webauthn_remove', {credentialId: credential.id}) }}" class="w-full space-y-3 sm:w-auto">
                                         <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_webauthn_remove') }}">
-                                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
-                                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="remove-passkey-password-{{ credential.id }}">Current password</label>
-                                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="remove-passkey-password-{{ credential.id }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
-                                        </div>
+                                        {% include 'identity/account/_current_password_field.html.twig' with {id: 'remove-passkey-password-' ~ credential.id} only %}
                                         <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-notice-error-border bg-notice-error-background px-4 py-2 text-sm font-semibold text-notice-error-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Remove passkey</button>
                                     </form>
                                 {% endif %}
@@ -298,7 +265,7 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No passkeys are registered.</p>
+                {% include 'layout/_empty_state.html.twig' with {class: 'mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground', message: 'No passkeys are registered.'} only %}
             {% endif %}
         </section>
 
@@ -318,9 +285,8 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="mt-4 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No tracked browser sign-ins are available yet.</p>
+                {% include 'layout/_empty_state.html.twig' with {class: 'mt-4 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground', message: 'No tracked browser sign-ins are available yet.'} only %}
             {% endif %}
             <p class="mt-4"><a class="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('account_settings_sessions') }}">Manage sessions</a></p>
         </section>
-    </div>
 {% endblock %}

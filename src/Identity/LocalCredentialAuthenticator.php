@@ -20,6 +20,8 @@ final class LocalCredentialAuthenticator implements IdentityAuthenticatorInterfa
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly EntityManagerInterface $entityManager,
         private readonly IdentityAuditLogger $audit,
+        private readonly AccountSecurityPolicyService $securityPolicies,
+        private readonly WebAuthnAuthentication $webAuthn,
         #[Autowire(service: 'limiter.identity_authentication')]
         private readonly RateLimiterFactoryInterface $limiter,
     ) {
@@ -27,7 +29,7 @@ final class LocalCredentialAuthenticator implements IdentityAuthenticatorInterfa
         $this->dummyAccount->setPasswordHash($this->passwordHasher->hashPassword($this->dummyAccount, random_bytes(32)));
     }
 
-    public function authenticate(string $email, #[\SensitiveParameter] string $password): ?CredentialAuthentication
+    public function authenticate(string $email, #[\SensitiveParameter] string $password, ?string $clientIp = null): ?CredentialAuthentication
     {
         $email = strtolower(trim($email));
         $rateLimit = $this->limiter->create(hash('sha256', $email))->consume();
@@ -48,13 +50,22 @@ final class LocalCredentialAuthenticator implements IdentityAuthenticatorInterfa
             return null;
         }
 
+        if (!$this->securityPolicies->permitsLocalSignIn($account, $clientIp)) {
+            $this->audit->record('account.authentication_policy_failed', $account);
+
+            return null;
+        }
+
         if ($this->passwordHasher->needsRehash($account)) {
             $account->setPasswordHash($this->passwordHasher->hashPassword($account, $password));
             $this->entityManager->flush();
         }
 
-        $this->audit->record('account.authentication_succeeded', $account);
+        $requiresMfa = $account->isTotpEnabled() || $this->webAuthn->hasCredentials($account);
+        if (!$requiresMfa) {
+            $this->audit->record('account.authentication_succeeded', $account);
+        }
 
-        return new CredentialAuthentication($account, $account->isTotpEnabled());
+        return new CredentialAuthentication($account, $requiresMfa);
     }
 }

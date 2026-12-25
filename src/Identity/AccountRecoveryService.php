@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace App\Identity;
 
-use App\Entity\LocalAccount;
 use App\Repository\LocalAccountRepository;
-use DateInterval;
-use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -27,7 +24,7 @@ final readonly class AccountRecoveryService
     ) {
     }
 
-    public function request(string $email, DateTimeImmutable $requestedAt): void
+    public function request(string $email, \DateTimeImmutable $requestedAt): void
     {
         $email = strtolower(trim($email));
 
@@ -42,7 +39,7 @@ final readonly class AccountRecoveryService
 
             $this->entityManager->refresh($account, LockMode::PESSIMISTIC_WRITE);
 
-            if (!$account->isActive() || $account->getPassword() === null) {
+            if (!$account->isActive()) {
                 $this->audit->record('account.recovery_request_rejected');
 
                 return;
@@ -57,7 +54,7 @@ final readonly class AccountRecoveryService
             $token = $this->tokens->issue(
                 $account,
                 TokenPurpose::PasswordRecovery,
-                $now->add(new DateInterval('PT30M')),
+                $now->add(new \DateInterval('PT30M')),
                 $requestedAt,
             );
             $this->entityManager->flush();

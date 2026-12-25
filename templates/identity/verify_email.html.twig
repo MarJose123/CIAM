@@ -3,15 +3,15 @@
 {% block title %}Verify your email{% endblock %}
 
 {% block body %}
-    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
+    <section data-slot="card" data-size="spacious" role="region" class="mx-auto w-full max-w-2xl rounded-xl border border-border bg-surface p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account verification</p>
         <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Verify your email address</h1>
         <p class="mb-7 text-muted-foreground">Confirm the one-time link to activate your account.</p>
         {% if rate_limited %}
-            <twig:Alert variant="destructive" class="notice notice-error my-5">
-                <twig:Alert:Title>Verification temporarily unavailable</twig:Alert:Title>
-                <twig:Alert:Description>Too many attempts were made. Wait a few minutes before trying again.</twig:Alert:Description>
-            </twig:Alert>
+            <div data-slot="alert" role="alert" aria-atomic="true" class="my-5 rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">
+                <p data-slot="alert-title" class="font-semibold">Verification temporarily unavailable</p>
+                <div data-slot="alert-description">Too many attempts were made. Wait a few minutes before trying again.</div>
+            </div>
         {% endif %}
         {% set form_attributes = form.vars.attr|merge({
             method: form.vars.method|lower,
@@ -22,27 +22,28 @@
             class: 'space-y-5',
             'aria-labelledby': 'page-title',
         }) %}
-        <twig:Form {{ ...form_attributes }}>
+        <form data-slot="form"{% include 'identity/_attributes.html.twig' with {attributes: form_attributes} only %}>
             {{ form_errors(form) }}
             {{ form_errors(form._token) }}
-            <twig:Alert variant="info" class="mt-6">
-                <twig:Alert:Title>Confirm your email request</twig:Alert:Title>
-                <twig:Alert:Description>Continue only if you requested this verification email. Otherwise, leave this page without confirming.</twig:Alert:Description>
-            </twig:Alert>
+            <div data-slot="alert" role="status" aria-atomic="true" class="mt-6 rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">
+                <p data-slot="alert-title" class="font-semibold">Confirm your email request</p>
+                <div data-slot="alert-description">Continue only if you requested this verification email. Otherwise, leave this page without confirming.</div>
+            </div>
             {% set confirm = form.confirm.vars %}
             {% set confirm_attributes = confirm.attr|merge({
                 id: confirm.id,
                 name: confirm.full_name,
                 type: 'submit',
                 disabled: confirm.disabled,
-                class: ('min-h-12 w-full ' ~ (confirm.attr.class|default('')))|tailwind_merge,
+                'data-variant': 'default',
+                class: ('inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ' ~ (confirm.attr.class|default('')))|trim,
             }) %}
-            <twig:Button {{ ...confirm_attributes }}>{{ confirm.label }}</twig:Button>
+            <button data-slot="button"{% include 'identity/_attributes.html.twig' with {attributes: confirm_attributes} only %}>{{ confirm.label }}</button>
             {% do form.confirm.setRendered() %}
             {% set token = form._token.vars %}
             {% set token_attributes = token.attr|merge({id: token.id, name: token.full_name, value: token.value, disabled: token.disabled, required: token.required}) %}
-            <twig:Input type="hidden" {{ ...token_attributes }} />
+            <input data-slot="input" type="hidden"{% include 'identity/_attributes.html.twig' with {attributes: token_attributes} only %}>
             {% do form._token.setRendered() %}
-        </twig:Form>
-    </twig:Card>
+        </form>
+    </section>
 {% endblock %}

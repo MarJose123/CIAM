@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Command;
 
 use Defuse\Crypto\Key;
-use OpenSSLAsymmetricKey;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -13,7 +12,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\KernelInterface;
-use Throwable;
 
 #[AsCommand(
     name: 'app:dev:env:init',
@@ -58,7 +56,7 @@ final class InitializeLocalEnvironmentCommand extends Command
                 return Command::FAILURE;
             }
 
-            $template = @file_get_contents($this->projectDir.'/.env.example');
+            $template = @file_get_contents($this->projectDir.'/.env.local.example');
 
             if (!is_string($template)) {
                 throw new \RuntimeException();
@@ -82,7 +80,7 @@ final class InitializeLocalEnvironmentCommand extends Command
             } finally {
                 umask($previousUmask);
             }
-        } catch (Throwable) {
+        } catch (\Throwable) {
             $this->rollback(
                 $createdFiles,
                 $createdDirectories,
@@ -110,7 +108,7 @@ final class InitializeLocalEnvironmentCommand extends Command
 
     private function preflight(): ?int
     {
-        $template = $this->projectDir.'/.env.example';
+        $template = $this->projectDir.'/.env.local.example';
 
         if (is_link($template) || !is_file($template) || !is_readable($template)) {
             throw new \RuntimeException();
@@ -156,7 +154,7 @@ final class InitializeLocalEnvironmentCommand extends Command
             'private_key_type' => OPENSSL_KEYTYPE_RSA,
         ]);
 
-        if (!$privateKey instanceof OpenSSLAsymmetricKey) {
+        if (!$privateKey instanceof \OpenSSLAsymmetricKey) {
             throw new \RuntimeException();
         }
 
@@ -255,7 +253,7 @@ final class InitializeLocalEnvironmentCommand extends Command
     }
 
     /** @param list<string> $createdFiles
-     *  @param list<string> $createdDirectories
+     * @param list<string> $createdDirectories
      */
     private function rollback(
         array $createdFiles,

@@ -10,22 +10,22 @@
     {% set error_status_text = block('error_status') %}
     {% set error_heading_text = block('error_heading') %}
     {% set error_message_text = block('error_message') %}
-    <section data-slot="card" data-size="default" class="{{ ('mx-auto flex w-full max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-10')|tailwind_merge }}" aria-labelledby="error-page-title">
+    <section data-slot="card" data-size="default" class="mx-auto flex w-full max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-surface p-6 text-surface-foreground shadow-sm sm:p-10" aria-labelledby="error-page-title">
         <div class="mb-8 flex items-start gap-4">
-            <div aria-hidden="true" class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted text-primary ring-1 ring-border">
+            <div aria-hidden="true" class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-primary ring-1 ring-border">
                 <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
                     <path d="M12 9v4m0 4h.01" />
                 </svg>
             </div>
-            <p data-slot="badge" class="{{ ('my-0 inline-flex items-center rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold tracking-wide text-foreground')|tailwind_merge }}">{{ error_status_text }}</p>
+            <p data-slot="badge" class="my-0 inline-flex items-center rounded-full border border-border-strong bg-surface-muted px-3 py-1 text-xs font-semibold tracking-wide text-foreground">{{ error_status_text }}</p>
         </div>
         <div class="space-y-3">
-            <h1 id="error-page-title" class="my-0 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{{ error_heading_text }}</h1>
+            <h1 id="error-page-title" class="my-0 text-page-title font-semibold tracking-tight text-foreground">{{ error_heading_text }}</h1>
             <p class="my-0 max-w-prose leading-7 text-muted-foreground">{{ error_message_text }}</p>
         </div>
         <div class="mt-8 border-t border-border pt-6">
-            <a data-slot="button" data-variant="default" data-size="lg" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-primary px-4 text-sm font-medium text-primary-foreground no-underline whitespace-nowrap transition-all hover:bg-primary/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50')|tailwind_merge }}" href="{{ path('browser_identity_home') }}">Return to home</a>
+            <a data-slot="button" data-variant="default" data-size="lg" class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline whitespace-nowrap transition-colors hover:bg-primary-hover" href="{{ path('browser_identity_home') }}">Return to home</a>
         </div>
     </section>
 {% endblock %}

@@ -1,0 +1,129 @@
+<header class="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2 sm:px-6 lg:px-8">
+    <div class="flex min-w-0 flex-1 items-center gap-3">
+        <button
+            type="button"
+            data-sidebar-target="account-sidebar"
+            aria-controls="account-sidebar"
+            aria-expanded="true"
+            aria-label="{{ context == 'account' ? 'Toggle account navigation' : 'Toggle admin navigation' }}"
+            data-action="click->sidebar#toggle"
+            data-slot="button"
+            data-variant="ghost"
+            class="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-4 fill-none stroke-current" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                <path d="M9 4v16"></path>
+            </svg>
+        </button>
+
+        <nav aria-label="Breadcrumb" class="min-w-0">
+            <ol data-slot="breadcrumb-list" class="flex min-w-0 items-center gap-2 text-sm">
+                <li class="shrink-0">
+                    <a href="{{ path(context == 'account' ? 'browser_identity_account' : 'admin_accounts_index') }}" class="text-muted-foreground no-underline hover:text-foreground">
+                        {{ context == 'account' ? 'Account' : 'Organization accounts' }}
+                    </a>
+                </li>
+                <li aria-hidden="true" class="shrink-0 text-muted-foreground">/</li>
+                <li class="min-w-0 truncate font-medium text-foreground">
+                    <span aria-current="page" class="block truncate">{{ currentTitle }}</span>
+                </li>
+            </ol>
+        </nav>
+    </div>
+
+    {% if context == 'account' %}
+        {% set account_display_name = app.user.displayName|default('')|trim %}
+        {% set help_documents = [
+            {label: 'User Guide', url: account_portal_help_user_guide_url|default('')},
+            {label: 'Developer Guide', url: account_portal_help_developer_guide_url|default('')},
+            {label: 'FAQs', url: account_portal_help_faqs_url|default('')},
+            {label: 'Security Best Practices', url: account_portal_help_security_best_practices_url|default('')},
+            {label: 'Contact Us', url: account_portal_help_contact_us_url|default('')},
+        ] %}
+        {% set configured_help_documents = help_documents|filter(document => document.url|default('')|trim|lower starts with 'https://') %}
+
+        <div data-controller="dialog" class="shrink-0">
+            <button
+                type="button"
+                data-dialog-target="trigger"
+                data-action="click->dialog#open"
+                aria-controls="account-menu"
+                aria-expanded="false"
+                aria-label="Open account menu"
+                data-slot="button"
+                data-variant="secondary"
+                class="inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-surface px-2.5 text-foreground shadow-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+                {% if app.user.profilePhotoKey is not empty and app.user.shouldShowProfilePhoto() %}
+                    <img src="{{ path('account_settings_profile_photo') }}" alt="" data-slot="avatar-image" class="size-8 rounded-full object-cover">
+                {% else %}
+                    <span aria-hidden="true" class="flex size-8 items-center justify-center rounded-full bg-primary-muted text-sm font-semibold text-accent-foreground">{{ app.user.displayName|default(app.user.email)|slice(0, 1)|upper }}</span>
+                {% endif %}
+            </button>
+
+            <dialog
+                id="account-menu"
+                aria-labelledby="account-menu-title"
+                data-dialog-target="dialog"
+                data-action="click->dialog#closeOnClickOutside"
+                class="fixed inset-y-0 right-0 m-0 ml-auto h-dvh max-h-dvh w-[min(26rem,100vw)] max-w-none overflow-y-auto border-0 bg-surface p-0 text-surface-foreground shadow-lg backdrop:bg-foreground/30"
+            >
+                <div class="flex min-h-full flex-col">
+                    <header class="flex items-start justify-between gap-4 border-b border-border px-5 py-5">
+                        <div>
+                            <h2 id="account-menu-title" class="text-lg font-semibold">Account menu</h2>
+                            <p class="mt-1 text-sm text-muted-foreground">Account details, help documents, and sign out.</p>
+                        </div>
+                        <button data-slot="button" data-variant="secondary" type="button" data-action="click->dialog#close" autofocus class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-border px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Close</button>
+                    </header>
+
+                    <dl class="flex-1 space-y-4 px-5 py-5">
+                        {% if account_display_name is not empty %}
+                            <div>
+                                <dt class="text-xs font-medium text-muted-foreground">Display name</dt>
+                                <dd class="mt-1 break-words text-sm text-foreground">{{ account_display_name }}</dd>
+                            </div>
+                        {% endif %}
+                        {% if app.user.shouldShowEmailInMenu() %}
+                            <div>
+                                <dt class="text-xs font-medium text-muted-foreground">Email</dt>
+                                <dd class="mt-1 break-all text-sm text-foreground">{{ app.user.email }}</dd>
+                            </div>
+                        {% endif %}
+                        <div>
+                            <dt class="text-xs font-medium text-muted-foreground">Account identifier</dt>
+                            <dd class="mt-1 break-all font-mono text-sm text-foreground">{{ app.user.subjectId }}</dd>
+                        </div>
+                        {% set account_data_center = account_portal_data_center|default('')|trim %}
+                        {% if account_data_center is not empty %}
+                            <div>
+                                <dt class="text-xs font-medium text-muted-foreground">Data center</dt>
+                                <dd class="mt-1 break-words text-sm text-foreground">{{ account_data_center }}</dd>
+                            </div>
+                        {% endif %}
+                    </dl>
+
+                    {% if configured_help_documents is not empty %}
+                        <section class="border-t border-border px-5 py-4" aria-labelledby="account-help-title">
+                            <h3 id="account-help-title" class="mb-2 text-sm font-semibold text-foreground">Help documents</h3>
+                            <ul class="space-y-1">
+                                {% for help_document in configured_help_documents %}
+                                    {% set help_url = help_document.url|trim %}
+                                    <li><a class="inline-flex min-h-11 items-center break-words text-sm text-primary underline-offset-4 hover:underline" href="{{ help_url }}">{{ help_document.label }}</a></li>
+                                {% endfor %}
+                            </ul>
+                        </section>
+                    {% endif %}
+
+                    <footer class="border-t border-border p-5">
+                        <form method="post" action="{{ path('browser_identity_logout') }}" aria-label="Sign out">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                            <button data-slot="button" data-variant="destructive" type="submit" class="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Sign out</button>
+                        </form>
+                    </footer>
+                </div>
+            </dialog>
+        </div>
+    {% endif %}
+</header>

@@ -7,7 +7,6 @@ namespace App\Repository;
 use App\Entity\IdentityToken;
 use App\Entity\LocalAccount;
 use App\Identity\TokenPurpose;
-use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -30,7 +29,7 @@ final class IdentityTokenRepository extends ServiceEntityRepository
     public function hasTokenIssuedAtOrAfter(
         LocalAccount $account,
         TokenPurpose $purpose,
-        DateTimeImmutable $requestedAt,
+        \DateTimeImmutable $requestedAt,
     ): bool {
         return $this->createQueryBuilder('token')
             ->select('token.id')
@@ -48,7 +47,7 @@ final class IdentityTokenRepository extends ServiceEntityRepository
     public function revokeOutstandingForAccount(
         LocalAccount $account,
         TokenPurpose $purpose,
-        DateTimeImmutable $revokedAt,
+        \DateTimeImmutable $revokedAt,
     ): void {
         $this->createQueryBuilder('token')
             ->update()
@@ -63,7 +62,7 @@ final class IdentityTokenRepository extends ServiceEntityRepository
             ->execute();
     }
 
-    public function consume(IdentityToken $token, DateTimeImmutable $consumedAt): bool
+    public function consume(IdentityToken $token, \DateTimeImmutable $consumedAt): bool
     {
         $updated = $this->createQueryBuilder('token')
             ->update()

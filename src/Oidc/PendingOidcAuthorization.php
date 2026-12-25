@@ -7,7 +7,7 @@ namespace App\Oidc;
 final readonly class PendingOidcAuthorization
 {
     /**
-     * @param list<string> $scopes
+     * @param list<string>          $scopes
      * @param array<string, string> $parameters
      */
     public function __construct(

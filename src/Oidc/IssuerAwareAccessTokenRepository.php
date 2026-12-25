@@ -12,11 +12,8 @@ use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
-use LogicException;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
-use UnexpectedValueException;
 
 final class IssuerAwareAccessTokenRepository implements AccessTokenRepositoryInterface
 {
@@ -33,7 +30,7 @@ final class IssuerAwareAccessTokenRepository implements AccessTokenRepositoryInt
         string $apiAudience,
     ) {
         if ($apiAudience === '') {
-            throw new LogicException('The API audience must be configured.');
+            throw new \LogicException('The API audience must be configured.');
         }
 
         $this->apiAudience = $apiAudience;
@@ -53,11 +50,11 @@ final class IssuerAwareAccessTokenRepository implements AccessTokenRepositoryInt
         );
         $request = $this->requests->getCurrentRequest();
         if ($request === null) {
-            throw new LogicException('An access token can only be issued during an HTTP request.');
+            throw new \LogicException('An access token can only be issued during an HTTP request.');
         }
         $issuer = $request->getSchemeAndHttpHost();
         if ($issuer === '') {
-            throw new LogicException('The issuer must be configured.');
+            throw new \LogicException('The issuer must be configured.');
         }
 
         $accessToken = new IssuerAwareAccessTokenEntity(
@@ -101,14 +98,14 @@ final class IssuerAwareAccessTokenRepository implements AccessTokenRepositoryInt
 
         $response = $this->jwks->__invoke();
         if (!is_string($content = $response->getContent())) {
-            throw new UnexpectedValueException('The active signing key is not available in the JWKS provider.');
+            throw new \UnexpectedValueException('The active signing key is not available in the JWKS provider.');
         }
         $keySet = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
         $keys = is_array($keySet) ? ($keySet['keys'] ?? null) : null;
         $firstKey = is_array($keys) ? ($keys[0] ?? null) : null;
         $keyId = is_array($firstKey) ? ($firstKey['kid'] ?? null) : null;
         if (!is_string($keyId) || $keyId === '') {
-            throw new UnexpectedValueException('The active signing key has no key identifier.');
+            throw new \UnexpectedValueException('The active signing key has no key identifier.');
         }
 
         return $this->currentKeyId = $keyId;

@@ -12,7 +12,6 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
-use UnexpectedValueException;
 
 #[AsMessageHandler]
 final readonly class DeliverIdentityEmailHandler
@@ -54,12 +53,12 @@ final readonly class DeliverIdentityEmailHandler
             || array_is_list($payload)
             || count($payload) !== count($fields)
             || array_diff($fields, array_keys($payload)) !== []) {
-            throw new UnexpectedValueException('Invalid identity email payload.');
+            throw new \UnexpectedValueException('Invalid identity email payload.');
         }
 
         foreach ($fields as $field) {
             if (!is_string($payload[$field]) || trim($payload[$field]) === '') {
-                throw new UnexpectedValueException('Invalid identity email payload.');
+                throw new \UnexpectedValueException('Invalid identity email payload.');
             }
         }
 
@@ -68,7 +67,7 @@ final readonly class DeliverIdentityEmailHandler
             || strlen($payload['subject']) > 998
             || strlen($payload['html']) > 65536
             || strlen($payload['text']) > 32768) {
-            throw new UnexpectedValueException('Invalid identity email payload.');
+            throw new \UnexpectedValueException('Invalid identity email payload.');
         }
 
         return [

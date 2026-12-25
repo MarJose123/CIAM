@@ -18,7 +18,7 @@ final class Version20261219210000 extends AbstractMigration
     public function up(Schema $schema): void
     {
         $this->abortIf(
-            !($this->platform instanceof PostgreSQLPlatform),
+            !$this->platform instanceof PostgreSQLPlatform,
             sprintf('This migration only supports PostgreSQL, not %s.', $this->platform::class),
         );
 

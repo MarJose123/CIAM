@@ -3,15 +3,15 @@
 {% block title %}Recover your account{% endblock %}
 
 {% block body %}
-    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
+    <section data-slot="card" data-size="spacious" role="region" class="mx-auto w-full max-w-2xl rounded-xl border border-border bg-surface p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account recovery</p>
         <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Recover your account</h1>
         <p class="mb-7 text-muted-foreground">Enter your email address. If an eligible account exists, we will send recovery instructions.</p>
         {% if rate_limited %}
-            <twig:Alert variant="destructive" class="notice notice-error my-5">
-                <twig:Alert:Title>Recovery temporarily unavailable</twig:Alert:Title>
-                <twig:Alert:Description>Too many requests were made. Wait a few minutes, then request recovery again.</twig:Alert:Description>
-            </twig:Alert>
+            <div data-slot="alert" role="alert" aria-atomic="true" class="my-5 rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">
+                <p data-slot="alert-title" class="font-semibold">Recovery temporarily unavailable</p>
+                <div data-slot="alert-description">Too many requests were made. Wait a few minutes, then request recovery again.</div>
+            </div>
         {% endif %}
         {% set form_attributes = form.vars.attr|merge({
             method: form.vars.method|lower,
@@ -23,7 +23,7 @@
             novalidate: true,
             'aria-labelledby': 'page-title',
         }) %}
-        <twig:Form {{ ...form_attributes }}>
+        <form data-slot="form"{% include 'identity/_attributes.html.twig' with {attributes: form_attributes} only %}>
             {{ form_errors(form) }}
             {{ form_errors(form._token) }}
             {% set email = form.email.vars %}
@@ -39,20 +39,20 @@
                 required: email.required,
                 'aria-invalid': email.errors|length > 0 ? 'true' : false,
                 'aria-describedby': email_described_by ?: null,
-                class: ('min-h-12 rounded-lg bg-background px-4 py-3 text-base shadow-xs ' ~ (email.attr.class|default('')))|tailwind_merge,
+                class: ('min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:bg-control-disabled-background disabled:text-control-disabled-foreground aria-invalid:border-notice-error-border aria-invalid:ring-3 aria-invalid:ring-notice-error-border/20 ' ~ (email.attr.class|default('')))|trim,
             }) %}
-            <twig:Field data-invalid="{{ email.errors|length > 0 ? 'true' : 'false' }}">
-                <twig:Field:Label for="{{ email.id }}">{{ email.label }}</twig:Field:Label>
-                <twig:Input type="email" {{ ...email_attributes }} />
+            <div role="group" data-slot="field" data-orientation="vertical" data-invalid="{{ email.errors|length > 0 ? 'true' : 'false' }}" class="group/field flex w-full flex-col gap-2">
+                <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="{{ email.id }}">{{ email.label }}</label>
+                <input data-slot="input" type="email"{% include 'identity/_attributes.html.twig' with {attributes: email_attributes} only %}>
                 {{ form_errors(form.email) }}
-            </twig:Field>
+            </div>
             {% do form.email.setRendered() %}
             {% set token = form._token.vars %}
             {% set token_attributes = token.attr|merge({id: token.id, name: token.full_name, value: token.value, disabled: token.disabled, required: token.required}) %}
-            <twig:Input type="hidden" {{ ...token_attributes }} />
+            <input data-slot="input" type="hidden"{% include 'identity/_attributes.html.twig' with {attributes: token_attributes} only %}>
             {% do form._token.setRendered() %}
-            <twig:Button class="min-h-12 w-full" type="submit">Send recovery instructions</twig:Button>
-        </twig:Form>
-        <p class="mb-0 mt-7 text-center text-sm"><twig:Button as="a" variant="link" class="min-h-11 px-0" href="{{ path('browser_identity_signin') }}">Return to sign in</twig:Button></p>
-    </twig:Card>
+            <button data-slot="button" data-variant="default" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Send recovery instructions</button>
+        </form>
+        <p class="mb-0 mt-7 text-center text-sm"><a class="inline-flex min-h-11 items-center px-0 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('browser_identity_signin') }}">Return to sign in</a></p>
+    </section>
 {% endblock %}

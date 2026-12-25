@@ -22,31 +22,27 @@ jobs:
           persist-credentials: false
 
       - name: Validate local Compose configuration
-        run: docker compose --env-file .env.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml config --quiet
+        env:
+          IDP_MFA_ENCRYPTION_KEY: ci-test-only
+          MESSENGER_TRANSPORT_DSN: sync://
+          OAUTH_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+          OAUTH_PASSPHRASE: ci-test-only
+          REDIS_PASSWORD: ci-test-only
+        run: docker compose --env-file .env.test -f docker/local/compose.yaml -f docker/local/compose.override.yaml config --quiet
 
       - name: Validate production Compose configuration
-        run: |
-          umask 077
-          trap 'rm -f .env.prod' EXIT
-          printf '%s\n' \
-            'APP_SECRET=ci-test-only' \
-            'DATABASE_URL=postgresql://ci:ci-only@database:5432/identity?serverVersion=16&charset=utf8' \
-            'IDENTITY_FROM_EMAIL=ci@example.test' \
-            'IDENTITY_PUBLIC_BASE_URL=https://idp.invalid' \
-            'IDENTITY_TERMS_POLICY_URL=https://example.invalid/terms' \
-            'IDENTITY_PRIVACY_POLICY_URL=https://example.invalid/privacy' \
-            'IDP_MFA_ENCRYPTION_KEY=ci-test-only' \
-            'MAILER_DSN=null://null' \
-            'OAUTH_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef' \
-            'OAUTH_PASSPHRASE=ci-test-only' \
-            'OAUTH_PRIVATE_KEY_FILE=/dev/null' \
-            'OAUTH_PUBLIC_KEY_FILE=/dev/null' \
-            'POSTGRES_PASSWORD=ci-test-only' \
-            'REDIS_PASSWORD=ci-test-only' \
-            'TRUSTED_HOSTS=^idp.invalid$' \
-            'TRUSTED_PROXIES=127.0.0.1' \
-            > .env.prod
-          docker compose --env-file .env.prod -f docker/production/compose.yaml config --quiet
+        env:
+          IDENTITY_FROM_EMAIL: ci@example.test
+          IDP_MFA_ENCRYPTION_KEY: ci-test-only
+          OAUTH_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+          OAUTH_PASSPHRASE: ci-test-only
+          OAUTH_PRIVATE_KEY_FILE: /dev/null
+          OAUTH_PUBLIC_KEY_FILE: /dev/null
+          POSTGRES_PASSWORD: ci-test-only
+          REDIS_PASSWORD: ci-test-only
+          TRUSTED_HOSTS: ^identity.example.test$
+          TRUSTED_PROXIES: 127.0.0.1
+        run: docker compose --env-file .env.test -f docker/production/compose.yaml config --quiet
 
       - name: Build production image without publishing
         run: docker build --pull --file docker/production/Dockerfile --tag ciam-ci:validation .

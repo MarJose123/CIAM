@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Oidc;
 
 use Ajgarlag\Bundle\OpenIDConnectProviderBundle\OpenIDConnect\SessionSidTrait;
-use DateInterval;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\RefreshTokenEntityInterface;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
@@ -25,7 +24,7 @@ final class OfflineAwareAuthCodeGrant extends AuthCodeGrant
     public function __construct(
         AuthCodeRepositoryInterface $authCodeRepository,
         RefreshTokenRepositoryInterface $refreshTokenRepository,
-        DateInterval $authCodeTTL,
+        \DateInterval $authCodeTTL,
         private readonly RequestStack $requestStack,
         private readonly ResponseFactoryInterface $responseFactory,
         private readonly UriFactoryInterface $uriFactory,

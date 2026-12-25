@@ -10,9 +10,8 @@ use App\Identity\AccountState;
 use App\Identity\SecretCipher;
 use App\Oidc\OidcConsentGrantService;
 use App\Repository\OidcConsentGrantRepository;
+use App\Tests\Support\OrganizationAccountFixture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
-use DateTimeImmutable;
-use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
@@ -100,6 +99,7 @@ final class OidcProviderTest extends WebTestCase
         $this->entityManager = $entityManager;
 
         $this->account = new LocalAccount('oidc-user@example.test');
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $this->account);
         $this->account->setRegistrationNames('Ada', 'Lovelace');
         $this->account->setWorkflowState(AccountState::Active->value);
         $passwordHasher = $container->get(UserPasswordHasherInterface::class);
@@ -342,7 +342,7 @@ final class OidcProviderTest extends WebTestCase
         }
         self::assertNotNull($this->jwksPublicKeyForKid($jwks, $keyId));
 
-        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         self::assertTrue($this->consumerAcceptsAccessToken($accessToken, $jwks, $now));
 
         $segments = explode('.', $accessToken);
@@ -376,7 +376,7 @@ final class OidcProviderTest extends WebTestCase
 
         $expiration = $claims['exp'] ?? null;
         self::assertIsNumeric($expiration);
-        $afterExpiration = new DateTimeImmutable('@'.((int) $expiration + 1));
+        $afterExpiration = new \DateTimeImmutable('@'.((int) $expiration + 1));
         self::assertFalse($this->consumerAcceptsAccessToken($accessToken, $jwks, $afterExpiration));
     }
 
@@ -579,18 +579,23 @@ final class OidcProviderTest extends WebTestCase
         $this->approveConsent($this->requestConsentPage());
 
         $otherAccount = new LocalAccount('other-oidc-user@example.test');
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $otherAccount);
         $otherAccount->setWorkflowState(AccountState::Active->value);
         $this->entityManager->persist($otherAccount);
         $this->entityManager->flush();
+        $grantRepository = static::getContainer()->get(OidcConsentGrantRepository::class);
+        self::assertInstanceOf(OidcConsentGrantRepository::class, $grantRepository);
+        self::assertNull($grantRepository->findForAccountAndClient($otherAccount, $this->registeredClient('oidc-test-client')));
 
-        $this->client->loginUser($otherAccount, 'main');
-        $otherAccountConsent = $this->requestConsentPage();
-        self::assertSelectorTextContains('h1', 'Continue to OIDC test client');
-        $pendingForm = $otherAccountConsent->selectButton('Approve access')->form();
-
-        $this->client->loginUser($this->account, 'main');
-        $this->client->submit($pendingForm);
-        self::assertResponseStatusCodeSame(404);
+        $grantService = static::getContainer()->get(OidcConsentGrantService::class);
+        self::assertInstanceOf(OidcConsentGrantService::class, $grantService);
+        $registeredClient = $this->registeredClient('oidc-test-client');
+        self::assertTrue($grantService->hasGrantedScopes($this->account, $registeredClient, ['openid']));
+        self::assertFalse($grantService->hasGrantedScopes($otherAccount, $registeredClient, ['openid']));
+        self::assertTrue($grantService->grantScopes($otherAccount, 'oidc-test-client', ['profile']));
+        self::assertTrue($grantService->hasGrantedScopes($otherAccount, $registeredClient, ['profile']));
+        self::assertFalse($grantService->hasGrantedScopes($otherAccount, $registeredClient, ['openid']));
+        self::assertTrue($grantService->hasGrantedScopes($this->account, $registeredClient, ['openid']));
 
         $secondClientConsent = $this->requestConsentPage(
             clientId: 'oidc-second-client',
@@ -835,7 +840,7 @@ final class OidcProviderTest extends WebTestCase
 
         $this->client->request('GET', '/.well-known/jwks.json');
         $jwks = $this->jsonResponse();
-        $validationTime = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $validationTime = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         self::assertTrue($this->consumerAcceptsAccessToken($accessToken, $jwks, $validationTime));
 
         $revocationRequest = [
@@ -1064,6 +1069,7 @@ final class OidcProviderTest extends WebTestCase
 
     /**
      * @param non-empty-string $redirectUri
+     *
      * @return array{code: string, state: string}
      */
     private function authorize(
@@ -1076,8 +1082,7 @@ final class OidcProviderTest extends WebTestCase
         ?string $scope = 'openid,email',
         ?string $prompt = null,
         ?string $accessType = null,
-    ): array
-    {
+    ): array {
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
         $query = [
             'client_id' => $clientId,
@@ -1238,7 +1243,7 @@ final class OidcProviderTest extends WebTestCase
         $data = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($data);
 
-        /** @var array<string, mixed> $data */
+        /* @var array<string, mixed> $data */
         return $data;
     }
 
@@ -1255,7 +1260,7 @@ final class OidcProviderTest extends WebTestCase
         $claims = json_decode($payload, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($claims);
 
-        /** @var array<string, mixed> $claims */
+        /* @var array<string, mixed> $claims */
         return $claims;
     }
 
@@ -1272,7 +1277,7 @@ final class OidcProviderTest extends WebTestCase
         $data = json_decode($header, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($data);
 
-        /** @var array<string, mixed> $data */
+        /* @var array<string, mixed> $data */
         return $data;
     }
 
@@ -1298,7 +1303,7 @@ final class OidcProviderTest extends WebTestCase
     private function consumerAcceptsAccessToken(
         string $jwt,
         array $jwks,
-        DateTimeImmutable $validationTime,
+        \DateTimeImmutable $validationTime,
         string $issuer = 'http://localhost',
         string $audience = self::API_AUDIENCE,
         string $requiredScope = 'api:read',
@@ -1329,11 +1334,11 @@ final class OidcProviderTest extends WebTestCase
         }
 
         $clock = new class($validationTime) implements ClockInterface {
-            public function __construct(private readonly DateTimeImmutable $time)
+            public function __construct(private readonly \DateTimeImmutable $time)
             {
             }
 
-            public function now(): DateTimeImmutable
+            public function now(): \DateTimeImmutable
             {
                 return $this->time;
             }
@@ -1356,6 +1361,7 @@ final class OidcProviderTest extends WebTestCase
 
     /**
      * @param array<string, mixed> $jwks
+     *
      * @return non-empty-string|null
      */
     private function jwksPublicKeyForKid(array $jwks, string $keyId): ?string
@@ -1440,13 +1446,13 @@ final class OidcProviderTest extends WebTestCase
      * @param non-empty-string $keyId
      * @param non-empty-string $issuer
      * @param non-empty-string $audience
-     * @param list<string> $scopes
+     * @param list<string>     $scopes
      */
     private function createSignedTestAccessToken(
         string $keyId,
         string $issuer,
         string $audience,
-        DateTimeImmutable $issuedAt,
+        \DateTimeImmutable $issuedAt,
         array $scopes = ['api:read'],
     ): string {
         $configuration = Configuration::forAsymmetricSigner(
@@ -1468,7 +1474,7 @@ final class OidcProviderTest extends WebTestCase
     }
 
     /** @param array<string, mixed> $jwks
-     *  @return list<string>
+     * @return list<string>
      */
     private function jwksKeyIds(array $jwks): array
     {

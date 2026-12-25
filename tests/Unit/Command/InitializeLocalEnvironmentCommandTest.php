@@ -6,7 +6,6 @@ namespace App\Tests\Unit\Command;
 
 use App\Command\InitializeLocalEnvironmentCommand;
 use Defuse\Crypto\Key;
-use OpenSSLAsymmetricKey;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -25,9 +24,9 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
             throw new \RuntimeException('Unable to create test directory.');
         }
 
-        $example = file_get_contents(dirname(__DIR__, 3).'/.env.example');
+        $example = file_get_contents(dirname(__DIR__, 3).'/.env.local.example');
 
-        if (!is_string($example) || file_put_contents($this->projectDir.'/.env.example', $example) === false) {
+        if (!is_string($example) || file_put_contents($this->projectDir.'/.env.local.example', $example) === false) {
             throw new \RuntimeException('Unable to copy the environment template.');
         }
     }
@@ -80,7 +79,7 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
         self::assertStringContainsString('BEGIN ENCRYPTED PRIVATE KEY', $privatePem);
 
         $privateKey = openssl_pkey_get_private($privatePem, $passphrase);
-        self::assertInstanceOf(OpenSSLAsymmetricKey::class, $privateKey);
+        self::assertInstanceOf(\OpenSSLAsymmetricKey::class, $privateKey);
         $details = openssl_pkey_get_details($privateKey);
         self::assertIsArray($details);
         self::assertSame($publicPem, $details['key'] ?? null);
@@ -247,7 +246,7 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
 
     public function testTemplateFailureLeavesNoPartialSecretFiles(): void
     {
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.example', "APP_ENV=dev\n"));
+        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.local.example', "APP_ENV=dev\n"));
 
         $tester = $this->runCommand();
 

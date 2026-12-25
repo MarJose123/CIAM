@@ -353,7 +353,6 @@ final class IdentityController extends AbstractController
         return !$limiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted();
     }
 
-
     private function isValidEmail(string $email): bool
     {
         return strlen($email) <= 254 && filter_var(trim($email), FILTER_VALIDATE_EMAIL) !== false;

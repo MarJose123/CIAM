@@ -5,9 +5,9 @@
 {% block main_layout %}grid place-content-center{% endblock %}
 
 {% block body %}
-    <twig:Card role="region" class="mx-auto grid w-full max-w-5xl gap-0 overflow-hidden rounded-2xl p-0 text-foreground shadow-sm lg:grid-cols-[1.08fr_0.92fr]" aria-labelledby="page-title">
+    <section data-slot="card" data-size="split" role="region" class="mx-auto grid w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-foreground shadow-sm lg:grid-cols-[1.08fr_0.92fr]" aria-labelledby="page-title">
         <div class="p-6 sm:p-10">
-            <div class="mb-8 flex items-center gap-3" aria-label="Centralized Identity">
+            <div class="mb-8 flex items-center gap-3">
                 <span class="grid size-11 place-items-center rounded-xl bg-primary text-sm font-black text-primary-foreground shadow-sm" aria-hidden="true">CI</span>
                 <span class="text-sm font-bold tracking-wide text-foreground">CENTRALIZED IDENTITY</span>
             </div>
@@ -15,26 +15,26 @@
             <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Sign in</h1>
             <p class="mb-7 text-muted-foreground">Continue securely to your connected applications.</p>
         {% if has_error %}
-            <twig:Alert variant="destructive" class="notice notice-error my-5">
-                <twig:Alert:Title>Sign-in unsuccessful</twig:Alert:Title>
-                <twig:Alert:Description>Check your email address and password, then try again.</twig:Alert:Description>
-            </twig:Alert>
+            <div data-slot="alert" role="alert" aria-atomic="true" class="my-5 rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">
+                <p data-slot="alert-title" class="font-semibold">Sign-in unsuccessful</p>
+                <div data-slot="alert-description">Check your email address and password, then try again.</div>
+            </div>
         {% endif %}
-        <twig:Form class="space-y-5" method="post" action="{{ path('browser_identity_signin') }}" aria-labelledby="page-title" data-email-first-signin data-has-error="{{ has_error ? 'true' : 'false' }}">
-            <twig:Field orientation="vertical" data-signin-step="email">
-                <twig:Field:Label for="email">Email address</twig:Field:Label>
-                <twig:Input class="min-h-12 rounded-lg bg-background px-4 py-3 text-base shadow-xs" id="email" name="email" type="email" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" maxlength="254" value="{{ last_username }}" required />
-                <twig:Button class="min-h-12 w-full" type="button" data-signin-next hidden>Continue</twig:Button>
-            </twig:Field>
-            <twig:Field orientation="vertical" data-signin-step="password">
-                <div class="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-4 py-2" data-signin-email-summary hidden>
+        <form data-slot="form" class="space-y-5" method="post" action="{{ path('browser_identity_signin') }}" aria-labelledby="page-title" data-email-first-signin data-has-error="{{ has_error ? 'true' : 'false' }}">
+            <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2" data-signin-step="email">
+                <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="email">Email address</label>
+                <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="email" name="email" type="email" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" maxlength="254" value="{{ last_username }}" required>
+                <button data-slot="button" data-variant="default" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" data-signin-next hidden>Continue</button>
+            </div>
+            <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2" data-signin-step="password">
+                <div class="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-surface-muted px-4 py-2" data-signin-email-summary hidden>
                     <p class="m-0 min-w-0 break-all text-sm font-medium text-foreground" data-signin-email-value></p>
-                    <twig:Button variant="link" class="min-h-12 shrink-0 px-2 text-sm" type="button" data-signin-back>Change</twig:Button>
+                    <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex min-h-12 shrink-0 items-center justify-center px-2 text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" data-signin-back>Change</button>
                 </div>
-                <twig:Field:Label for="password">Password</twig:Field:Label>
+                <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="password">Password</label>
                 <div class="relative">
-                    <twig:Input class="min-h-12 rounded-lg bg-background px-4 py-3 pr-14 text-base shadow-xs" id="password" name="password" type="password" autocomplete="current-password" enterkeyhint="done" maxlength="1024" required />
-                    <twig:Button size="icon" variant="ghost" class="absolute inset-y-0 right-0 min-h-12 min-w-12 rounded-r-lg text-muted-foreground" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false">
+                    <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 pr-14 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="password" name="password" type="password" autocomplete="current-password" enterkeyhint="done" maxlength="1024" required>
+                    <button data-slot="button" data-variant="ghost" class="absolute inset-y-0 right-0 inline-flex min-h-12 min-w-12 items-center justify-center rounded-r-lg bg-transparent text-muted-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false">
                         <svg class="size-5" data-password-icon="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false">
                             <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
                             <circle cx="12" cy="12" r="2.5"/>
@@ -44,17 +44,17 @@
                             <circle cx="12" cy="12" r="2.5"/>
                             <path d="m3 3 18 18"/>
                         </svg>
-                    </twig:Button>
+                    </button>
                 </div>
-            </twig:Field>
-            <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+            </div>
+            <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token }}">
             <p class="sr-only" data-signin-status role="status" aria-live="polite" aria-atomic="true"></p>
-            <twig:Button class="min-h-12 w-full" type="submit" data-signin-submit>Sign in</twig:Button>
-        </twig:Form>
+            <button data-slot="button" data-variant="default" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit" data-signin-submit>Sign in</button>
+        </form>
         {% include 'identity/_social_providers.html.twig' with {social_providers: social_providers} %}
         <div class="mt-6 flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-            <twig:Button as="a" variant="link" class="min-h-11 px-0" href="{{ path('browser_identity_recovery_request') }}">Forgot your password?</twig:Button>
-            <p class="m-0 text-muted-foreground">New here? <twig:Button as="a" variant="link" class="min-h-11 px-0" href="{{ path('browser_identity_register') }}">Create an account</twig:Button>.</p>
+            <a class="inline-flex min-h-11 items-center px-0 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('browser_identity_recovery_request') }}">Forgot your password?</a>
+            <p class="m-0 text-muted-foreground">New here? <a class="inline-flex min-h-11 items-center px-0 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('browser_identity_register') }}">Create an account</a>.</p>
         </div>
         </div>
         <aside class="relative hidden min-h-[34rem] flex-col justify-between overflow-hidden bg-primary p-8 text-primary-foreground lg:flex lg:p-10" aria-label="Secure access information">
@@ -85,10 +85,10 @@
                         <path d="m11 16 3.2 3.2L21.5 12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
                     </svg>
                 </div>
-                <h2 class="mb-3 text-3xl font-bold tracking-tight text-white">One sign-in. Your connected apps.</h2>
+                <h2 class="mb-3 text-3xl font-bold tracking-tight text-primary-foreground">One sign-in. Your connected apps.</h2>
                 <p class="m-0 text-base leading-7 text-primary-foreground/80">Your identity stays with this service while you securely access applications that trust it.</p>
             </div>
             <p class="relative m-0 text-xs text-primary-foreground/70">Protected by your account security settings.</p>
         </aside>
-    </twig:Card>
+    </section>
 {% endblock %}

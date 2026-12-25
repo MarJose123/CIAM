@@ -1,4 +1,25 @@
+parameters:
+    browser_test_clock_state_file_default: ''
+
 services:
+    Symfony\Component\Clock\MockClock:
+        arguments:
+            - '2026-12-22 12:00:00 UTC'
+        public: true
+
+    App\Tests\Support\Clock\TestAwareClock:
+        autowire: true
+        arguments:
+            $stateFile: '%env(default:browser_test_clock_state_file_default:BROWSER_TEST_CLOCK_STATE_FILE)%'
+
+    Psr\Clock\ClockInterface:
+        alias: App\Tests\Support\Clock\TestAwareClock
+
+    App\Tests\Support\Controller\:
+        resource: '../tests/Support/Controller/'
+        autowire: true
+        tags: ['controller.service_arguments']
+
     App\Identity\LegalPolicyConfiguration:
         arguments:
             $termsUrl: 'https://terms.example.test/policy'

@@ -1,0 +1,22 @@
+{% extends 'identity/account/layout.html.twig' %}
+
+{% block title %}Verify email address{% endblock %}
+
+{% block account_content %}
+    <div class="mx-auto w-full max-w-2xl">
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-8" aria-labelledby="email-verification-title">
+            <p class="mb-2 inline-flex rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold tracking-wide text-muted-foreground">Profile</p>
+            <h1 id="email-verification-title" class="m-0 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Verify email address</h1>
+            {% if usable and token %}
+                <p class="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">Confirm this address to replace your current account email. Your existing email remains active until you confirm.</p>
+                <form data-slot="form" method="post" action="{{ path('account_settings_email_verify', {token: token}) }}" class="mt-6">
+                    <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_email_verify') }}">
+                    <button data-slot="button" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Confirm email change</button>
+                </form>
+            {% else %}
+                <div data-slot="alert" role="status" aria-atomic="true" class="mt-3 rounded-lg border border-notice-warning-border bg-notice-warning-background p-4 text-sm text-notice-warning-foreground">This verification link is invalid, expired, already used, or belongs to a different account. Request a new link from your profile if needed.</div>
+                <p class="mt-5"><a class="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto" href="{{ path('account_settings_profile') }}">Return to profile</a></p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

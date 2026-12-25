@@ -12,10 +12,8 @@ use App\Identity\IdentityMailer;
 use App\Identity\SecretCipher;
 use App\Message\DeliverIdentityEmail;
 use App\MessageHandler\DeliverIdentityEmailHandler;
-use DateTimeImmutable;
 use Defuse\Crypto\Key;
 use Doctrine\ORM\EntityManagerInterface;
-use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
@@ -28,7 +26,6 @@ use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\RawMessage;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use UnexpectedValueException;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
@@ -43,8 +40,7 @@ final class IdentityEmailDeliveryTest extends TestCase
         string $buttonLabel,
         string $purpose,
         string $token,
-    ): void
-    {
+    ): void {
         $cipher = $this->cipher();
         $email = 'identity-recipient@example.test';
         $queuedMessage = null;
@@ -112,7 +108,7 @@ final class IdentityEmailDeliveryTest extends TestCase
             'browser_identity_verify',
             'Verify your identity-provider email address',
             'Verify email address',
-            'This link is for verifying your email. If you did not create an account, you can ignore this message.',
+            'Confirm this email address for your identity-provider account',
             str_repeat('a', 64),
         ];
         yield 'invitation' => [
@@ -135,7 +131,7 @@ final class IdentityEmailDeliveryTest extends TestCase
 
     public function testIdentityMailerRejectsNonHttpsProductionOrigin(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         new IdentityMailer(
             $this->createStub(MessageBusInterface::class),
@@ -150,7 +146,7 @@ final class IdentityEmailDeliveryTest extends TestCase
 
     public function testEmailRendererRejectsUnknownTemplateNames(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         $this->emailRenderer()->render('../identity/login', 'https://identity.example.test/link');
     }
@@ -194,7 +190,7 @@ final class IdentityEmailDeliveryTest extends TestCase
                 && $event->getAccount() === null));
         $entityManager->expects(self::once())->method('flush');
         $clock = $this->createMock(ClockInterface::class);
-        $clock->expects(self::once())->method('now')->willReturn(new DateTimeImmutable('2026-01-01T00:00:00+00:00'));
+        $clock->expects(self::once())->method('now')->willReturn(new \DateTimeImmutable('2026-01-01T00:00:00+00:00'));
 
         $this->expectExceptionObject($exception);
         (new DeliverIdentityEmailHandler($mailer, $cipher, $this->auditLogger($entityManager, $clock)))($this->message($cipher));
@@ -218,7 +214,7 @@ final class IdentityEmailDeliveryTest extends TestCase
             $this->createStub(ClockInterface::class),
         );
 
-        $this->expectException(UnexpectedValueException::class);
+        $this->expectException(\UnexpectedValueException::class);
         (new DeliverIdentityEmailHandler($mailer, $cipher, $audit))($message);
     }
 
@@ -235,7 +231,7 @@ final class IdentityEmailDeliveryTest extends TestCase
         $mailer = $this->createMock(MailerInterface::class);
         $mailer->expects(self::never())->method('send');
 
-        $this->expectException(UnexpectedValueException::class);
+        $this->expectException(\UnexpectedValueException::class);
         (new DeliverIdentityEmailHandler(
             $mailer,
             $cipher,
@@ -264,8 +260,7 @@ final class IdentityEmailDeliveryTest extends TestCase
         SecretCipher $cipher,
         ?string $html = null,
         ?string $text = null,
-    ): DeliverIdentityEmail
-    {
+    ): DeliverIdentityEmail {
         $html ??= '<p>A private token: '.str_repeat('b', 64).'</p>';
         $text ??= 'A private token: '.str_repeat('b', 64);
 
@@ -295,6 +290,7 @@ final class IdentityEmailDeliveryTest extends TestCase
             $clock,
             $this->createStub(RateLimiterFactoryInterface::class),
             $this->createStub(RateLimiterFactoryInterface::class),
+            'test-only-reference-key',
         );
     }
 }

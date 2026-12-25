@@ -4,45 +4,59 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Identity;
 
-use App\Entity\IdentityToken;
 use App\Entity\AccountLegalConsent;
+use App\Entity\IdentityAuditEvent;
+use App\Entity\IdentityToken;
 use App\Entity\LocalAccount;
+use App\Entity\Organization;
 use App\Identity\AccountLifecycleService;
+use App\Identity\AccountReauthenticationService;
 use App\Identity\AccountRecoveryService;
+use App\Identity\AccountSettingsService;
 use App\Identity\AccountState;
 use App\Identity\IdentityAuditLogger;
 use App\Identity\IdentityMailer;
 use App\Identity\IdentityTokenManager;
 use App\Identity\LegalConsentAcknowledgement;
+use App\Identity\LegalConsentRetentionPolicy;
 use App\Identity\LegalPolicy;
 use App\Identity\LegalPolicyConfiguration;
 use App\Identity\LocalCredentialAuthenticator;
+use App\Identity\OrganizationAuthorizationService;
+use App\Identity\OrganizationMembershipService;
 use App\Identity\PasswordPolicy;
+use App\Identity\ProfilePhotoStorage;
 use App\Identity\SecretCipher;
 use App\Identity\SocialProvider;
 use App\Identity\TokenPurpose;
 use App\Identity\TotpMfaService;
 use App\Message\RequestPasswordRecovery;
 use App\MessageHandler\RequestPasswordRecoveryHandler;
+use App\Repository\AccountLegalConsentRepository;
+use App\Repository\IdentityAuditEventRepository;
 use App\Repository\IdentityTokenRepository;
 use App\Repository\LocalAccountRepository;
 use App\Repository\SocialIdentityRepository;
+use App\Tests\Support\OrganizationAccountFixture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
 use Doctrine\DBAL\Driver\AbstractException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use DomainException;
 use OTPHP\TOTP;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Workflow\Exception\LogicException as WorkflowLogicException;
 use Symfony\Component\Workflow\Registry;
@@ -133,6 +147,7 @@ final class IdentityLifecycleTest extends KernelTestCase
         $lifecycle = $this->service(AccountLifecycleService::class);
         $tokens = $this->service(IdentityTokenManager::class);
         $tokenRepository = $this->service(IdentityTokenRepository::class);
+        $auditEvents = $this->service(IdentityAuditEventRepository::class);
         $clock = $this->service(ClockInterface::class);
 
         $lifecycle->register('Alice@Example.test', 'a sufficiently long password', 'Alice', 'Example', $this->legalConsentAcknowledgement());
@@ -142,8 +157,16 @@ final class IdentityLifecycleTest extends KernelTestCase
         self::assertSame('Alice', $account->getGivenName());
         self::assertSame('Example', $account->getFamilyName());
         self::assertSame('Alice Example', $account->getDisplayName());
+        self::assertNull($account->getOrganizationOrNull());
+        $signupEvent = $this->entityManager->getRepository(IdentityAuditEvent::class)->findOneBy([
+            'account' => $account,
+            'eventType' => 'account.self_signup',
+        ]);
+        self::assertInstanceOf(IdentityAuditEvent::class, $signupEvent);
+        self::assertNull($signupEvent->getOrganization());
         $consent = $this->entityManager->getRepository(AccountLegalConsent::class)->findOneBy(['account' => $account]);
         self::assertInstanceOf(AccountLegalConsent::class, $consent);
+        self::assertNull($consent->getOrganization());
         self::assertSame(hash('sha256', 'https://terms.example.test/policy'), $consent->getTermsPolicyIdentifier());
         self::assertSame('url-derived', $consent->getTermsPolicyVersion());
         self::assertSame(hash('sha256', 'https://privacy.example.test/policy'), $consent->getPrivacyPolicyIdentifier());
@@ -161,7 +184,31 @@ final class IdentityLifecycleTest extends KernelTestCase
         self::assertNotSame($verificationToken, $storedToken->getTokenHash());
 
         self::assertTrue($lifecycle->verifyEmail($verificationToken));
-        self::assertSame(AccountState::Active, $account->getState());
+        $this->entityManager->clear();
+        $verifiedAccount = $this->accounts->findByEmail('alice@example.test');
+        self::assertNotNull($verifiedAccount);
+        self::assertSame(AccountState::Active, $verifiedAccount->getState());
+        $verifiedOrganization = $verifiedAccount->getOrganization();
+        self::assertSame('Example', $verifiedOrganization->getName());
+        $verifiedSignupEvent = $this->entityManager->getRepository(IdentityAuditEvent::class)->findOneBy([
+            'account' => $verifiedAccount,
+            'eventType' => 'account.self_signup',
+        ]);
+        self::assertInstanceOf(IdentityAuditEvent::class, $verifiedSignupEvent);
+        self::assertSame($verifiedOrganization->getId(), $verifiedSignupEvent->getOrganization()?->getId());
+        $verifiedSignupEventId = $verifiedSignupEvent->getId();
+        self::assertNotNull($verifiedSignupEventId);
+        $retentionCutoff = $clock->now()->modify('+1 day');
+        self::assertGreaterThan(0, $auditEvents->countExpiredForOrganization($verifiedOrganization, $retentionCutoff));
+        self::assertGreaterThan(0, $auditEvents->deleteExpiredForOrganization($verifiedOrganization, $retentionCutoff));
+        $remainingSignupEvents = filter_var($this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM identity_audit_events WHERE id = :id',
+            ['id' => $verifiedSignupEventId],
+        ), FILTER_VALIDATE_INT);
+        self::assertSame(0, $remainingSignupEvents);
+        $verifiedConsent = $this->service(AccountLegalConsentRepository::class)->findForAccount($verifiedAccount);
+        self::assertNotNull($verifiedConsent);
+        self::assertSame($verifiedOrganization->getId(), $verifiedConsent->getOrganization()?->getId());
         self::assertFalse($lifecycle->verifyEmail($verificationToken));
 
         $lifecycle->register(
@@ -185,6 +232,107 @@ final class IdentityLifecycleTest extends KernelTestCase
         self::assertFalse($lifecycle->verifyEmail($expiredToken));
     }
 
+    public function testFullyMigratedSchemaAllowsOrganizationlessSignupConsentUntilVerification(): void
+    {
+        $email = sprintf('migrated-signup-%s@example.test', bin2hex(random_bytes(6)));
+        $lifecycle = $this->service(AccountLifecycleService::class);
+        self::assertTrue($lifecycle->register(
+            $email,
+            'a sufficiently long password',
+            'Migrated',
+            'Signup',
+            $this->legalConsentAcknowledgement(),
+        ));
+
+        $account = $this->accounts->findByEmail($email);
+        self::assertNotNull($account);
+        self::assertNull($account->getOrganizationOrNull());
+        $consent = $this->service(AccountLegalConsentRepository::class)->findForAccount($account);
+        self::assertInstanceOf(AccountLegalConsent::class, $consent);
+        self::assertNull($consent->getOrganization());
+
+        $clock = $this->service(ClockInterface::class);
+        $token = $this->service(IdentityTokenManager::class)->issue(
+            $account,
+            TokenPurpose::EmailVerification,
+            $clock->now()->modify('+1 hour'),
+        );
+        $this->entityManager->flush();
+        self::assertTrue($lifecycle->verifyEmail($token));
+        self::assertTrue($account->hasVerifiedPrimaryEmail());
+        $accountOrganization = $account->getOrganizationOrNull();
+        self::assertInstanceOf(Organization::class, $accountOrganization);
+        $consentOrganization = $consent->getOrganization();
+        self::assertInstanceOf(Organization::class, $consentOrganization);
+        self::assertSame($accountOrganization->getId(), $consentOrganization->getId());
+    }
+
+    public function testLocalAndSocialSignupWorkWithoutADefaultOrganization(): void
+    {
+        $this->entityManager->getConnection()->executeStatement('TRUNCATE TABLE organizations CASCADE');
+        $this->entityManager->clear();
+
+        $lifecycle = $this->service(AccountLifecycleService::class);
+        $tokens = $this->service(IdentityTokenManager::class);
+        $clock = $this->service(ClockInterface::class);
+
+        self::assertTrue($lifecycle->register(
+            'no-default-local@example.test',
+            'a sufficiently long password',
+            'Local',
+            'Signup',
+            $this->legalConsentAcknowledgement(),
+        ));
+        $localAccount = $this->accounts->findByEmail('no-default-local@example.test');
+        self::assertNotNull($localAccount);
+        self::assertNull($localAccount->getOrganizationOrNull());
+        $localToken = $tokens->issue(
+            $localAccount,
+            TokenPurpose::EmailVerification,
+            $clock->now()->modify('+1 hour'),
+        );
+        $this->entityManager->flush();
+        self::assertTrue($lifecycle->verifyEmail($localToken));
+        $this->entityManager->clear();
+        $localAccount = $this->accounts->findByEmail('no-default-local@example.test');
+        self::assertNotNull($localAccount);
+        self::assertSame('Signup', $localAccount->getOrganization()->getName());
+        $localSignupEvent = $this->entityManager->getRepository(IdentityAuditEvent::class)->findOneBy([
+            'account' => $localAccount,
+            'eventType' => 'account.self_signup',
+        ]);
+        self::assertInstanceOf(IdentityAuditEvent::class, $localSignupEvent);
+        self::assertSame($localAccount->getOrganization()->getId(), $localSignupEvent->getOrganization()?->getId());
+
+        $socialAccount = $lifecycle->registerFromSocial(
+            SocialProvider::Google,
+            'no-default-social-subject',
+            'no-default-social@example.test',
+            'Social',
+            'Signup',
+            $this->legalConsentAcknowledgement(),
+        );
+        self::assertInstanceOf(LocalAccount::class, $socialAccount);
+        self::assertNull($socialAccount->getOrganizationOrNull());
+        $socialToken = $tokens->issue(
+            $socialAccount,
+            TokenPurpose::EmailVerification,
+            $clock->now()->modify('+1 hour'),
+        );
+        $this->entityManager->flush();
+        self::assertTrue($lifecycle->verifyEmail($socialToken));
+        $this->entityManager->clear();
+        $socialAccount = $this->accounts->findByEmail('no-default-social@example.test');
+        self::assertNotNull($socialAccount);
+        self::assertSame('Signup', $socialAccount->getOrganization()->getName());
+        $socialSignupEvent = $this->entityManager->getRepository(IdentityAuditEvent::class)->findOneBy([
+            'account' => $socialAccount,
+            'eventType' => 'account.social_signup',
+        ]);
+        self::assertInstanceOf(IdentityAuditEvent::class, $socialSignupEvent);
+        self::assertSame($socialAccount->getOrganization()->getId(), $socialSignupEvent->getOrganization()?->getId());
+    }
+
     public function testInvitationExpiryAcceptanceAndAuthenticationEnforcement(): void
     {
         $workflowRegistry = $this->service(Registry::class);
@@ -193,6 +341,7 @@ final class IdentityLifecycleTest extends KernelTestCase
         $clock = $this->service(ClockInterface::class);
 
         $expiredInvitation = new LocalAccount('expired-invitation@example.test');
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $expiredInvitation);
         $workflowRegistry->get($expiredInvitation, 'identity_account')->apply($expiredInvitation, 'admin_invite');
         $this->entityManager->persist($expiredInvitation);
         $expiredToken = $tokens->issue($expiredInvitation, TokenPurpose::Invitation, $clock->now()->modify('-1 second'));
@@ -215,6 +364,7 @@ final class IdentityLifecycleTest extends KernelTestCase
         ));
 
         $invited = new LocalAccount('invited@example.test');
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $invited);
         $workflowRegistry->get($invited, 'identity_account')->apply($invited, 'admin_invite');
         $this->entityManager->persist($invited);
         $validToken = $tokens->issue($invited, TokenPurpose::Invitation, $clock->now()->modify('+1 day'));
@@ -330,13 +480,11 @@ final class IdentityLifecycleTest extends KernelTestCase
         $token = $tokens->issue($account, TokenPurpose::PasswordRecovery, $clock->now()->modify('+30 minutes'));
         $this->entityManager->flush();
 
-        $checker = $this->createMock(AuthorizationCheckerInterface::class);
-        $checker->expects(self::exactly(2))->method('isGranted')->with('ROLE_ADMIN')->willReturn(true);
-        static::getContainer()->set(AuthorizationCheckerInterface::class, $checker);
-
+        $owner = $this->authenticateAsDefaultOrganizationOwner();
+        $session = $this->sessionWithFreshStepUp($owner);
         $lifecycle = $this->service(AccountLifecycleService::class);
-        $lifecycle->disable($account);
-        $lifecycle->activate($account);
+        $lifecycle->disable($owner, $account, $session);
+        $lifecycle->activate($owner, $account, $session);
 
         self::assertSame(AccountState::Active, $account->getState());
         self::assertSame(1, $account->getSecurityVersion());
@@ -361,6 +509,7 @@ final class IdentityLifecycleTest extends KernelTestCase
             $account,
             TokenPurpose::PasswordRecovery,
             $clock->now()->modify('+30 minutes'),
+            $clock->now()->modify('-1 second'),
         );
         $this->entityManager->flush();
         $firstRequestAt = $clock->now();
@@ -476,9 +625,8 @@ final class IdentityLifecycleTest extends KernelTestCase
     public function testInvitationRollsBackWhenInvitationEmailDispatchFails(): void
     {
         $email = sprintf('invite-dispatch-failure-%s@example.test', bin2hex(random_bytes(6)));
-        $checker = $this->createMock(AuthorizationCheckerInterface::class);
-        $checker->expects(self::once())->method('isGranted')->with('ROLE_ADMIN')->willReturn(true);
-        static::getContainer()->set(AuthorizationCheckerInterface::class, $checker);
+        $owner = $this->authenticateAsDefaultOrganizationOwner();
+        $session = $this->sessionWithFreshStepUp($owner);
 
         $messageBus = $this->createMock(MessageBusInterface::class);
         $messageBus->expects(self::once())
@@ -487,7 +635,7 @@ final class IdentityLifecycleTest extends KernelTestCase
         static::getContainer()->set(MessageBusInterface::class, $messageBus);
 
         try {
-            $this->service(AccountLifecycleService::class)->invite($email);
+            $this->service(AccountLifecycleService::class)->invite($owner, $email, $session);
             self::fail('Invitation should fail when email dispatch fails.');
         } catch (\RuntimeException $exception) {
             self::assertSame('temporary dispatch failure', $exception->getMessage());
@@ -498,12 +646,13 @@ final class IdentityLifecycleTest extends KernelTestCase
         $this->entityManager = $this->service(EntityManagerInterface::class);
         $this->accounts = new LocalAccountRepository($registry);
 
-        $this->assertAccountCreationWasRolledBack($email, 'account.invited');
+        $this->assertAccountCreationWasRolledBack($email, 'organization.member_invited');
     }
 
     public function testSelfSignupHashesPasswordBeforeCheckingForDuplicateAccount(): void
     {
         $account = new LocalAccount('duplicate-signup@example.test');
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $account);
         $account->setWorkflowState(AccountState::Active->value);
         $account->setPasswordHash('existing password hash');
         $this->entityManager->persist($account);
@@ -573,33 +722,89 @@ final class IdentityLifecycleTest extends KernelTestCase
         self::assertFalse($mfa->verifyChallenge($account, $nextCode));
     }
 
-    public function testAdminProvisioningRequiresAdministratorAuthorization(): void
+    public function testProvisioningRequiresAnOrganizationOwner(): void
     {
-        $checker = $this->createMock(AuthorizationCheckerInterface::class);
-        $checker->expects(self::once())->method('isGranted')->with('ROLE_ADMIN')->willReturn(true);
-        static::getContainer()->set(AuthorizationCheckerInterface::class, $checker);
-
-        $account = $this->service(AccountLifecycleService::class)->provision(
-            'provisioned@example.test',
-            'provisioned account password',
+        $member = $this->activeAccount('non-owner-provisioner@example.test');
+        $member->setRoles(['ROLE_SUPER_ADMIN']);
+        $this->entityManager->flush();
+        $session = $this->sessionWithFreshStepUp($member);
+        $this->service(TokenStorageInterface::class)->setToken(
+            new UsernamePasswordToken($member, 'main', $member->getRoles()),
         );
+        self::assertNotSame($member->getId(), $member->getOrganization()->getOwnerAccount()->getId());
 
-        self::assertSame(AccountState::Active, $account->getState());
-        self::assertNotSame('provisioned account password', $account->getPassword());
+        $this->expectException(AccessDeniedException::class);
+
+        $this->service(AccountLifecycleService::class)->provision(
+            owner: $member,
+            email: 'provisioned@example.test',
+            givenName: 'Unauthorized',
+            familyName: 'Account',
+            password: 'provisioned account password',
+            session: $session,
+        );
     }
 
-    public function testAdminInvitationTreatsConcurrentEmailConstraintViolationAsDuplicate(): void
+    public function testProvisionedActiveAccountRemainsUnverifiedAndCannotReceiveOwnership(): void
+    {
+        $owner = $this->authenticateAsDefaultOrganizationOwner();
+        $session = $this->sessionWithFreshStepUp($owner);
+        $provisioned = $this->service(AccountLifecycleService::class)->provision(
+            owner: $owner,
+            email: 'unverified-provision@example.test',
+            givenName: 'Unverified',
+            familyName: 'Provision',
+            password: 'a sufficiently long provision password',
+            session: $session,
+        );
+
+        self::assertTrue($provisioned->isActive());
+        self::assertFalse($provisioned->hasVerifiedPrimaryEmail());
+        $organization = $provisioned->getOrganization();
+        $provisionedId = $provisioned->getId();
+        self::assertNotNull($provisionedId);
+
+        try {
+            $this->service(\App\Identity\OrganizationOwnershipService::class)->requestTransfer(
+                $owner,
+                $provisionedId,
+                $session,
+            );
+            self::fail('Ownership transfer requests must reject active accounts with unverified primary email.');
+        } catch (AccessDeniedException) {
+            self::assertFalse($provisioned->hasVerifiedPrimaryEmail());
+        }
+
+        try {
+            $organization->transferOwnershipTo($provisioned);
+            self::fail('An active but unverified account must not become an organization owner.');
+        } catch (\InvalidArgumentException) {
+            self::assertSame($owner->getId(), $organization->getOwnerAccount()->getId());
+        }
+
+        $provisioned->markPrimaryEmailVerified($this->service(ClockInterface::class)->now());
+        $organization->transferOwnershipTo($provisioned);
+        self::assertSame($provisioned->getId(), $organization->getOwnerAccount()->getId());
+    }
+
+    public function testOwnerInvitationTreatsConcurrentEmailConstraintViolationAsDuplicate(): void
     {
         $exception = $this->uniqueConstraintViolation('UNIQUE constraint failed: local_accounts.email');
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::once())
             ->method('wrapInTransaction')
             ->willThrowException($exception);
+        $owner = $this->authenticateAsDefaultOrganizationOwner();
+        $session = $this->sessionWithFreshStepUp($owner);
 
-        self::assertFalse($this->lifecycleWithEntityManager($entityManager)->invite('race-invite@example.test'));
+        self::assertFalse($this->lifecycleWithEntityManager($entityManager)->invite(
+            $owner,
+            'race-invite@example.test',
+            $session,
+        ));
     }
 
-    public function testAdminProvisioningConvertsConcurrentEmailConstraintViolationToDomainConflict(): void
+    public function testOwnerProvisioningConvertsConcurrentEmailConstraintViolationToDomainConflict(): void
     {
         $exception = $this->uniqueConstraintViolation(
             'duplicate key value violates unique constraint "uniq_local_accounts_email"',
@@ -607,41 +812,48 @@ final class IdentityLifecycleTest extends KernelTestCase
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::once())->method('persist');
         $entityManager->expects(self::once())
-            ->method('flush')
-            ->willThrowException($exception);
-
-        try {
-            $this->lifecycleWithEntityManager($entityManager)->provision(
-                'race-provision@example.test',
-                'a sufficiently long provision password',
-            );
-            self::fail('A concurrent email conflict must be reported as a domain conflict.');
-        } catch (DomainException $domainException) {
-            self::assertSame('The account already exists.', $domainException->getMessage());
-            self::assertSame($exception, $domainException->getPrevious());
-        }
-    }
-
-    public function testAdminEmailUpdateConvertsConcurrentEmailConstraintViolationAndRestoresOriginalEmail(): void
-    {
-        $exception = $this->uniqueConstraintViolation('UNIQUE constraint failed: local_accounts.email');
-        $entityManager = $this->createMock(EntityManagerInterface::class);
+            ->method('wrapInTransaction')
+            ->willReturnCallback(static fn (callable $transaction): mixed => $transaction());
         $entityManager->expects(self::once())
             ->method('flush')
             ->willThrowException($exception);
-        $account = new LocalAccount('original-email@example.test');
+        $owner = $this->authenticateAsDefaultOrganizationOwner();
+        $session = $this->sessionWithFreshStepUp($owner);
 
         try {
-            $this->lifecycleWithEntityManager($entityManager)->updateEmail($account, 'racing-email@example.test');
+            $this->lifecycleWithEntityManager($entityManager)->provision(
+                owner: $owner,
+                email: 'race-provision@example.test',
+                givenName: 'Race',
+                familyName: 'Provision',
+                password: 'a sufficiently long provision password',
+                session: $session,
+            );
             self::fail('A concurrent email conflict must be reported as a domain conflict.');
-        } catch (DomainException $domainException) {
+        } catch (\DomainException $domainException) {
             self::assertSame('The account already exists.', $domainException->getMessage());
             self::assertSame($exception, $domainException->getPrevious());
-            self::assertSame('original-email@example.test', $account->getEmail());
         }
     }
 
-    public function testAdminProvisioningRethrowsOtherUniqueConstraintViolations(): void
+    public function testOwnerEmailUpdateRejectsAnExistingAddressWithoutChangingMember(): void
+    {
+        $owner = $this->authenticateAsDefaultOrganizationOwner();
+        $account = $this->activeAccount('original-email@example.test');
+        $existingAccount = $this->activeAccount('existing-email@example.test');
+        $session = $this->sessionWithFreshStepUp($owner);
+
+        self::assertFalse($this->service(AccountLifecycleService::class)->updateEmail(
+            $owner,
+            $account,
+            $existingAccount->getEmail(),
+            $session,
+        ));
+        self::assertSame('original-email@example.test', $account->getEmail());
+        self::assertNull($account->getPendingEmail());
+    }
+
+    public function testOwnerProvisioningRethrowsOtherUniqueConstraintViolations(): void
     {
         $exception = $this->uniqueConstraintViolation(
             'duplicate key value violates unique constraint "uniq_local_accounts_subject_id"',
@@ -649,13 +861,22 @@ final class IdentityLifecycleTest extends KernelTestCase
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::once())->method('persist');
         $entityManager->expects(self::once())
+            ->method('wrapInTransaction')
+            ->willReturnCallback(static fn (callable $transaction): mixed => $transaction());
+        $entityManager->expects(self::once())
             ->method('flush')
             ->willThrowException($exception);
+        $owner = $this->authenticateAsDefaultOrganizationOwner();
+        $session = $this->sessionWithFreshStepUp($owner);
 
         try {
             $this->lifecycleWithEntityManager($entityManager)->provision(
-                'unrelated-conflict@example.test',
-                'a sufficiently long provision password',
+                owner: $owner,
+                email: 'unrelated-conflict@example.test',
+                givenName: 'Unrelated',
+                familyName: 'Conflict',
+                password: 'a sufficiently long provision password',
+                session: $session,
             );
             self::fail('Non-email constraint violations must propagate unchanged.');
         } catch (UniqueConstraintViolationException $caught) {
@@ -679,6 +900,7 @@ final class IdentityLifecycleTest extends KernelTestCase
     public function testInactiveAccountCannotUpdateItsDisplayName(): void
     {
         $account = new LocalAccount('disabled-profile@example.test');
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $account);
         $account->setWorkflowState(AccountState::Disabled->value);
         $this->entityManager->persist($account);
         $this->entityManager->flush();
@@ -704,6 +926,7 @@ final class IdentityLifecycleTest extends KernelTestCase
     public function testStaleConsentDoesNotConsumeInvitationOrActivateAccount(): void
     {
         $account = new LocalAccount('stale-consent-invitation@example.test');
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $account);
         $this->service(Registry::class)->get($account, 'identity_account')->apply($account, 'admin_invite');
         $this->entityManager->persist($account);
         $token = $this->service(IdentityTokenManager::class)->issue(
@@ -748,6 +971,7 @@ final class IdentityLifecycleTest extends KernelTestCase
     public function testStructuredNamesAndDisplayNameRemainIndependent(): void
     {
         $account = new LocalAccount('independent-names@example.test');
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $account);
         $account->setRegistrationNames('  Ada  ', 'Lovelace');
         $account->setWorkflowState(AccountState::Active->value);
         $account->setDisplayName('Ada Byron');
@@ -765,6 +989,7 @@ final class IdentityLifecycleTest extends KernelTestCase
     private function activeAccount(string $email): LocalAccount
     {
         $account = new LocalAccount($email);
+        OrganizationAccountFixture::assignToDefault($this->entityManager, $account);
         $account->setWorkflowState(AccountState::Active->value);
         $hasher = $this->service(UserPasswordHasherInterface::class);
         $account->setPasswordHash($hasher->hashPassword($account, 'old account password'));
@@ -776,18 +1001,15 @@ final class IdentityLifecycleTest extends KernelTestCase
 
     private function lifecycleWithEntityManager(EntityManagerInterface $entityManager): AccountLifecycleService
     {
-        $authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
-        $authorizationChecker->expects(self::once())
-            ->method('isGranted')
-            ->with('ROLE_ADMIN')
-            ->willReturn(true);
+        $this->authenticateAsDefaultOrganizationOwner();
 
         return new AccountLifecycleService(
             entityManager: $entityManager,
             accounts: $this->accounts,
             socialIdentities: $this->service(SocialIdentityRepository::class),
             workflows: $this->service(Registry::class),
-            authorizationChecker: $authorizationChecker,
+            organizationAuthorization: $this->service(OrganizationAuthorizationService::class),
+            organizationMembership: $this->service(OrganizationMembershipService::class),
             passwordHasher: $this->service(UserPasswordHasherInterface::class),
             passwordPolicy: $this->service(PasswordPolicy::class),
             tokens: $this->service(IdentityTokenManager::class),
@@ -795,7 +1017,34 @@ final class IdentityLifecycleTest extends KernelTestCase
             audit: $this->service(IdentityAuditLogger::class),
             clock: $this->service(ClockInterface::class),
             legalPolicies: $this->service(LegalPolicyConfiguration::class),
+            accountSettings: $this->service(AccountSettingsService::class),
+            reauthentication: $this->service(AccountReauthenticationService::class),
+            consentRetention: $this->service(LegalConsentRetentionPolicy::class),
+            profilePhotos: $this->service(ProfilePhotoStorage::class),
+            consents: $this->service(AccountLegalConsentRepository::class),
+            auditEvents: $this->service(IdentityAuditEventRepository::class),
         );
+    }
+
+    private function authenticateAsDefaultOrganizationOwner(): LocalAccount
+    {
+        $owner = $this->service(OrganizationMembershipService::class)->defaultOrganization()->getOwnerAccount();
+        $this->service(TokenStorageInterface::class)->setToken(
+            new UsernamePasswordToken($owner, 'main', $owner->getRoles()),
+        );
+
+        return $owner;
+    }
+
+    private function sessionWithFreshStepUp(LocalAccount $account): SessionInterface
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $reauthentication = $this->service(AccountReauthenticationService::class);
+
+        self::assertTrue($reauthentication->bindSuccessfulAuthentication($account, $session));
+        self::assertTrue($reauthentication->hasFreshSensitiveStepUp($account, $session));
+
+        return $session;
     }
 
     private function legalConsentAcknowledgement(): LegalConsentAcknowledgement
@@ -839,7 +1088,9 @@ final class IdentityLifecycleTest extends KernelTestCase
 
     /**
      * @template T of object
+     *
      * @param class-string<T> $class
+     *
      * @return T
      */
     private function service(string $class): object

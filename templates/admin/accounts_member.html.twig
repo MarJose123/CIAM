@@ -1,0 +1,21 @@
+{% extends 'layout/dashboard.html.twig' %}
+
+{% block title %}Organization directory{% endblock %}
+
+{% block dashboard_content %}
+    <section data-slot="card" role="region" aria-labelledby="page-title" class="mx-auto w-full max-w-3xl rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-8">
+        <header class="space-y-3">
+            <p class="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Organization</p>
+            <h1 id="page-title" class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Your organization contact</h1>
+            <p class="text-muted-foreground">Your organization owner is the verified primary contact for account administration.</p>
+        </header>
+        <section data-slot="card" data-size="default" aria-labelledby="owner-contact-title" class="mt-6 rounded-lg border border-border p-4 sm:p-6">
+            <h2 id="owner-contact-title" class="text-lg font-semibold">Owner email address</h2>
+            <p class="mt-2 break-all text-base text-foreground"><a class="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" href="mailto:{{ owner_email }}">{{ owner_email }}</a></p>
+        </section>
+        <div data-slot="alert" role="status" class="mt-6 rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">
+            <p class="font-semibold">Read-only directory</p>
+            <p class="mt-1">Account lifecycle and organization retention settings are managed by the organization owner.</p>
+        </div>
+    </section>
+{% endblock %}

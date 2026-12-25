@@ -1,6 +1,4 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import 'tailwindcss';
 
 @source "../../templates";
 @source not "../../public";
@@ -10,22 +8,67 @@
 @theme inline {
     --color-background: var(--background);
     --color-foreground: var(--foreground);
-    --color-card: var(--card);
-    --color-card-foreground: var(--card-foreground);
-    --color-popover: var(--popover);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-primary: var(--primary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-secondary: var(--secondary);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-muted: var(--muted);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-accent: var(--accent);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-destructive: var(--destructive);
-    --color-border: var(--border);
-    --color-input: var(--input);
+    --color-surface: var(--surface);
+    --color-surface-foreground: var(--surface-foreground);
+    --color-surface-muted: var(--surface-muted);
+    --color-border-strong: var(--border-strong);
+    --color-control-background: var(--control-background);
+    --color-control-border: var(--control-border);
+    --color-control-border-hover: var(--control-border-hover);
+    --color-control-placeholder: var(--control-placeholder);
+    --color-control-disabled-background: var(--control-disabled-background);
+    --color-control-disabled-foreground: var(--control-disabled-foreground);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-muted: var(--primary-muted);
+    --color-notice-info-background: var(--notice-info-background);
+    --color-notice-info-foreground: var(--notice-info-foreground);
+    --color-notice-info-border: var(--notice-info-border);
+    --color-notice-success-background: var(--notice-success-background);
+    --color-notice-success-foreground: var(--notice-success-foreground);
+    --color-notice-success-border: var(--notice-success-border);
+    --color-notice-warning-background: var(--notice-warning-background);
+    --color-notice-warning-foreground: var(--notice-warning-foreground);
+    --color-notice-warning-border: var(--notice-warning-border);
+    --color-notice-error-background: var(--notice-error-background);
+    --color-notice-error-foreground: var(--notice-error-foreground);
+    --color-notice-error-border: var(--notice-error-border);
     --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --font-sans: var(--font-family-sans);
+    --text-page-title: var(--font-size-page-title);
+    --text-page-title--line-height: var(--line-height-heading);
+    --text-section-title: var(--font-size-section-title);
+    --text-section-title--line-height: var(--line-height-heading);
+    --text-subsection-title: var(--font-size-subsection-title);
+    --text-subsection-title--line-height: var(--line-height-heading);
+    --container-content: var(--content-width);
+    --container-reading: var(--reading-width);
+    --shadow-sm: var(--elevation-sm);
+    --shadow-md: var(--elevation-md);
+    --shadow-lg: var(--elevation-overlay);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -35,94 +78,246 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --radius: 0.625rem;
-}
-
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-}
-
 @layer base {
-    * {
-        @apply border-border outline-ring/50;
+    :root {
+        color-scheme: light;
+
+        --background: #f8fafc;
+        --foreground: #172033;
+        --surface: #ffffff;
+        --surface-foreground: var(--foreground);
+        --surface-muted: #f1f5f9;
+        --border: #e2e8f0;
+        --border-strong: #cbd5e1;
+
+        --control-background: #ffffff;
+        --control-border: #64748b;
+        --control-border-hover: #475569;
+        --control-placeholder: #526174;
+        --control-disabled-background: #f1f5f9;
+        --control-disabled-foreground: #64748b;
+
+        --primary: #4338ca;
+        --primary-hover: #3730a3;
+        --primary-foreground: #ffffff;
+        --primary-muted: #eef2ff;
+        --secondary: #f1f5f9;
+        --secondary-foreground: #172033;
+        --muted: #f1f5f9;
+        --muted-foreground: #526174;
+        --accent: #eef2ff;
+        --accent-foreground: #312e81;
+        --destructive: #b42318;
+        --ring: #4f46e5;
+
+        --notice-info-background: #eff6ff;
+        --notice-info-foreground: #1e40af;
+        --notice-info-border: #1d4ed8;
+        --notice-success-background: #f0fdf4;
+        --notice-success-foreground: #166534;
+        --notice-success-border: #15803d;
+        --notice-warning-background: #fffbeb;
+        --notice-warning-foreground: #854d0e;
+        --notice-warning-border: #a16207;
+        --notice-error-background: #fef2f2;
+        --notice-error-foreground: #b42318;
+        --notice-error-border: #b42318;
+
+        --font-family-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-size-body: 1rem;
+        --font-size-page-title: clamp(1.75rem, 1.55rem + 0.9vw, 2.25rem);
+        --font-size-section-title: 1.5rem;
+        --font-size-subsection-title: 1.125rem;
+        --line-height-body: 1.5;
+        --line-height-heading: 1.2;
+        --font-weight-heading: 600;
+        --content-width: 76rem;
+        --reading-width: 68ch;
+
+        --radius: 0.625rem;
+        --elevation-sm: 0 1px 2px rgb(15 23 42 / 0.06);
+        --elevation-md: 0 4px 12px -4px rgb(15 23 42 / 0.12);
+        --elevation-overlay: 0 12px 28px -12px rgb(15 23 42 / 0.2);
+        --focus-ring-width: 3px;
+        --focus-ring-offset: 2px;
+
+        --card: var(--surface);
+        --card-foreground: var(--surface-foreground);
+        --popover: var(--surface);
+        --popover-foreground: var(--surface-foreground);
+        --input: var(--control-border);
+        --destructive-foreground: #ffffff;
+        --sidebar: var(--surface);
+        --sidebar-foreground: var(--foreground);
+        --sidebar-primary: var(--primary);
+        --sidebar-primary-foreground: var(--primary-foreground);
+        --sidebar-accent: var(--surface-muted);
+        --sidebar-accent-foreground: var(--foreground);
+        --sidebar-border: var(--border);
+        --sidebar-ring: var(--ring);
     }
 
     body {
-        @apply bg-background text-foreground;
+        min-block-size: 100vh;
+        background-color: var(--background);
+        color: var(--foreground);
+        font-family: var(--font-family-sans);
+        font-size: var(--font-size-body);
+        line-height: var(--line-height-body);
     }
 
-    a {
-        @apply text-primary underline decoration-border underline-offset-4 transition-colors hover:text-primary/80;
+    :where(h1, h2, h3, h4, h5, h6) {
+        color: var(--foreground);
+        font-weight: var(--font-weight-heading);
+        line-height: var(--line-height-heading);
     }
 
-    p {
-        @apply my-4 leading-7 text-muted-foreground;
+    h1 {
+        font-size: var(--font-size-page-title);
     }
 
-    :where(a, button, input, select, textarea):focus-visible {
-        @apply outline-2 outline-offset-2 outline-solid outline-ring;
+    h2 {
+        font-size: var(--font-size-section-title);
     }
 
-    :where(button:not(:disabled)) {
-        transition: scale 150ms ease-out;
+    h3 {
+        font-size: var(--font-size-subsection-title);
     }
 
-    :where(button:not(:disabled):active) {
-        scale: 0.98;
+    :where(:focus-visible) {
+        outline: var(--focus-ring-width) solid var(--ring) !important;
+        outline-offset: var(--focus-ring-offset);
+        box-shadow: none !important;
     }
+}
 
-    ::selection {
-        @apply bg-blue-200 text-blue-950;
+:where(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select) {
+    min-block-size: calc(var(--spacing) * 12);
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: var(--text-base);
+}
+
+:where(textarea) {
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: var(--text-base);
+}
+
+:where(button:not([data-password-toggle]), [data-slot="button"]:not([data-password-toggle])) {
+    min-block-size: calc(var(--spacing) * 12);
+    min-inline-size: calc(var(--spacing) * 12);
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    line-height: 1.25rem;
+}
+
+:where(button[data-size="sm"], [data-slot="button"][data-size="sm"]) {
+    min-block-size: calc(var(--spacing) * 11);
+}
+
+:where(button[data-size="icon"], [data-slot="button"][data-size="icon"]) {
+    min-block-size: calc(var(--spacing) * 11);
+    min-inline-size: calc(var(--spacing) * 11);
+    padding: 0;
+}
+
+:where([data-slot="button"][data-variant="default"], [data-slot="button"][data-variant="primary"]) {
+    border: 1px solid transparent;
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+}
+
+:where([data-slot="button"][data-variant="default"], [data-slot="button"][data-variant="primary"]):hover:not(:disabled) {
+    background-color: var(--primary-hover);
+}
+
+:where([data-slot="button"][data-variant="secondary"]) {
+    border: 1px solid var(--border-strong);
+    background-color: var(--surface);
+    color: var(--foreground);
+}
+
+:where([data-slot="button"][data-variant="secondary"]):hover:not(:disabled) {
+    background-color: var(--surface-muted);
+}
+
+:where([data-slot="button"][data-variant="destructive"]) {
+    border: 1px solid transparent;
+    background-color: var(--destructive);
+    color: var(--destructive-foreground);
+}
+
+:where([data-slot="button"][data-variant="destructive"]):hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--destructive) 90%, transparent);
+}
+
+:where([data-slot="button"][data-variant="ghost"]) {
+    border: 1px solid transparent;
+    background-color: transparent;
+    color: var(--foreground);
+}
+
+:where([data-slot="button"][data-variant="ghost"]):hover:not(:disabled) {
+    background-color: var(--surface-muted);
+}
+
+:where([data-slot="button"][data-size="sm"]) {
+    padding-block: calc(var(--spacing) * 1.5);
+    padding-inline: calc(var(--spacing) * 3);
+}
+
+:where([data-slot="button"][data-size="lg"]) {
+    padding-block: calc(var(--spacing) * 3);
+    padding-inline: calc(var(--spacing) * 6);
+    font-size: var(--text-base);
+}
+
+:where([data-slot="card"]:not([data-size="split"])) {
+    border-radius: var(--radius-xl);
+}
+
+:where([data-slot="card"]:not([data-size="split"]):not([data-size="spacious"])) {
+    padding: calc(var(--spacing) * 6);
+}
+
+:where([data-slot="card"][data-size="spacious"]) {
+    padding: calc(var(--spacing) * 6);
+}
+
+@media (min-width: 40rem) {
+    :where([data-slot="card"][data-size="spacious"]) {
+        padding: calc(var(--spacing) * 10);
+    }
+}
+
+:where([data-slot="alert"]) {
+    border-style: solid;
+    border-width: 1px;
+    border-radius: var(--radius);
+    padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+}
+
+:where([data-slot="alert-title"]) {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.25rem;
+}
+
+@media (forced-colors: active) {
+    :where(:focus-visible) {
+        outline-color: Highlight !important;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        scroll-behavior: auto !important;
+    :where(*, *::before, *::after) {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
-    }
-
-    :where(button:not(:disabled):active) {
-        scale: 1;
     }
 }

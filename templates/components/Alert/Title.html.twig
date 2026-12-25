@@ -1,9 +1,0 @@
-<p
-    data-slot="alert-title"
-    {{ attributes.defaults({
-        class: 'm-0 font-semibold leading-5 group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground'|tailwind_classes,
-    }) }}
->
-    {##- The title text of the alert. -#}
-    {%- block content %}{% endblock -%}
-</p>

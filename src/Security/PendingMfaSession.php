@@ -17,14 +17,23 @@ final readonly class PendingMfaSession
     {
     }
 
-    public function start(SessionInterface $session, int $accountId, int $securityVersion): void
-    {
+    public function start(
+        SessionInterface $session,
+        int $accountId,
+        int $securityVersion,
+        bool $socialAuthentication = false,
+    ): void {
         $session->migrate(true);
-        $session->set(self::KEY, [
+        $pending = [
             'account_id' => $accountId,
             'security_version' => $securityVersion,
             'expires_at' => $this->clock->now()->getTimestamp() + self::LIFETIME_SECONDS,
-        ]);
+        ];
+        if ($socialAuthentication) {
+            $pending['social_authentication'] = true;
+        }
+
+        $session->set(self::KEY, $pending);
     }
 
     public function accountId(SessionInterface $session): ?int
@@ -62,6 +71,18 @@ final readonly class PendingMfaSession
         }
 
         return true;
+    }
+
+    public function successAuditEvent(SessionInterface $session): ?string
+    {
+        $pending = $session->get(self::KEY);
+        $socialAuthentication = is_array($pending) ? ($pending['social_authentication'] ?? false) : null;
+
+        return match ($socialAuthentication) {
+            false => 'account.authentication_succeeded',
+            true => 'account.social_authentication_succeeded',
+            default => null,
+        };
     }
 
     public function clear(SessionInterface $session): void

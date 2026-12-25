@@ -1,0 +1,59 @@
+{% extends 'layout/dashboard.html.twig' %}
+
+{% block title %}Audit retention{% endblock %}
+
+{% block dashboard_content %}
+    <div class="mx-auto w-full max-w-3xl space-y-6">
+        <header class="space-y-3">
+            <p class="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ organization.name }}</p>
+            <h1 class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Audit retention</h1>
+            <p class="text-muted-foreground">Choose how long organization audit events are retained. Expired events in a matching preview are removed immediately on confirmation; the daily sweep handles subsequent expiries.</p>
+            <a class="inline-flex min-h-11 items-center rounded-lg underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" href="{{ path('admin_accounts_index') }}">Back to organization accounts</a>
+        </header>
+
+        {% if error %}<div data-slot="alert" role="alert" aria-live="assertive" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>{% endif %}
+
+        <section data-slot="card" role="region" aria-labelledby="current-policy-title" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6">
+            <h2 id="current-policy-title" class="text-xl font-semibold">Current policy</h2>
+            <p class="mt-2 text-sm text-muted-foreground">Audit events are retained for <strong class="text-foreground">{{ organization.auditRetentionDays }} days</strong>. Allowed values are 30 to 3,650 days.</p>
+        </section>
+
+        <section data-slot="card" role="region" aria-labelledby="preview-title" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6">
+            <h2 id="preview-title" class="text-xl font-semibold">Preview a retention period</h2>
+            <p class="mt-2 text-sm text-muted-foreground">Preview the number of events that would expire before saving. Confirm with your current password or <a class="underline" href="{{ path('account_reauthentication') }}">a passkey step-up</a>.</p>
+            <form method="post" action="{{ path('admin_accounts_retention_preview') }}" class="mt-5 space-y-4" data-turbo="false">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('organization_retention_preview') }}">
+                <div class="space-y-2">
+                    <label for="retention-days" class="text-sm font-medium">Retention period in days</label>
+                    <input id="retention-days" name="days" type="number" min="30" max="3650" step="1" value="{{ preview ? preview.requestedDays : organization.auditRetentionDays }}" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground">
+                </div>
+                <div class="space-y-2">
+                    <label for="retention-preview-password" class="text-sm font-medium">Your current password</label>
+                    <input id="retention-preview-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground">
+                </div>
+                <button data-slot="button" data-variant="default" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Preview expiry</button>
+            </form>
+        </section>
+
+        {% if preview %}
+            <section data-slot="card" role="region" aria-labelledby="confirm-title" class="rounded-xl border border-notice-warning-border bg-notice-warning-background p-5 shadow-sm sm:p-6">
+                <h2 id="confirm-title" class="text-xl font-semibold">Review and confirm</h2>
+                <p class="mt-2 text-sm text-muted-foreground">Changing retention from {{ preview.currentDays }} to {{ preview.requestedDays }} days would expire <strong class="text-foreground">{{ preview.eventCount }}</strong> audit events dated before {{ preview.cutoff|date('Y-m-d H:i T') }}. The preview expires after five minutes and must still match when confirmed.</p>
+                <form method="post" action="{{ path('admin_accounts_retention_confirm') }}" class="mt-5 space-y-4" data-turbo="false">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('organization_retention_confirm') }}">
+                    <input type="hidden" name="days" value="{{ preview.requestedDays }}">
+                    <div class="space-y-2">
+                        <label for="retention-confirmation" class="text-sm font-medium">Type DELETE EXPIRED AUDIT EVENTS to confirm</label>
+                        <input id="retention-confirmation" name="confirmation" autocomplete="off" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground" aria-describedby="retention-confirmation-help">
+                        <p id="retention-confirmation-help" class="text-sm text-muted-foreground">Confirming removes the previewed expired audit events now. Later expiries are handled by the configured daily sweep.</p>
+                    </div>
+                    <div class="space-y-2">
+                        <label for="retention-confirm-password" class="text-sm font-medium">Your current password</label>
+                        <input id="retention-confirm-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground">
+                    </div>
+                    <button data-slot="button" data-variant="destructive" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Save policy and delete expired events</button>
+                </form>
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

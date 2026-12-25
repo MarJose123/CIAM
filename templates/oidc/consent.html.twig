@@ -8,12 +8,12 @@
         'profile': 'Share basic profile details, such as your name, if available.',
         'email': 'Share your email address and its verification status, if available.'
     } %}
-    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
+    <section data-slot="card" data-size="spacious" role="region" class="mx-auto w-full max-w-2xl rounded-xl border border-border bg-surface p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Secure authorization</p>
         <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Continue to {{ pending.clientName }}</h1>
         <p class="mb-2 text-muted-foreground">Review the application and the information it is requesting. Approval saves these permissions for future sign-ins with this application.</p>
         {% if pending.parameters['redirect_uri'] is defined %}
-            <dl class="mb-5 rounded-lg border border-border bg-muted/50 p-4 text-sm">
+            <dl class="mb-5 rounded-lg border border-border bg-surface-muted p-4 text-sm">
                 <dt class="font-semibold text-foreground">Requested redirect URI</dt>
                 <dd class="mb-0 mt-1 break-all font-mono text-muted-foreground">{{ pending.parameters['redirect_uri'] }}</dd>
             </dl>
@@ -22,7 +22,7 @@
         <p class="mb-2 text-sm text-muted-foreground">Review each permission before deciding whether to continue.</p>
         <ul aria-labelledby="requested-access-title" class="my-3 grid gap-3 text-foreground">
             {% for scope in pending.scopes %}
-                <li class="break-words rounded-lg border border-border bg-muted/50 px-4 py-3">
+                <li class="break-words rounded-lg border border-border bg-surface-muted px-4 py-3">
                     <span class="font-medium">{{ scope }}</span>
                     {% if scope_descriptions[scope] is defined %}
                         <span class="mt-1 block text-sm text-muted-foreground">{{ scope_descriptions[scope] }}</span>
@@ -32,14 +32,14 @@
                 </li>
             {% endfor %}
         </ul>
-        <twig:Alert variant="info">
-            <twig:Alert:Title>Review before granting access</twig:Alert:Title>
-            <twig:Alert:Description>Approval saves the requested permissions for future sign-ins. Cancel if you do not recognize this application or do not understand why it needs each permission.</twig:Alert:Description>
-        </twig:Alert>
-        <twig:Form class="mt-6 flex flex-col gap-3 sm:flex-row" method="post" action="{{ path('oidc_consent', {ticket: pending.ticket}) }}" aria-labelledby="page-title">
-            <twig:Input type="hidden" name="_token" value="{{ csrf_token }}" />
-            <twig:Button class="min-h-12 w-full sm:w-auto" type="submit" name="decision" value="approve">Approve access</twig:Button>
-            <twig:Button variant="outline" class="min-h-12 w-full sm:w-auto" type="submit" name="decision" value="deny">Cancel request</twig:Button>
-        </twig:Form>
-    </twig:Card>
+        <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">
+            <p data-slot="alert-title" class="font-semibold">Review before granting access</p>
+            <div data-slot="alert-description">Approval saves the requested permissions for future sign-ins. Cancel if you do not recognize this application or do not understand why it needs each permission.</div>
+        </div>
+        <form data-slot="form" class="mt-6 flex flex-col gap-3 sm:flex-row" method="post" action="{{ path('oidc_consent', {ticket: pending.ticket}) }}" aria-labelledby="page-title">
+            <input data-slot="input" type="hidden" name="_token" value="{{ csrf_token }}">
+            <button data-slot="button" data-variant="default" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto" type="submit" name="decision" value="approve">Approve access</button>
+            <button data-slot="button" data-variant="secondary" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto" type="submit" name="decision" value="deny">Cancel request</button>
+        </form>
+    </section>
 {% endblock %}

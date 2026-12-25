@@ -2,20 +2,20 @@
 
 [Project README](../README.md) · [Security and operations](security-deployment.md)
 
-This is the canonical local and production Docker Compose guide. Compose and Dockerfile assets are under `docker/local/` and `docker/production/`. The app uses the ServerSideUp PHP 8.5 FPM-Nginx image pinned to release `v5.2.9`; S6 Overlay supervises Messenger alongside PHP-FPM and Nginx. Async messages use a private Redis stream; failed messages remain in the Doctrine transport. Production base images are pinned by OCI digest and must be deliberately reviewed and updated. Local settings come from the tracked root [`.env.example`](../.env.example); production's placeholder-only variable contract is in [`.env.prod.example`](../.env.prod.example). The local initializer creates a new `.env` and refuses to modify existing environment or key files.
+This is the canonical local and production Docker Compose guide. Compose and Dockerfile assets are under `docker/local/` and `docker/production/`. The app uses the ServerSideUp PHP 8.5 FPM-Nginx image pinned to release `v5.2.9`; S6 Overlay supervises Messenger alongside PHP-FPM and Nginx. Async messages use a private Redis stream; failed messages remain in the Doctrine transport. Production base images are pinned by OCI digest and must be deliberately reviewed and updated. Local settings come from the tracked root [`.env.local.example`](../.env.local.example); production's placeholder-only variable contract is in [`.env.prod.example`](../.env.prod.example). The local initializer creates a new `.env` and refuses to modify existing environment or key files.
 
 ## Local development
 
 Local Compose publishes PostgreSQL on host port `5433` by default, while the app container still uses the internal port `5432`. If host port `5433` is also occupied, change `POSTGRES_HOST_PORT` and `DATABASE_URL` in the ignored root `.env` (for example, to `5434`) and update the port in `.env.test` before running host-based PHPUnit; Compose app containers continue using `database:5432`.
 
-The root [`.env.example`](../.env.example) is the local development example; the root `.env` is Git-ignored. On a fresh checkout, use the example only to bootstrap the local image and install Composer dependencies, then run `app:dev:env:init` to write only the ignored root `.env` and local OAuth signing-key files; it never creates production files. The command generates `APP_SECRET`, a Defuse-compatible MFA key, a League-compatible OAuth encryption key, and an encrypted PEM signing-key pair with its passphrase; it prints no secret values. It runs only in the Symfony `dev` environment and refuses to overwrite an existing `.env` or either signing-key file, naming any existing targets in its refusal message. If any target already exists, preserve it and resolve the local configuration manually rather than replacing existing secrets. Do not reuse production keys.
+The root [`.env.local.example`](../.env.local.example) is the local development example; the root `.env` is Git-ignored. On a fresh checkout, use the example only to bootstrap the local image and install Composer dependencies, then run `app:dev:env:init` to write only the ignored root `.env` and local OAuth signing-key files; it never creates production files. The command generates `APP_SECRET`, a Defuse-compatible MFA key, a League-compatible OAuth encryption key, and an encrypted PEM signing-key pair with its passphrase; it prints no secret values. It runs only in the Symfony `dev` environment and refuses to overwrite an existing `.env` or either signing-key file, naming any existing targets in its refusal message. If any target already exists, preserve it and resolve the local configuration manually rather than replacing existing secrets. Do not reuse production keys.
 
-Run the bootstrap commands below from the repository root. Until initialization finishes, `--env-file .env.example` supplies safe local placeholders only for image build and dependency setup; do not start the app with those placeholder values. Once the initializer succeeds, use `--env-file .env` for every normal local Compose command:
+Run the bootstrap commands below from the repository root. Until initialization finishes, `--env-file .env.local.example` supplies safe local placeholders only for image build and dependency setup; do not start the app with those placeholder values. Once the initializer succeeds, use `--env-file .env` for every normal local Compose command:
 
 ```sh
-docker compose --env-file .env.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml build
-docker compose --env-file .env.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app install --no-interaction --prefer-dist --no-progress --no-scripts
-docker compose --env-file .env.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console app:dev:env:init
+docker compose --env-file .env.local.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml build
+docker compose --env-file .env.local.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app install --no-interaction --prefer-dist --no-progress --no-scripts
+docker compose --env-file .env.local.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console app:dev:env:init
 docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app run-script auto-scripts
 docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml up -d --wait database mailer redis
 docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console doctrine:migrations:migrate --no-interaction
@@ -23,6 +23,17 @@ docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/comp
 ```
 
 The IdP is at `http://localhost:8080`. Mailpit is local-only: its UI is at `http://localhost:8025` and its SMTP listener is at port `1025`; use it to inspect development mail rather than delivering mail externally. The local app waits for healthy PostgreSQL, Redis, and Mailpit services. Redis is attached only to an internal network shared with the app, has no published host port, requires the development password from `.env`, and persists its AOF in the `redis_data` volume. Its stream is `async` and consumer group is `messenger`; each Docker container supplies its own consumer name. Compose `up --wait` also waits for the app health check, which checks the web endpoint and Messenger consumer. S6 supervises the consumer and restarts it if the process exits; the health check marks the app unhealthy if the consumer is absent. The project is bind-mounted at `/workspace` and exposed to the image through `/var/www/html`, so application source changes do not require a rebuild or get copied into the local image. The documented sequence migrates after PostgreSQL, Redis, and Mailpit become healthy and before the app starts; rerun migrations after updates that require schema changes. `down` preserves named data volumes; `down --volumes` deletes the local database, Redis queue data, and other named data.
+
+## Daily organization retention sweep
+
+Run the bounded retention sweep once per day on a single designated trusted production host. It removes at most 20 batches of 500 expired audit events per organization and 20 batches of 500 detached consent records per run; any larger backlog is handled by later runs. Install this entry in that host's root crontab for 02:15 UTC. `flock -n` prevents overlapping runs on that host, and the command reports deleted-record counts without logging account data:
+
+```cron
+CRON_TZ=UTC
+15 2 * * * /usr/bin/flock -n /run/lock/identity-org-retention-sweep.lock /usr/bin/docker compose --env-file /srv/centralized-identity/.env.prod -f /srv/centralized-identity/docker/production/compose.yaml run --rm --no-deps --entrypoint php app bin/console app:organization:retention:sweep --no-interaction >> /var/log/identity-org-retention-sweep.log 2>&1
+```
+
+Replace `/srv/centralized-identity` with the deployed project directory and ensure the cron user can access Docker, the lock file, and the log file. The Compose invocation uses the production configuration and the `app:organization:retention:sweep` command.
 
 ## PostgreSQL test suite
 
@@ -45,9 +56,13 @@ For isolated OIDC tests that require HTTPS, use the optional local Caddy profile
 
 Run the app behind a TLS-terminating reverse proxy. The app port binds to loopback and must not be exposed directly to the Internet; configure the canonical host, HTTPS forwarding, request-body limits, `TRUSTED_HOSTS`, and `TRUSTED_PROXIES` as described in [security and operations](security-deployment.md).
 
+Review the [GeoIP and WebAuthn deployment settings](security-deployment.md#geoip-and-webauthn-configuration) before enabling either feature. GeoIP lookups disclose public client IPs to external providers before trying the committed GeoLite2 databases under `storage/app/private/geoip/`; the database files are included in the production image and are not served from the public web root.
+
 Production Compose requires `IDENTITY_FROM_EMAIL` to be set to a verified sender address; unlike local Compose, it has no fallback.
 
 Use the separate [production environment contract](../.env.prod.example) as a checklist of required and optional variables. It contains placeholders only and must never be loaded by Compose or deployed. Securely provision production values from the deployment secret manager into the ignored root `.env.prod`, restrict its file permissions, and never reuse local development secrets. Run all production Compose commands with `--env-file .env.prod`.
+
+Before enabling owner-account deletion or automatic cleanup of detached consent evidence, select an approved legal retention policy and set `LEGAL_CONSENT_RETENTION_DAYS` in the ignored `.env.prod` to an integer from `365` through `36500`. Leave it blank if no policy is approved: account deletion then fails closed, and the daily sweep skips detached-consent cleanup while continuing its audit-event retention work.
 
 The local and production examples configure policy destinations only through `IDENTITY_TERMS_POLICY_URL` and `IDENTITY_PRIVACY_POLICY_URL`, with `https://example.invalid/terms` and `https://example.invalid/privacy` placeholders; replace these values in the ignored local `.env` or production `.env.prod` with owner-approved policy URLs. Browser signup, invitation acceptance, and social-registration completion require one combined checkbox linking to both destinations when both URLs are valid. Consent is stored with URL-derived internal identifiers, so inline content, configured identifiers, and versions are not required. `/terms` and `/privacy` redirect to their validated configured destinations, or show an unavailable placeholder when a destination is missing or invalid.
 

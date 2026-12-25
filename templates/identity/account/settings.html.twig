@@ -1,0 +1,39 @@
+{% extends 'identity/account/layout.html.twig' %}
+
+{% block title %}Settings{% endblock %}
+
+{% block account_content %}
+    <div class="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
+        {% include 'layout/_page_header.html.twig' with {title: 'Settings', description: 'Choose which details appear in your account menu.'} only %}
+
+        {% if error|default(null) %}
+            <div data-slot="alert" role="alert" aria-atomic="true" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>
+        {% endif %}
+        {% for message in app.flashes('status') %}
+            <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">{{ message }}</div>
+        {% endfor %}
+
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="preferences-title">
+            <h2 id="preferences-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Account menu preferences</h2>
+            <p class="mt-2 text-sm text-muted-foreground">These preferences affect only your signed-in account menu. Your profile remains private and available to you.</p>
+            <form data-slot="form" method="post" action="{{ path('account_settings_preferences') }}" class="mt-5 space-y-5">
+                <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_preferences') }}">
+                <div class="flex items-start justify-between gap-5 rounded-lg border border-border bg-surface p-4">
+                    <div class="min-w-0 flex-1">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium text-foreground" for="show-email-in-menu">Show email in account menu</label>
+                        <p data-slot="field-description" id="show-email-description" class="text-sm text-muted-foreground">Hide your email from the account menu when turned off.</p>
+                    </div>
+                    <input data-slot="switch" class="size-6 shrink-0 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50" id="show-email-in-menu" name="show_email_in_menu" type="checkbox" role="switch" value="1" {% if account.shouldShowEmailInMenu() %}checked{% endif %} aria-describedby="show-email-description" aria-label="Show email in account menu">
+                </div>
+                <div class="flex items-start justify-between gap-5 rounded-lg border border-border bg-surface p-4">
+                    <div class="min-w-0 flex-1">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium text-foreground" for="show-profile-photo">Show profile photo in account menu</label>
+                        <p data-slot="field-description" id="show-photo-description" class="text-sm text-muted-foreground">Your photo is delivered only to your authenticated account.</p>
+                    </div>
+                    <input data-slot="switch" class="size-6 shrink-0 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50" id="show-profile-photo" name="show_profile_photo" type="checkbox" role="switch" value="1" {% if account.shouldShowProfilePhoto() %}checked{% endif %} aria-describedby="show-photo-description" aria-label="Show profile photo in account menu">
+                </div>
+                <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Save preferences</button>
+            </form>
+        </section>
+    </div>
+{% endblock %}

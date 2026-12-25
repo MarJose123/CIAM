@@ -12,7 +12,7 @@ final class ComposeConfigurationTest extends TestCase
     public function testLocalAndProductionEnvironmentExamplesHaveSeparateContracts(): void
     {
         $root = dirname(__DIR__, 3);
-        $localExample = (string) file_get_contents($root.'/.env.example');
+        $localExample = (string) file_get_contents($root.'/.env.local.example');
         $productionExample = (string) file_get_contents($root.'/.env.prod.example');
         $gitignore = (string) file_get_contents($root.'/.gitignore');
 
@@ -86,7 +86,7 @@ final class ComposeConfigurationTest extends TestCase
         self::assertFileDoesNotExist($root.'/docker/production/.env.example');
         self::assertStringContainsString("/.env\n", $gitignore);
         self::assertStringContainsString("/.env.prod\n", $gitignore);
-        self::assertStringContainsString("!/.env.example\n", $gitignore);
+        self::assertStringContainsString("!/.env.local.example\n", $gitignore);
         self::assertStringContainsString("/docker/local/.env\n", $gitignore);
         self::assertStringContainsString("/docker/production/.env\n", $gitignore);
         self::assertStringContainsString('/docker/local/runtime.env', $gitignore);
@@ -121,6 +121,30 @@ final class ComposeConfigurationTest extends TestCase
             ],
             'OIDC_CORS_ORIGINS' => ['${OIDC_CORS_ORIGINS:-[]}', '${OIDC_CORS_ORIGINS:-[]}'],
             'OIDC_PREVIOUS_PUBLIC_KEYS' => ['${OIDC_PREVIOUS_PUBLIC_KEYS:-[]}', '${OIDC_PREVIOUS_PUBLIC_KEYS:-[]}'],
+        ];
+
+        foreach (['local', 'production'] as $index => $environment) {
+            $compose = $this->stringKeyed(Yaml::parseFile($root.'/docker/'.$environment.'/compose.yaml'));
+            $appEnvironment = $this->stringKeyed($compose['x-app-environment'] ?? null);
+
+            foreach ($expected as $setting => $values) {
+                self::assertSame($values[$index], $appEnvironment[$setting] ?? null, $environment.' '.$setting);
+            }
+        }
+    }
+
+    public function testSessionTrackingKeysAreForwardedByLocalAndProductionCompose(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $expected = [
+            'ACCOUNT_SESSION_HMAC_KEYS' => [
+                '${ACCOUNT_SESSION_HMAC_KEYS:?Set ACCOUNT_SESSION_HMAC_KEYS in root .env}',
+                '${ACCOUNT_SESSION_HMAC_KEYS:?Inject ACCOUNT_SESSION_HMAC_KEYS from the deployment secret manager}',
+            ],
+            'ACCOUNT_SESSION_HMAC_ACTIVE_VERSION' => [
+                '${ACCOUNT_SESSION_HMAC_ACTIVE_VERSION:?Set ACCOUNT_SESSION_HMAC_ACTIVE_VERSION in root .env}',
+                '${ACCOUNT_SESSION_HMAC_ACTIVE_VERSION:?Inject ACCOUNT_SESSION_HMAC_ACTIVE_VERSION from the deployment secret manager}',
+            ],
         ];
 
         foreach (['local', 'production'] as $index => $environment) {
@@ -373,10 +397,11 @@ final class ComposeConfigurationTest extends TestCase
         self::assertStringContainsString('--env-file .env.prod', $guide);
         self::assertStringContainsString('docker compose --env-file .env.prod -f docker/production/compose.yaml', $guide);
         self::assertStringNotContainsString('--env-file /dev/null', $guide);
-        self::assertStringContainsString('docker compose --env-file .env.prod -f docker/production/compose.yaml config --quiet', $dockerWorkflow);
-        self::assertStringContainsString("trap 'rm -f .env.prod' EXIT", $dockerWorkflow);
+        self::assertStringContainsString('docker compose --env-file .env.test -f docker/local/compose.yaml -f docker/local/compose.override.yaml config --quiet', $dockerWorkflow);
+        self::assertStringContainsString('docker compose --env-file .env.test -f docker/production/compose.yaml config --quiet', $dockerWorkflow);
+        self::assertStringNotContainsString('.env.prod', $dockerWorkflow);
         self::assertStringNotContainsString('--env-file /dev/null', $dockerWorkflow);
-        self::assertStringNotContainsString('cp .env.example .env', $guide);
+        self::assertStringNotContainsString('cp .env.local.example .env', $guide);
         self::assertStringNotContainsString('openssl genrsa', $guide);
     }
 

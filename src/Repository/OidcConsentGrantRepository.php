@@ -25,4 +25,18 @@ final class OidcConsentGrantRepository extends ServiceEntityRepository
 
         return $grant;
     }
+
+    /** @return list<OidcConsentGrant> */
+    public function findForAccount(LocalAccount $account): array
+    {
+        /** @var list<OidcConsentGrant> $grants */
+        $grants = $this->createQueryBuilder('grant')
+            ->where('grant.account = :account')
+            ->setParameter('account', $account)
+            ->orderBy('grant.updatedAt', 'DESC')
+            ->getQuery()
+            ->getResult();
+
+        return $grants;
+    }
 }

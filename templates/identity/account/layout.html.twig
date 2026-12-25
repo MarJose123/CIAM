@@ -1,0 +1,5 @@
+{% extends 'layout/dashboard.html.twig' %}
+
+{% block dashboard_context %}account{% endblock %}
+{% block account_content %}{% endblock %}
+{% block dashboard_content %}{{ block('account_content') }}{% endblock %}

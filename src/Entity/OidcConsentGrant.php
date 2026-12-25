@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\OidcConsentGrantRepository;
-use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -24,12 +23,10 @@ class OidcConsentGrant
 
     #[ORM\ManyToOne(targetEntity: LocalAccount::class)]
     #[ORM\JoinColumn(name: 'account_id', nullable: false, onDelete: 'CASCADE')]
-    /** @phpstan-ignore property.onlyWritten (Doctrine hydrates this association.) */
     private LocalAccount $account;
 
     #[ORM\ManyToOne(targetEntity: RegisteredOidcClient::class)]
     #[ORM\JoinColumn(name: 'client_id', referencedColumnName: 'identifier', nullable: false, onDelete: 'CASCADE')]
-    /** @phpstan-ignore property.onlyWritten (Doctrine hydrates this association.) */
     private RegisteredOidcClient $client;
 
     /** @var list<string> */
@@ -37,15 +34,15 @@ class OidcConsentGrant
     private array $scopes;
 
     #[ORM\Column(name: 'created_at', type: Types::DATETIME_IMMUTABLE)]
-    private DateTimeImmutable $createdAt;
+    private \DateTimeImmutable $createdAt;
 
     #[ORM\Column(name: 'updated_at', type: Types::DATETIME_IMMUTABLE)]
-    private DateTimeImmutable $updatedAt;
+    private \DateTimeImmutable $updatedAt;
 
     /** @param list<string> $scopes */
     public function __construct(LocalAccount $account, RegisteredOidcClient $client, array $scopes)
     {
-        $now = new DateTimeImmutable();
+        $now = new \DateTimeImmutable();
         $this->account = $account;
         $this->client = $client;
         $this->scopes = array_values(array_unique($scopes));
@@ -62,7 +59,7 @@ class OidcConsentGrant
             }
         }
 
-        $this->updatedAt = new DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable();
     }
 
     /** @return list<string> */
@@ -71,12 +68,22 @@ class OidcConsentGrant
         return $this->scopes;
     }
 
-    public function getCreatedAt(): DateTimeImmutable
+    public function getAccount(): LocalAccount
+    {
+        return $this->account;
+    }
+
+    public function getClient(): RegisteredOidcClient
+    {
+        return $this->client;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }
 
-    public function getUpdatedAt(): DateTimeImmutable
+    public function getUpdatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
     }

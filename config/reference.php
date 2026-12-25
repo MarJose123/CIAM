@@ -189,6 +189,23 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         base_urls?: Param|string|list<scalar|Param|null>,
  *     }>,
  * }
+ * @psalm-type SerializerConfig = bool|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     enable_attributes?: bool|Param, // Resolved at compile time // Default: true
+ *     name_converter?: scalar|Param|null, // Resolved at compile time
+ *     circular_reference_handler?: scalar|Param|null, // Resolved at compile time
+ *     max_depth_handler?: scalar|Param|null, // Resolved at compile time
+ *     mapping?: array{
+ *         paths?: list<scalar|Param|null>,
+ *     },
+ *     default_context?: array<mixed>,
+ *     named_serializers?: array<array{ // Default: []
+ *         name_converter?: scalar|Param|null, // Resolved at compile time
+ *         default_context?: array<mixed>,
+ *         include_built_in_normalizers?: bool|Param, // Whether to include the built-in normalizers // Resolved at compile time // Default: true
+ *         include_built_in_encoders?: bool|Param, // Whether to include the built-in encoders // Resolved at compile time // Default: true
+ *     }>,
+ * }
  * @psalm-type ValidationConfig = bool|array{
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
  *     enable_attributes?: bool|Param, // Resolved at compile time // Default: true
@@ -333,6 +350,15 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * @psalm-type PropertyInfoConfig = bool|array{ // Property info configuration
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
  *     with_constructor_extractor?: bool|Param, // Registers the constructor extractor. // Resolved at compile time // Default: true
+ * }
+ * @psalm-type UidConfig = bool|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     default_uuid_version?: 7|6|4|1|Param, // Default: 7
+ *     name_based_uuid_version?: 5|3|Param, // Default: 5
+ *     name_based_uuid_namespace?: scalar|Param|null,
+ *     time_based_uuid_version?: 7|6|1|Param, // Default: 7
+ *     time_based_uuid_node?: scalar|Param|null,
+ *     uuid47_secret?: scalar|Param|null, // A high-entropy secret used by the "uuid47_transformer" service. Defaults to the "kernel.secret" parameter; the service is not registered when neither is defined. // Default: null
  * }
  * @psalm-type RateLimiterConfig = bool|array{
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
@@ -615,7 +641,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     asset_mapper?: mixed,
  *     translator?: mixed,
  *     validation?: ValidationConfig,
- *     serializer?: mixed,
+ *     serializer?: SerializerConfig,
  *     property_access?: PropertyAccessConfig,
  *     type_info?: TypeInfoConfig,
  *     property_info?: PropertyInfoConfig,
@@ -629,7 +655,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     mailer?: MailerConfig,
  *     notifier?: mixed,
  *     rate_limiter?: RateLimiterConfig,
- *     uid?: mixed,
+ *     uid?: UidConfig,
  *     html_sanitizer?: mixed,
  *     webhook?: mixed,
  *     remote_event?: mixed,
@@ -1628,6 +1654,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enable_device_code_verification_uri_complete_generation?: bool|Param, // Whether to enable the generation of verification_uri_complete // Default: true
  *         device_code_polling_interval?: scalar|Param|null, // How soon (in seconds) can the device code be used to poll for the access token without being throttled // Default: 5
  *         enable_device_code_polling_interval_visibility?: bool|Param, // Whether to enable the visibility of polling interval // Default: true
+ *         metadata?: bool|array{ // Serves the authorization server metadata document (RFC 8414). The route is opt-in as well: import "@LeagueOAuth2ServerBundle/config/routes_metadata.php".
+ *             enabled?: bool|Param, // Resolved at compile time // Default: false
+ *             issuer?: scalar|Param|null, // The issuer identifier: an https URL without query or fragment. Required when the metadata are enabled. It may be an environment variable, the endpoint checks it when it is requested. // Default: null
+ *         },
  *     },
  *     resource_server?: array{
  *         public_key?: scalar|Param|null, // Full path to the public key file How to generate a public key: https://oauth2.thephpleague.com/installation/#generating-public-and-private-keys
@@ -1695,32 +1725,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ignore_cookie_domain_errors?: bool|Param, // Render nothing and log a warning, instead of failing, when the authorization cookie of a private stream source cannot be created because the page is served on another domain than the hub // Default: false
  *     },
  * }
- * @psalm-type UxToolkitConfig = array{
- *     components?: array{ // Where "ux:install" installs the Twig components of recipes.
- *         dir?: scalar|Param|null, // The directory TwigComponent loads anonymous components from, relative to the project directory. It must match your configuration: the Twig "default_path" followed by the TwigComponent "anonymous_template_directory". // Default: "templates/components"
- *         subdirectory?: scalar|Param|null, // A subdirectory of "dir" to install the components in. Their names get it as a prefix, which the installer adds to the copied files, e.g. "<twig:ui:Button>" for "ui". // Default: null
- *     },
- *     controllers?: array{ // Where "ux:install" installs the Stimulus controllers of recipes.
- *         dir?: scalar|Param|null, // The directory your Stimulus setup loads controllers from, relative to the project directory. It must match your configuration: an entry of "stimulus.controller_paths" with AssetMapper, the "controllersDir" option with Reprise, or the directory passed to "require.context()" with Webpack Encore. // Default: "assets/controllers"
- *         subdirectory?: scalar|Param|null, // A subdirectory of "dir" to install the controllers in. Their identifiers get it as a prefix, which the installer adds to the copied files, e.g. "ui--dialog" for "ui". // Default: null
- *     },
- *     preview?: bool|array{ // Wires the preview assets of kits into AssetMapper, Tailwind and the importmap.
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
- *         kits?: list<scalar|Param|null>,
- *         importmap_aliases?: array<array<scalar|Param|null>>,
- *     },
- * }
- * @psalm-type TwigComponentConfig = array{
- *     defaults?: array<Param|string|array{ // Default: []
- *         template_directory?: scalar|Param|null, // Default: "components"
- *         name_prefix?: scalar|Param|null, // Default: ""
- *     }>,
- *     anonymous_template_directory?: scalar|Param|null, // Defaults to `components`
- *     profiler?: bool|array{ // Enables the profiler for Twig Component
- *         enabled?: bool|Param, // Default: "%kernel.debug%"
- *         collect_components?: bool|Param, // Collect components instances // Default: true
- *     },
- * }
  * @psalm-type WebpackEncoreConfig = array{
  *     output_path?: scalar|Param|null, // The path where Encore is building the assets - i.e. Encore.setOutputPath()
  *     crossorigin?: false|"anonymous"|"use-credentials"|Param, // crossorigin value when Encore.enableIntegrityHashes() is used, can be false (default), anonymous or use-credentials // Default: false
@@ -1730,11 +1734,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     builds?: array<scalar|Param|null>,
  *     script_attributes?: array<scalar|Param|null>,
  *     link_attributes?: array<scalar|Param|null>,
- * }
- * @psalm-type TalesFromADevTwigExtraTailwindConfig = array{
- *     tailwind_merge?: array{
- *         additional_configuration?: mixed, // Default: []
- *     },
  * }
  * @psalm-type TwigExtraConfig = array{
  *     cache?: bool|array{
@@ -1813,12 +1812,14 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     router?: RouterConfig,
  *     cache?: CacheConfig,
  *     asset?: AssetConfig,
+ *     serializer?: SerializerConfig,
  *     validation?: ValidationConfig,
  *     messenger?: MessengerConfig,
  *     workflow?: WorkflowConfig,
  *     type_info?: TypeInfoConfig,
  *     property_access?: PropertyAccessConfig,
  *     property_info?: PropertyInfoConfig,
+ *     uid?: UidConfig,
  *     rate_limiter?: RateLimiterConfig,
  *     http_client?: HttpClientConfig,
  *     mailer?: MailerConfig,
@@ -1832,9 +1833,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     ajgarlag_openid_connect_provider?: AjgarlagOpenidConnectProviderConfig,
  *     stimulus?: StimulusConfig,
  *     turbo?: TurboConfig,
- *     twig_component?: TwigComponentConfig,
  *     webpack_encore?: WebpackEncoreConfig,
- *     tales_from_a_dev_twig_extra_tailwind?: TalesFromADevTwigExtraTailwindConfig,
  *     twig_extra?: TwigExtraConfig,
  *     ux_icons?: UxIconsConfig,
  *     "when@dev"?: array{
@@ -1844,12 +1843,14 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         router?: RouterConfig,
  *         cache?: CacheConfig,
  *         asset?: AssetConfig,
+ *         serializer?: SerializerConfig,
  *         validation?: ValidationConfig,
  *         messenger?: MessengerConfig,
  *         workflow?: WorkflowConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
+ *         uid?: UidConfig,
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,
  *         mailer?: MailerConfig,
@@ -1864,10 +1865,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ajgarlag_openid_connect_provider?: AjgarlagOpenidConnectProviderConfig,
  *         stimulus?: StimulusConfig,
  *         turbo?: TurboConfig,
- *         ux_toolkit?: UxToolkitConfig,
- *         twig_component?: TwigComponentConfig,
  *         webpack_encore?: WebpackEncoreConfig,
- *         tales_from_a_dev_twig_extra_tailwind?: TalesFromADevTwigExtraTailwindConfig,
  *         twig_extra?: TwigExtraConfig,
  *         ux_icons?: UxIconsConfig,
  *     },
@@ -1878,12 +1876,14 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         router?: RouterConfig,
  *         cache?: CacheConfig,
  *         asset?: AssetConfig,
+ *         serializer?: SerializerConfig,
  *         validation?: ValidationConfig,
  *         messenger?: MessengerConfig,
  *         workflow?: WorkflowConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
+ *         uid?: UidConfig,
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,
  *         mailer?: MailerConfig,
@@ -1897,9 +1897,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ajgarlag_openid_connect_provider?: AjgarlagOpenidConnectProviderConfig,
  *         stimulus?: StimulusConfig,
  *         turbo?: TurboConfig,
- *         twig_component?: TwigComponentConfig,
  *         webpack_encore?: WebpackEncoreConfig,
- *         tales_from_a_dev_twig_extra_tailwind?: TalesFromADevTwigExtraTailwindConfig,
  *         twig_extra?: TwigExtraConfig,
  *         ux_icons?: UxIconsConfig,
  *     },
@@ -1910,12 +1908,14 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         router?: RouterConfig,
  *         cache?: CacheConfig,
  *         asset?: AssetConfig,
+ *         serializer?: SerializerConfig,
  *         validation?: ValidationConfig,
  *         messenger?: MessengerConfig,
  *         workflow?: WorkflowConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
+ *         uid?: UidConfig,
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,
  *         mailer?: MailerConfig,
@@ -1930,9 +1930,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ajgarlag_openid_connect_provider?: AjgarlagOpenidConnectProviderConfig,
  *         stimulus?: StimulusConfig,
  *         turbo?: TurboConfig,
- *         twig_component?: TwigComponentConfig,
  *         webpack_encore?: WebpackEncoreConfig,
- *         tales_from_a_dev_twig_extra_tailwind?: TalesFromADevTwigExtraTailwindConfig,
  *         twig_extra?: TwigExtraConfig,
  *         ux_icons?: UxIconsConfig,
  *     },

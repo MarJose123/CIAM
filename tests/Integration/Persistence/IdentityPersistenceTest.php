@@ -11,6 +11,7 @@ use App\Migrations\Version20261220104000;
 use App\Migrations\Version20261220110000;
 use App\Repository\LocalAccountRepository;
 use App\Repository\RegisteredOidcClientRepository;
+use App\Tests\Support\OrganizationAccountFixture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Migrations\Exception\AbortMigration;
@@ -52,6 +53,7 @@ final class IdentityPersistenceTest extends KernelTestCase
 
         try {
             $account = new LocalAccount('alice@example.test');
+            OrganizationAccountFixture::assignToDefault($entityManager, $account);
             $account->setRegistrationNames('Alice', 'Example');
             $client = new RegisteredOidcClient(
                 name: 'Test client',
@@ -109,6 +111,7 @@ final class IdentityPersistenceTest extends KernelTestCase
         try {
             $firstAccount = new LocalAccount($variant);
             $secondAccount = new LocalAccount($email);
+            OrganizationAccountFixture::assignToDefault($entityManager, $firstAccount);
 
             self::assertSame($email, $firstAccount->getEmail());
             self::assertSame($firstAccount->getEmail(), $secondAccount->getEmail());
@@ -117,6 +120,7 @@ final class IdentityPersistenceTest extends KernelTestCase
             $entityManager->flush();
             $entityManager->clear();
 
+            OrganizationAccountFixture::assignToDefault($entityManager, $secondAccount);
             $entityManager->persist($secondAccount);
             $this->expectException(UniqueConstraintViolationException::class);
             $entityManager->flush();

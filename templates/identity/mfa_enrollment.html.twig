@@ -1,35 +1,81 @@
-{% extends 'base.html.twig' %}
+{% extends 'identity/account/layout.html.twig' %}
 
-{% block title %}Set up multi-factor authentication{% endblock %}
+{% block title %}{% if mfa_enabled and recovery_codes is null %}Multi-factor authentication{% else %}Set up multi-factor authentication{% endif %}{% endblock %}
 
-{% block body %}
-    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
+{% block account_content %}
+    <section data-slot="card" role="region" class="mx-auto w-full max-w-2xl rounded-xl border border-border bg-surface p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account security</p>
-        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Set up multi-factor authentication</h1>
-        <p class="mb-7 text-muted-foreground">Use an authenticator app to add an extra sign-in verification step.</p>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{% if mfa_enabled and recovery_codes is null %}Multi-factor authentication{% else %}Set up multi-factor authentication{% endif %}</h1>
+        {% if mfa_enabled and recovery_codes is null %}
+            <div data-slot="alert" role="status" aria-atomic="true" class="mb-7 rounded-lg border border-notice-success-border bg-notice-success-background p-4 text-sm text-notice-success-foreground">
+                <p data-slot="alert-title" class="font-semibold">Multi-factor authentication is enabled</p>
+            </div>
+            {% if error %}
+                <p id="mfa-removal-error" role="alert" class="mb-4 text-sm text-notice-error-foreground">{{ error }}</p>
+            {% endif %}
+            <div data-controller="dialog" class="mt-5">
+                <button data-slot="button" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-notice-error-border bg-surface px-4 py-2 text-sm font-semibold text-notice-error-foreground hover:bg-notice-error-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" data-dialog-target="trigger" data-action="click->dialog#open" aria-haspopup="dialog" aria-controls="mfa-removal-confirm-dialog" aria-expanded="false">Remove MFA</button>
+                <dialog id="mfa-removal-confirm-dialog" aria-labelledby="mfa-removal-confirm-title" aria-describedby="mfa-removal-confirm-description" data-dialog-target="dialog" data-action="click->dialog#closeOnClickOutside" class="fixed left-1/2 top-1/2 m-0 max-h-[min(90dvh,48rem)] w-[min(32rem,calc(100vw-2rem))] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-surface p-0 text-surface-foreground shadow-2xl backdrop:bg-foreground/50">
+                    <div class="p-5 sm:p-7">
+                        <header class="flex items-start gap-4">
+                            <span aria-hidden="true" class="flex size-11 shrink-0 items-center justify-center rounded-full border border-notice-error-border bg-notice-error-background text-lg font-bold text-notice-error-foreground">!</span>
+                            <div>
+                                <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-notice-error-foreground">Security action</p>
+                                <h2 id="mfa-removal-confirm-title" class="text-xl font-semibold leading-tight sm:text-2xl">Confirm removal of multi-factor authentication</h2>
+                            </div>
+                        </header>
+                        <p id="mfa-removal-confirm-description" class="mt-5 text-sm leading-6 text-muted-foreground">Removing this authenticator will also delete its recovery codes. You will need to set up multi-factor authentication again to use it.</p>
+                    </div>
+                    <form data-slot="form" class="border-t border-border bg-surface-muted p-5 sm:px-7" method="post" action="{{ path('browser_identity_mfa_remove') }}" data-turbo="false">
+                        <input data-slot="input" type="hidden" name="_csrf_token" value="{{ remove_csrf_token }}">
+                        <div class="mb-5">
+                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="current_password">Current password</label>
+                            <input data-slot="input" class="mt-2 min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="current_password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required{% if error %} aria-describedby="mfa-removal-error"{% endif %}>
+                        </div>
+                        <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                            <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-28" type="button" data-action="click->dialog#close">Cancel</button>
+                            <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Remove MFA</button>
+                        </div>
+                    </form>
+                </dialog>
+            </div>
+        {% else %}
+            <p class="mb-7 text-muted-foreground">Use an authenticator app to add an extra sign-in verification step.</p>
+        {% endif %}
         {% if recovery_codes is not null %}
             <h2 class="mt-8 mb-4 text-xl font-semibold text-foreground">Save your recovery codes</h2>
-            <twig:Alert variant="success">
-                <twig:Alert:Title>Multi-factor authentication enabled</twig:Alert:Title>
-                <twig:Alert:Description>Store these recovery codes securely. Each code can be used once if you cannot access your authenticator.</twig:Alert:Description>
-            </twig:Alert>
-            <ul class="my-5 grid gap-2 rounded-lg border border-border bg-muted/50 p-4 sm:grid-cols-2" aria-label="One-time recovery codes">
+            <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-success-border bg-notice-success-background p-4 text-sm text-notice-success-foreground">
+                <p data-slot="alert-title" class="font-semibold">Multi-factor authentication enabled</p>
+                <div data-slot="alert-description">Store these recovery codes securely. Each code can be used once if you cannot access your authenticator.</div>
+            </div>
+            <ul class="my-5 grid gap-2 rounded-lg border border-border bg-surface-muted p-4 sm:grid-cols-2" aria-label="One-time recovery codes">
                 {% for code in recovery_codes %}
-                    <li><code class="break-all rounded bg-background px-2 py-1 text-sm text-foreground">{{ code }}</code></li>
+                    <li><code class="break-all rounded bg-surface px-2 py-1 text-sm text-foreground">{{ code }}</code></li>
                 {% endfor %}
             </ul>
-            <p class="mb-0 mt-7 text-center text-sm"><twig:Button as="a" variant="link" class="min-h-11 px-0" href="{{ path('browser_identity_account') }}">Return to your account</twig:Button></p>
-        {% elseif enrollment is not null %}
-            <div class="space-y-4 rounded-lg border border-border bg-muted/50 p-4 sm:p-5">
-                <p class="m-0 text-sm text-foreground">Add this account to your authenticator app using the details below. Keep the setup secret private.</p>
-                <p id="mfa-provisioning-uri" class="m-0 text-sm text-muted-foreground"><strong>Provisioning URI</strong><br><code class="mt-1 block break-all rounded-lg border border-border bg-background p-3 text-xs text-foreground">{{ enrollment.provisioningUri }}</code></p>
-                <p id="mfa-manual-secret" class="m-0 text-sm text-muted-foreground"><strong>Manual secret</strong><br><code class="mt-1 block break-all rounded-lg border border-border bg-background p-3 text-sm text-foreground">{{ enrollment.secret }}</code></p>
+            <p class="mb-0 mt-7 text-center text-sm"><a class="inline-flex min-h-11 items-center px-0 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="data:text/plain;charset=utf-8,{{ recovery_codes|join("\n")|url_encode }}" download="mfa-recovery-codes.txt">Download recovery codes</a></p>
+            <p class="mb-0 mt-7 text-center text-sm"><a class="inline-flex min-h-11 items-center px-0 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('browser_identity_account') }}">Return to your account</a></p>
+        {% elseif enrollment is not null and not mfa_enabled %}
+            <div data-slot="alert" role="status" aria-atomic="true" class="my-4 rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">
+                <div class="mb-4 flex flex-col items-center gap-3">
+                    <figure class="m-0 flex w-full max-w-64 flex-col items-center gap-2">
+                        <img id="mfa-enrollment-qr-code" class="h-auto w-full rounded-lg border border-border bg-white p-2" src="{{ qr_code_data_uri }}" alt="QR code for adding this account to an authenticator app" width="300" height="300">
+                        <figcaption class="text-center text-sm text-muted-foreground">Scan this code with your authenticator app.</figcaption>
+                    </figure>
+                    <p class="m-0 w-full text-sm text-foreground">Scan the code or use the details below to add this account to your authenticator app. Keep the setup secret private.</p>
+                </div>
+                <p id="mfa-provisioning-uri" class="m-0 text-sm text-muted-foreground"><strong>Provisioning URI</strong><br><code class="mt-1 block break-all rounded-lg border border-border bg-surface p-3 text-xs text-foreground">{{ enrollment.provisioningUri }}</code></p>
+                <p id="mfa-manual-secret" class="m-0 text-sm text-muted-foreground"><strong>Manual secret</strong><br><code class="mt-1 block break-all rounded-lg border border-border bg-surface p-3 text-sm text-foreground">{{ enrollment.secret }}</code></p>
             </div>
-            <twig:Form class="mt-7 space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_confirm') }}" aria-labelledby="page-title">
-                <twig:Field orientation="vertical" data-invalid="{{ error ? 'true' : 'false' }}">
-                    <twig:Field:Label for="code">Six-digit authenticator code</twig:Field:Label>
+            <form data-slot="form" class="mt-7 space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_confirm') }}" aria-labelledby="mfa-enrollment-confirm-title" aria-describedby="mfa-enrollment-confirm-description" data-turbo="false">
+                <div>
+                    <h2 id="mfa-enrollment-confirm-title" class="text-xl font-semibold">Confirm multi-factor authentication setup</h2>
+                    <p id="mfa-enrollment-confirm-description" class="mt-2 text-sm text-muted-foreground">Enter a current code from your authenticator app to finish setup.</p>
+                </div>
+                <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2" data-invalid="{{ error ? 'true' : 'false' }}">
+                    <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="code">Six-digit authenticator code</label>
                     {% set code_input_attributes = {
-                        class: 'min-h-12 px-4 py-3 text-base',
+                        class: 'min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-notice-error-border aria-invalid:ring-3 aria-invalid:ring-notice-error-border/20',
                         id: 'code',
                         name: 'code',
                         type: 'text',
@@ -37,26 +83,29 @@
                         autocomplete: 'one-time-code',
                         pattern: '[0-9]{6}',
                         maxlength: 6,
+                        value: submitted_code ?? '',
                         'aria-describedby': 'code-help' ~ (error ? ' code-error' : ''),
                         required: true,
                     } %}
                     {% if error %}
                         {% set code_input_attributes = code_input_attributes|merge({'aria-invalid': 'true'}) %}
                     {% endif %}
-                    <twig:Input {{ ...code_input_attributes }} />
-                    <twig:Field:Description class="m-0" id="code-help">Enter the current code from your authenticator app to finish setup.</twig:Field:Description>
+                    <input data-slot="input"{% include 'identity/_attributes.html.twig' with {attributes: code_input_attributes} only %}>
+                    <p data-slot="field-description" class="m-0 text-sm text-muted-foreground" id="code-help">Enter the current code from your authenticator app to finish setup.</p>
                     {% if error %}
-                        <twig:Form:Message role="alert" id="code-error">{{ error }}</twig:Form:Message>
+                        <p data-slot="form-message" role="alert" class="w-full text-sm text-notice-error-foreground" id="code-error">{{ error }}</p>
                     {% endif %}
-                </twig:Field>
-                <twig:Input type="hidden" name="_csrf_token" value="{{ confirm_csrf_token }}" />
-                <twig:Button class="min-h-12 w-full" type="submit">Confirm and enable</twig:Button>
-            </twig:Form>
-        {% else %}
-            <twig:Form class="space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_start') }}" aria-labelledby="page-title">
-                <twig:Input type="hidden" name="_csrf_token" value="{{ start_csrf_token }}" />
-                <twig:Button class="min-h-12 w-full" type="submit">Start enrollment</twig:Button>
-            </twig:Form>
+                </div>
+                <input data-slot="input" type="hidden" name="_csrf_token" value="{{ confirm_csrf_token }}">
+                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Confirm and enable</button>
+                </div>
+            </form>
+        {% elseif not mfa_enabled %}
+            <form data-slot="form" class="space-y-5" method="post" action="{{ path('browser_identity_mfa_enrollment_start') }}" aria-labelledby="page-title" data-turbo="false">
+                <input data-slot="input" type="hidden" name="_csrf_token" value="{{ start_csrf_token }}">
+                <button data-slot="button" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Start enrollment</button>
+            </form>
         {% endif %}
-    </twig:Card>
+    </section>
 {% endblock %}

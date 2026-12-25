@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Oidc;
 
-use JsonException;
 use League\Bundle\OAuth2ServerBundle\Controller\AuthorizationController as LeagueAuthorizationController;
 use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Model\ClientInterface;
@@ -241,7 +240,7 @@ final readonly class BrandedAuthorizationController
     {
         try {
             $payload = json_decode((string) $response->getContent(), true, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
+        } catch (\JsonException) {
             return 'invalid_request';
         }
 

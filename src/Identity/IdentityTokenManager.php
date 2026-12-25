@@ -7,7 +7,6 @@ namespace App\Identity;
 use App\Entity\IdentityToken;
 use App\Entity\LocalAccount;
 use App\Repository\IdentityTokenRepository;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
@@ -23,10 +22,9 @@ final readonly class IdentityTokenManager
     public function issue(
         LocalAccount $account,
         TokenPurpose $purpose,
-        DateTimeImmutable $expiresAt,
-        ?DateTimeImmutable $issuedAt = null,
-    ): string
-    {
+        \DateTimeImmutable $expiresAt,
+        ?\DateTimeImmutable $issuedAt = null,
+    ): string {
         $token = bin2hex(random_bytes(32));
         $this->entityManager->persist(new IdentityToken(
             $account,
@@ -42,7 +40,7 @@ final readonly class IdentityTokenManager
     public function hasTokenIssuedAtOrAfter(
         LocalAccount $account,
         TokenPurpose $purpose,
-        DateTimeImmutable $requestedAt,
+        \DateTimeImmutable $requestedAt,
     ): bool {
         return $this->tokens->hasTokenIssuedAtOrAfter($account, $purpose, $requestedAt);
     }
@@ -50,12 +48,12 @@ final readonly class IdentityTokenManager
     public function revokeOutstandingForAccount(
         LocalAccount $account,
         TokenPurpose $purpose,
-        DateTimeImmutable $revokedAt,
+        \DateTimeImmutable $revokedAt,
     ): void {
         $this->tokens->revokeOutstandingForAccount($account, $purpose, $revokedAt);
     }
 
-    public function consume(string $token, TokenPurpose $purpose, DateTimeImmutable $consumedAt): ?IdentityToken
+    public function consume(string $token, TokenPurpose $purpose, \DateTimeImmutable $consumedAt): ?IdentityToken
     {
         $record = $this->findForConsumption($token, $purpose);
 
@@ -71,7 +69,7 @@ final readonly class IdentityTokenManager
         return $this->tokens->findByHashAndPurpose(hash('sha256', $token), $purpose);
     }
 
-    public function consumeRecord(IdentityToken $record, DateTimeImmutable $consumedAt): ?IdentityToken
+    public function consumeRecord(IdentityToken $record, \DateTimeImmutable $consumedAt): ?IdentityToken
     {
         return $this->tokens->consume($record, $consumedAt) ? $record : null;
     }

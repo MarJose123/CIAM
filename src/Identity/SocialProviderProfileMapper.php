@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Identity;
 
 use App\Entity\LocalAccount;
-use InvalidArgumentException;
-
 use League\OAuth2\Client\Provider\FacebookUser;
 use League\OAuth2\Client\Provider\GithubResourceOwner;
 use League\OAuth2\Client\Provider\GoogleUser;
@@ -89,7 +87,7 @@ final class SocialProviderProfileMapper
 
         try {
             return LocalAccount::normalizePersonName($value);
-        } catch (InvalidArgumentException) {
+        } catch (\InvalidArgumentException) {
             return null;
         }
     }

@@ -9,7 +9,6 @@ use OpenApi\Attributes as OA;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
-use UnexpectedValueException;
 
 final class OidcJwksController extends AbstractController
 {
@@ -22,11 +21,11 @@ final class OidcJwksController extends AbstractController
     ) {
         $previousPublicKeys = json_decode($previousPublicKeysJson, true, flags: JSON_THROW_ON_ERROR);
         if (!is_array($previousPublicKeys) || !array_is_list($previousPublicKeys)) {
-            throw new UnexpectedValueException('Previous signing keys must be a JSON list of public PEM keys.');
+            throw new \UnexpectedValueException('Previous signing keys must be a JSON list of public PEM keys.');
         }
         foreach ($previousPublicKeys as $key) {
             if (!is_string($key) || $key === '') {
-                throw new UnexpectedValueException('Previous signing keys must be non-empty public PEM keys.');
+                throw new \UnexpectedValueException('Previous signing keys must be non-empty public PEM keys.');
             }
         }
 
@@ -72,26 +71,31 @@ final class OidcJwksController extends AbstractController
     {
         $content = $response->getContent();
         if (!is_string($content)) {
-            throw new UnexpectedValueException('The signing-key provider returned an invalid response.');
+            throw new \UnexpectedValueException('The signing-key provider returned an invalid response.');
         }
         $data = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
         $keys = is_array($data) ? ($data['keys'] ?? null) : null;
-        if (!is_array($keys)) {
-            throw new UnexpectedValueException('The signing-key provider returned an invalid key set.');
+        if (!is_array($keys) || !array_is_list($keys)) {
+            throw new \UnexpectedValueException('The signing-key provider returned an invalid key set.');
         }
 
+        $keySet = [];
         foreach ($keys as $key) {
             if (!is_array($key) || !is_string($key['kid'] ?? null)) {
-                throw new UnexpectedValueException('The signing-key provider returned an invalid key.');
+                throw new \UnexpectedValueException('The signing-key provider returned an invalid key.');
             }
-            foreach ($key as $value) {
-                if (!is_string($value)) {
-                    throw new UnexpectedValueException('The signing-key provider returned an invalid key.');
+            $validatedKey = [];
+            foreach ($key as $name => $value) {
+                if (!is_string($name) || !is_string($value)) {
+                    throw new \UnexpectedValueException('The signing-key provider returned an invalid key.');
                 }
+
+                $validatedKey[$name] = $value;
             }
+
+            $keySet[] = $validatedKey;
         }
 
-        /** @var list<array<string, string>> $keys */
-        return $keys;
+        return $keySet;
     }
 }

@@ -1,0 +1,28 @@
+{% extends 'identity/account/layout.html.twig' %}
+
+{% block title %}Activity History{% endblock %}
+
+{% block account_content %}
+    <div class="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
+        {% include 'layout/_page_header.html.twig' with {title: 'Activity History', description: 'Recent account security and access changes. This view contains only approved event labels and timestamps.'} only %}
+
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="activity-history-title">
+            <h2 id="activity-history-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Recent activity</h2>
+            {% if history is not empty %}
+                <ol class="mt-4 divide-y divide-border">
+                    {% for item in history %}
+                        <li class="flex flex-col items-start gap-1 border-b border-border py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                            <p class="font-medium text-foreground">{{ item.label }}</p>
+                            <time class="text-sm text-muted-foreground" datetime="{{ item.occurred_at|date('c') }}">{{ item.occurred_at|date('Y-m-d H:i T') }}</time>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                <div class="mt-4 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">
+                    <p>No approved account activity is available yet.</p>
+                </div>
+            {% endif %}
+            <p class="mt-4 text-xs text-muted-foreground">Token values, request payloads, and IP addresses are not displayed.</p>
+        </section>
+    </div>
+{% endblock %}

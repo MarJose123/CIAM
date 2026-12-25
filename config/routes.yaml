@@ -9,3 +9,12 @@
 
 controllers:
     resource: routing.controllers
+
+browser_identity_logout:
+    path: /logout
+    methods: [POST]
+
+when@test:
+    test_controllers:
+        resource: '../tests/Support/Controller/'
+        type: attribute

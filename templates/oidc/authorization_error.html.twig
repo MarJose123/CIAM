@@ -3,18 +3,18 @@
 {% block title %}Authorization request could not be completed{% endblock %}
 
 {% block body %}
-    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 border-destructive/30 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
-        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-destructive">Authorization error</p>
+    <section data-slot="card" data-size="spacious" role="region" class="mx-auto w-full max-w-2xl rounded-xl border border-notice-error-border bg-surface p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
+        <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-notice-error-foreground">Authorization error</p>
         <h1 id="page-title" class="mb-4 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">We couldn't complete this sign-in</h1>
-        <twig:Alert variant="destructive">
-            <twig:Alert:Title>Authorization request could not be completed</twig:Alert:Title>
-            <twig:Alert:Description>{{ error_message }}</twig:Alert:Description>
-        </twig:Alert>
+        <div data-slot="alert" role="alert" aria-atomic="true" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">
+            <p data-slot="alert-title" class="font-semibold">Authorization request could not be completed</p>
+            <div data-slot="alert-description">{{ error_message }}</div>
+        </div>
         {% if return_url %}
             <p class="mt-5 text-muted-foreground">The application return address was verified. Choose below to continue with the authorization error.</p>
-            <a data-slot="button" data-variant="default" data-size="lg" class="{{ ('inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/80 h-9 gap-1.5 px-2.5 mt-4 min-h-12 no-underline')|tailwind_merge }}" href="{{ return_url }}">Return to the application</a>
+            <a data-slot="button" data-variant="default" class="mt-4 inline-flex min-h-12 shrink-0 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground no-underline hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ return_url }}">Return to the application</a>
         {% else %}
             <p class="mt-5 text-muted-foreground">For your safety, we did not return you to an unverified application address.</p>
         {% endif %}
-    </twig:Card>
+    </section>
 {% endblock %}

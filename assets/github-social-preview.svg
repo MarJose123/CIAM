@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title description">
+  <title id="title">Centralized Identity and Access Management</title>
+  <desc id="description">A secure identity hub connecting applications, representing OIDC single sign-on and multi-factor authentication.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#081326"/>
+      <stop offset="1" stop-color="#101D38"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#71E2D1"/>
+      <stop offset="1" stop-color="#8EA7FF"/>
+    </linearGradient>
+    <radialGradient id="hub" cx="45%" cy="35%" r="70%">
+      <stop stop-color="#283E68"/>
+      <stop offset="1" stop-color="#142542"/>
+    </radialGradient>
+    <radialGradient id="ambient">
+      <stop stop-color="#4267B7" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#4267B7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#A8B9E6" stroke-opacity=".055"/>
+    </pattern>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#background)"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <ellipse cx="973" cy="327" rx="380" ry="350" fill="url(#ambient)"/>
+  <path d="M0 548C232 479 444 613 720 523s407-48 560 4v113H0Z" fill="#0A162B" opacity=".55"/>
+
+  <g transform="translate(96 76)">
+    <rect width="54" height="54" rx="16" fill="#172B49" stroke="#49668D"/>
+    <path d="M27 10 41 16v11c0 10-6 16-14 21-8-5-14-11-14-21V16Z" fill="none" stroke="url(#accent)" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="27" cy="25" r="3" fill="#71E2D1"/>
+    <path d="M27 28v6" stroke="#71E2D1" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <text x="169" y="98" fill="#91A8CA" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2.2">CENTRALIZED IDENTITY &amp; ACCESS MANAGEMENT</text>
+  <text x="96" y="263" fill="#F4F7FF" font-family="Inter, Arial, sans-serif" font-size="69" font-weight="700" letter-spacing="-2.8">One identity.</text>
+  <text x="96" y="344" fill="url(#accent)" font-family="Inter, Arial, sans-serif" font-size="69" font-weight="700" letter-spacing="-2.8">Seamless access.</text>
+  <text x="100" y="397" fill="#A9B7D0" font-family="Inter, Arial, sans-serif" font-size="19">A trusted identity provider for connected applications.</text>
+
+  <g font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2">
+    <rect x="96" y="454" width="170" height="42" rx="21" fill="#172944" stroke="#345073"/>
+    <circle cx="116" cy="475" r="4" fill="#71E2D1"/>
+    <text x="130" y="479" fill="#DAE7FA">OPENID CONNECT</text>
+    <rect x="278" y="454" width="165" height="42" rx="21" fill="#172944" stroke="#345073"/>
+    <circle cx="298" cy="475" r="4" fill="#8EA7FF"/>
+    <text x="312" y="479" fill="#DAE7FA">SINGLE SIGN-ON</text>
+    <rect x="455" y="454" width="78" height="42" rx="21" fill="#172944" stroke="#345073"/>
+    <circle cx="475" cy="475" r="4" fill="#F6C978"/>
+    <text x="489" y="479" fill="#DAE7FA">MFA</text>
+  </g>
+
+  <g fill="none" stroke="#7594CF" stroke-opacity=".52" stroke-width="2">
+    <path d="M927 321C982 273 1025 206 1089 181"/>
+    <path d="M951 326C1017 326 1053 335 1115 354"/>
+    <path d="M928 350C971 405 1001 454 1041 488"/>
+    <path d="M900 298C876 251 876 210 897 180"/>
+  </g>
+  <g fill="#71E2D1">
+    <circle cx="927" cy="321" r="4"/>
+    <circle cx="951" cy="326" r="4"/>
+    <circle cx="928" cy="350" r="4"/>
+    <circle cx="900" cy="298" r="4"/>
+  </g>
+  <circle cx="922" cy="320" r="133" fill="#71E2D1" opacity=".12" filter="url(#glow)"/>
+  <circle cx="922" cy="320" r="122" fill="none" stroke="#6682B6" stroke-opacity=".25"/>
+  <circle cx="922" cy="320" r="107" fill="url(#hub)" stroke="#7894CA" stroke-opacity=".65" stroke-width="2"/>
+  <circle cx="922" cy="320" r="92" fill="none" stroke="#A8BDE5" stroke-opacity=".1"/>
+  <path d="M922 254 965 272v33c0 31-18 51-43 67-25-16-43-36-43-67v-33Z" fill="#1A3154" stroke="url(#accent)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M908 310v-8a14 14 0 0 1 28 0v8" fill="none" stroke="#D9F5F0" stroke-width="3" stroke-linecap="round"/>
+  <rect x="903" y="309" width="38" height="29" rx="7" fill="url(#accent)"/>
+  <circle cx="922" cy="321" r="3" fill="#10213A"/>
+  <path d="M922 324v6" stroke="#10213A" stroke-width="2.5" stroke-linecap="round"/>
+
+  <g>
+    <rect x="1070" y="128" width="82" height="82" rx="23" fill="#182A48" stroke="#6680AE" stroke-width="1.5"/>
+    <rect x="1090" y="148" width="14" height="14" rx="4" fill="#71E2D1"/>
+    <rect x="1112" y="148" width="14" height="14" rx="4" fill="#8EA7FF"/>
+    <rect x="1090" y="170" width="14" height="14" rx="4" fill="#8EA7FF"/>
+    <rect x="1112" y="170" width="14" height="14" rx="4" fill="#71E2D1"/>
+  </g>
+  <g>
+    <rect x="1105" y="316" width="82" height="82" rx="23" fill="#182A48" stroke="#6680AE" stroke-width="1.5"/>
+    <circle cx="1146" cy="350" r="14" fill="none" stroke="#8EA7FF" stroke-width="3"/>
+    <path d="m1139 350 5 5 10-11" fill="none" stroke="#71E2D1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M1128 375h36" stroke="#7289B2" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g>
+    <rect x="1016" y="462" width="82" height="82" rx="23" fill="#182A48" stroke="#6680AE" stroke-width="1.5"/>
+    <circle cx="1057" cy="493" r="10" fill="none" stroke="#71E2D1" stroke-width="3"/>
+    <path d="M1037 524c3-10 10-15 20-15s17 5 20 15" fill="none" stroke="#8EA7FF" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g>
+    <circle cx="898" cy="179" r="25" fill="#1A2E4C" stroke="#6885B9" stroke-width="1.5"/>
+    <path d="M889 179h18m-5-6 6 6-6 6" fill="none" stroke="#71E2D1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="1192" cy="232" r="4" fill="#71E2D1" opacity=".75"/>
+  <circle cx="987" cy="153" r="3" fill="#8EA7FF" opacity=".8"/>
+  <circle cx="1193" cy="454" r="5" fill="#71E2D1" opacity=".55"/>
+</svg>

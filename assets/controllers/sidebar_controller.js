@@ -4,21 +4,20 @@ const STATE_EXPANDED = 'expanded';
 const STATE_COLLAPSED = 'collapsed';
 
 /**
- * Expand/collapse behavior for the `Sidebar` component: cookie persistence,
- * an off-canvas mode on mobile and a keyboard shortcut.
+ * Responsive sidebar behavior: cookie persistence, a mobile navigation dialog
+ * and a keyboard shortcut.
  *
- * Below the breakpoint the sidebar content is relocated into the `Sheet`
- * dialog (which brings the backdrop, slide-in, Escape and click-outside for
- * free) and moved back into the desktop layout above it.
+ * Below the breakpoint sidebar content moves into a native modal dialog, then
+ * returns to the desktop layout above it.
  *
  * @value defaultOpen Initial open state when no cookie is present.
  * @value cookieName Cookie used to persist the sidebar state across reloads (empty disables persistence).
  * @value cookieMaxAge Cookie max-age, in seconds.
- * @value mobileBreakpoint Pixel width below which the sidebar behaves as an off-canvas sheet.
+ * @value mobileBreakpoint Pixel width below which the sidebar opens as a modal dialog.
  * @value keyboardShortcut Single key combined with Ctrl/Cmd that toggles the sidebar (empty disables the shortcut).
- * @action toggle Toggle the sidebar between expanded and collapsed (or open/close the mobile sheet).
- * @action open Expand the sidebar (or open the mobile sheet).
- * @action close Collapse the sidebar (or close the mobile sheet).
+ * @action toggle Toggle the sidebar between expanded and collapsed (or open/close the mobile dialog).
+ * @action open Expand the sidebar (or open the mobile dialog).
+ * @action close Collapse the sidebar (or close the mobile dialog).
  * @action handleKeydown Toggle the sidebar on the keyboard shortcut.
  */
 export default class extends Controller {
@@ -37,6 +36,22 @@ export default class extends Controller {
         this._desktopSlot = this.element.querySelector('[data-slot="sidebar-inner"]');
         this._mobileSlot = this.element.querySelector('[data-slot="sidebar-mobile-inner"]');
         this._mobileDialog = this._mobileSlot?.closest('dialog') ?? null;
+        this._onMobileNavigation = (event) => {
+            if (!this._isMobile() || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
+            }
+
+            const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            if (!link || link.hasAttribute('download') || (link.target && '_self' !== link.target)) {
+                return;
+            }
+            if (new URL(link.href).origin !== window.location.origin) {
+                return;
+            }
+
+            this.close();
+        };
+        this._mobileSlot?.addEventListener('click', this._onMobileNavigation);
 
         const cookieValue = this._readCookie();
         if (STATE_EXPANDED === cookieValue || STATE_COLLAPSED === cookieValue) {
@@ -61,6 +76,7 @@ export default class extends Controller {
 
     disconnect() {
         this._mobileQuery.removeEventListener('change', this._onMediaChange);
+        this._mobileSlot?.removeEventListener('click', this._onMobileNavigation);
         this._mobileDialog?.removeEventListener('close', this._onDialogClose);
     }
 
@@ -153,7 +169,7 @@ export default class extends Controller {
         if (sidebar) {
             sidebar.dataset.state = state;
 
-            // Mirror shadcn React: data-collapsible is the active mode only when collapsed.
+            // Only expose the collapsible mode while the sidebar is collapsed.
             const mode = sidebar.dataset.collapsibleMode || 'icon';
             sidebar.dataset.collapsible = STATE_COLLAPSED === state ? mode : '';
         }

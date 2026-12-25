@@ -1,0 +1,27 @@
+FROM node:26.14.0-bookworm-slim AS assets
+
+WORKDIR /workspace
+COPY . /workspace
+RUN npm install --global pnpm@12.29.0 \
+    && pnpm install --frozen-lockfile \
+    && pnpm run build \
+    && rm -rf node_modules
+
+FROM serversideup/php:8.5-fpm-nginx-v5.2.9 AS web
+
+USER root
+COPY --chown=www-data:www-data . /workspace
+COPY --from=assets --chown=www-data:www-data /workspace/public/build /workspace/public/build
+RUN mkdir -p /workspace/var/cache /workspace/var/log /workspace/var/share /var/www /run/browser-test-keys /tmp/identity-browser-profile-photos \
+    && touch /workspace/.env \
+    && openssl genrsa -out /run/browser-test-keys/private.pem 2048 \
+    && openssl rsa -in /run/browser-test-keys/private.pem -pubout -out /run/browser-test-keys/public.pem \
+    && chown -R www-data:www-data /workspace/var /tmp/identity-browser-profile-photos \
+    && chown www-data:www-data /workspace/.env \
+    && chmod 0400 /run/browser-test-keys/private.pem \
+    && chmod 0444 /run/browser-test-keys/public.pem \
+    && if [ -e /var/www/html ] || [ -L /var/www/html ]; then mv /var/www/html /var/www/html.image; fi \
+    && ln -s /workspace /var/www/html
+
+WORKDIR /var/www/html
+USER www-data

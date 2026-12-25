@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\LocalAccount;
 use App\Entity\SocialIdentity;
 use App\Identity\AccountLifecycleService;
+use App\Identity\AccountReauthenticationService;
 use App\Identity\AccountRecoveryService;
 use App\Identity\LegalConsentAcknowledgement;
 use App\Identity\LegalPolicy;
@@ -19,31 +20,34 @@ use App\Identity\TotpEnrollment;
 use App\Identity\TotpMfaService;
 use App\Repository\SocialIdentityRepository;
 use App\Security\PendingMfaSession;
+use Endroid\QrCode\QrCode;
+use Endroid\QrCode\Writer\SvgWriter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
-use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class IdentityBrowserController extends AbstractController
 {
     public function __construct(
         private readonly AccountLifecycleService $lifecycle,
+        private readonly AccountReauthenticationService $reauthentication,
         private readonly AccountRecoveryService $recovery,
         private readonly RecoveryRequestDispatcher $recoveryRequests,
         private readonly TotpMfaService $mfa,
@@ -59,6 +63,10 @@ final class IdentityBrowserController extends AbstractController
         private readonly RateLimiterFactoryInterface $verificationLimiter,
         #[Autowire(service: 'limiter.identity_recovery')]
         private readonly RateLimiterFactoryInterface $recoveryLimiter,
+        #[Autowire(service: 'limiter.identity_authentication_ip')]
+        private readonly RateLimiterFactoryInterface $authenticationIpLimiter,
+        #[Autowire(service: 'limiter.identity_mfa')]
+        private readonly RateLimiterFactoryInterface $mfaLimiter,
     ) {
     }
 
@@ -353,6 +361,7 @@ final class IdentityBrowserController extends AbstractController
             'account' => $account,
             'form' => $form->createView(),
             'mfa_available' => $account->isActive() && !$account->isTotpEnabled(),
+            'mfa_enabled' => $account->isTotpEnabled(),
             'totp_enabled' => $account->isTotpEnabled(),
             'linked_social_providers' => array_map(
                 static fn (SocialIdentity $identity): string => $identity->getProvider()->label(),
@@ -369,6 +378,10 @@ final class IdentityBrowserController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function mfaEnrollment(#[CurrentUser] LocalAccount $account): Response
     {
+        if ($account->isTotpEnabled() && $account->isActive()) {
+            return $this->renderMfaEnrollment(mfaEnabled: true);
+        }
+
         $this->assertMfaEnrollmentAvailable($account);
 
         return $this->renderMfaEnrollment($this->mfa->pendingEnrollment($account));
@@ -382,6 +395,13 @@ final class IdentityBrowserController extends AbstractController
         $this->assertCsrfToken($request, 'mfa_enrollment_start');
 
         return $this->renderMfaEnrollment($this->mfa->beginEnrollment($account));
+    }
+
+    #[Route('/account/mfa/confirm', name: 'browser_identity_mfa_enrollment_confirm_get', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function redirectMfaEnrollmentConfirm(): Response
+    {
+        return $this->redirectToRoute('browser_identity_mfa_enrollment');
     }
 
     #[Route('/account/mfa/confirm', name: 'browser_identity_mfa_enrollment_confirm', methods: ['POST'])]
@@ -404,10 +424,74 @@ final class IdentityBrowserController extends AbstractController
             return $this->renderMfaEnrollment(
                 $this->mfa->pendingEnrollment($account),
                 error: 'We could not verify the code. Check it and try again.',
+                code: $code,
             );
         }
 
-        return $this->renderMfaEnrollment(recoveryCodes: $recoveryCodes);
+        return $this->renderMfaEnrollment(recoveryCodes: $recoveryCodes, mfaEnabled: true);
+    }
+
+    #[Route('/account/mfa/remove', name: 'browser_identity_mfa_remove', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function removeMfa(Request $request, #[CurrentUser] LocalAccount $account): Response
+    {
+        $this->assertCsrfToken($request, 'mfa_remove');
+
+        $accountId = $account->getId();
+        if ($accountId === null) {
+            $response = $this->renderMfaEnrollment(
+                error: 'We could not verify your current password. Please try again.',
+                mfaEnabled: true,
+            );
+            $response->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
+
+            return $response;
+        }
+
+        $accountLimit = $this->mfaLimiter->create((string) $accountId)->consume();
+        $ipLimit = $this->authenticationIpLimiter->create($request->getClientIp() ?? 'unknown')->consume();
+        if (!$accountLimit->isAccepted() || !$ipLimit->isAccepted()) {
+            $response = $this->renderMfaEnrollment(
+                error: 'Too many attempts. Please wait before trying again.',
+                mfaEnabled: true,
+            );
+            $response->setStatusCode(Response::HTTP_TOO_MANY_REQUESTS);
+            $retryAfterTimestamp = max(
+                $accountLimit->isAccepted()
+                    ? 0
+                    : $accountLimit->getRetryAfter()->getTimestamp() + $accountLimit->getRetryAfter()->getMicrosecond() / 1e6,
+                $ipLimit->isAccepted()
+                    ? 0
+                    : $ipLimit->getRetryAfter()->getTimestamp() + $ipLimit->getRetryAfter()->getMicrosecond() / 1e6,
+            );
+            if ($retryAfterTimestamp > 0) {
+                $response->headers->set('Retry-After', (string) max(1, (int) ceil($retryAfterTimestamp - microtime(true))));
+            }
+
+            return $response;
+        }
+
+        $password = $request->request->all()['current_password'] ?? null;
+        if (
+            !is_string($password)
+            || $password === ''
+            || strlen($password) > AccountReauthenticationService::MAX_PASSWORD_LENGTH
+            || !$this->reauthentication->isCurrentPasswordValid($account, $password)
+        ) {
+            $response = $this->renderMfaEnrollment(
+                error: 'We could not verify your current password. Please try again.',
+                mfaEnabled: true,
+            );
+            $response->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
+
+            return $response;
+        }
+
+        if ($this->mfa->disable($account)) {
+            $this->addFlash('status', 'Multi-factor authentication has been removed.');
+        }
+
+        return $this->redirectToRoute('browser_identity_mfa_enrollment', [], Response::HTTP_SEE_OTHER);
     }
 
     private function registrationForm(): FormInterface
@@ -671,8 +755,7 @@ final class IdentityBrowserController extends AbstractController
         FormInterface $form,
         bool $rateLimited,
         array $additional = [],
-    ): Response
-    {
+    ): Response {
         $response = $this->render($template, [
             'form' => $form->createView(),
             'rate_limited' => $rateLimited,
@@ -692,13 +775,21 @@ final class IdentityBrowserController extends AbstractController
         ?TotpEnrollment $enrollment = null,
         ?array $recoveryCodes = null,
         ?string $error = null,
+        bool $mfaEnabled = false,
+        ?string $code = null,
     ): Response {
         $response = $this->render('identity/mfa_enrollment.html.twig', [
             'enrollment' => $enrollment,
+            'qr_code_data_uri' => $enrollment === null
+                ? null
+                : (new SvgWriter())->write(new QrCode($enrollment->provisioningUri))->getDataUri(),
             'recovery_codes' => $recoveryCodes,
             'error' => $error,
-            'start_csrf_token' => $this->csrfTokens->getToken('mfa_enrollment_start')->getValue(),
-            'confirm_csrf_token' => $this->csrfTokens->getToken('mfa_enrollment_confirm')->getValue(),
+            'submitted_code' => $code,
+            'mfa_enabled' => $mfaEnabled,
+            'start_csrf_token' => $mfaEnabled ? null : $this->csrfTokens->getToken('mfa_enrollment_start')->getValue(),
+            'confirm_csrf_token' => $mfaEnabled ? null : $this->csrfTokens->getToken('mfa_enrollment_confirm')->getValue(),
+            'remove_csrf_token' => $mfaEnabled ? $this->csrfTokens->getToken('mfa_remove')->getValue() : null,
         ]);
         $response->headers->set('Cache-Control', 'no-store, private');
 

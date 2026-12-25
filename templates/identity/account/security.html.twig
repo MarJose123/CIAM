@@ -1,0 +1,326 @@
+{% extends 'identity/account/layout.html.twig' %}
+
+{% block title %}Security{% endblock %}
+
+{% block account_content %}
+    <div class="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
+        {% include 'layout/_page_header.html.twig' with {title: 'Security', description: 'Manage your password, sign-in rules, app passwords, and passkeys.'} only %}
+
+        {% if error|default(null) %}
+            <div data-slot="alert" role="alert" aria-atomic="true" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>
+        {% endif %}
+        {% for message in app.flashes('status') %}
+            <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">{{ message }}</div>
+        {% endfor %}
+
+        {% if not password_step_up_available %}
+            <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">Password enrollment and sensitive owner actions can use a passkey step-up. If you have not enrolled a passkey, use verified account recovery to set a local password.</div>
+        {% endif %}
+
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="password-title">
+            <h2 id="password-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Change password</h2>
+            {% if password_step_up_available or password_enrollment_available %}
+                <p class="mt-2 text-sm text-muted-foreground">{% if password_step_up_available %}Enter your current password to confirm this change.{% else %}Confirm your identity with a passkey at <a class="underline" href="{{ path('account_reauthentication') }}">the step-up page</a> before setting a password.{% endif %} Your new password must be at least 12 characters.</p>
+                <form data-slot="form" method="post" action="{{ path('account_settings_password_change') }}" class="mt-5 space-y-4">
+                    <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_password_change') }}">
+                    {% if password_step_up_available %}
+                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="password-current">Current password</label>
+                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="password-current" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+                        </div>
+                    {% endif %}
+                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="password-new">New password</label>
+                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="password-new" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required>
+                    </div>
+                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="password-confirm">Confirm new password</label>
+                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="password-confirm" name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required>
+                    </div>
+                    <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Change password</button>
+                </form>
+            {% else %}
+                <p class="mt-2 text-sm text-muted-foreground">A local password is not available for this account. Use <a class="underline" href="{{ path('browser_identity_recovery_request') }}">verified account recovery</a> to set one.</p>
+            {% endif %}
+        </section>
+
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="ip-rules-title">
+            <h2 id="ip-rules-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">IP address rules</h2>
+            <p class="mt-2 text-sm text-muted-foreground">Add an IP address or CIDR network. Deny rules always block a match; when any allow rule exists, only matching networks can sign in.</p>
+            {% if password_step_up_available %}
+                <form data-slot="form" method="post" action="{{ path('account_settings_security_rule_add') }}" class="mt-5 space-y-4">
+                    <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_security_rule') }}">
+                    <input data-slot="input" type="hidden" name="rule_type" value="ip">
+                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="ip-rule-value">IP address or CIDR network</label>
+                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="ip-rule-value" name="rule_value" type="text" inputmode="text" maxlength="255" autocomplete="off" placeholder="203.0.113.0/24" required>
+                    </div>
+                    <fieldset class="space-y-2">
+                        <legend id="ip-rule-effect-label" class="text-sm font-medium text-foreground">Rule effect</legend>
+                        <div role="radiogroup" data-slot="radio-group" aria-labelledby="ip-rule-effect-label" class="flex flex-wrap gap-5">
+                            <div class="inline-flex min-h-11 items-center gap-2">
+                                <input data-slot="radio-group-item" class="size-5 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50" type="radio" id="ip-rule-effect-allow" name="effect" value="allow">
+                                <label data-slot="field-label" class="text-sm font-medium text-foreground" for="ip-rule-effect-allow">Allow this network</label>
+                            </div>
+                            <div class="inline-flex min-h-11 items-center gap-2">
+                                <input data-slot="radio-group-item" class="size-5 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50" type="radio" id="ip-rule-effect-deny" name="effect" value="deny" checked>
+                                <label data-slot="field-label" class="text-sm font-medium text-foreground" for="ip-rule-effect-deny">Deny this network</label>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="ip-rule-password">Current password</label>
+                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="ip-rule-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+                    </div>
+                    <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Add IP rule</button>
+                </form>
+            {% endif %}
+
+            {% set ip_rules = security_rules|filter(rule => rule.type.value == 'ip') %}
+            {% if ip_rules is not empty %}
+                <h3 class="mt-7 text-base font-semibold tracking-tight text-foreground">Current IP rules</h3>
+                <ul class="mt-3 space-y-3">
+                    {% for rule in ip_rules %}
+                        <li class="w-full rounded-lg border border-border bg-surface p-4">
+                            <div class="flex w-full flex-wrap items-center justify-between gap-3">
+                                <p class="break-all font-mono text-sm text-foreground">{{ rule.value }} <span class="font-sans text-muted-foreground">— {{ rule.effect.value|capitalize }}</span></p>
+                                {% if password_step_up_available %}
+                                    <form data-slot="form" method="post" action="{{ path('account_settings_security_rule_remove', {ruleId: rule.id}) }}" class="w-full space-y-3 sm:w-auto">
+                                        <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_security_rule_remove') }}">
+                                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="remove-ip-password-{{ rule.id }}">Current password</label>
+                                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="remove-ip-password-{{ rule.id }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+                                        </div>
+                                        <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Remove rule</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No IP address rules are set.</p>
+            {% endif %}
+        </section>
+
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="country-rules-title">
+            <h2 id="country-rules-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Country rules</h2>
+            <p class="mt-2 text-sm text-muted-foreground">Use a two-letter ISO country code, such as US or CA. Deny rules always block a matching country. Allow rules take effect only while the country allowlist is enabled.</p>
+            <div data-slot="alert" role="status" aria-atomic="true" class="mt-4 rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">
+                <p>Country lookups send the connecting IP address to external GeoIP services. GeoIP results are approximate and limited to country and network information; they do not pinpoint a device or street address.</p>
+                <p class="mt-2">Country rules and the allowlist apply only to local email/password sign-in, not social sign-in, API, or OIDC access.</p>
+            </div>
+            {% if password_step_up_available %}
+                <form data-slot="form" method="post" action="{{ path('account_settings_security_rule_add') }}" class="mt-5 space-y-4">
+                    <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_security_rule') }}">
+                    <input data-slot="input" type="hidden" name="rule_type" value="country">
+                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="country-rule-value">Country code</label>
+                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="country-rule-value" name="rule_value" type="text" inputmode="text" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" autocomplete="off" placeholder="US" required aria-describedby="country-code-help">
+                        <p data-slot="field-description" id="country-code-help" class="mt-2 text-sm text-muted-foreground">Enter the ISO 3166-1 alpha-2 code.</p>
+                    </div>
+                    <fieldset class="space-y-2">
+                        <legend id="country-rule-effect-label" class="text-sm font-medium text-foreground">Rule effect</legend>
+                        <div role="radiogroup" data-slot="radio-group" aria-labelledby="country-rule-effect-label" class="flex flex-wrap gap-5">
+                            <div class="inline-flex min-h-11 items-center gap-2">
+                                <input data-slot="radio-group-item" class="size-5 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50" type="radio" id="country-rule-effect-allow" name="effect" value="allow">
+                                <label data-slot="field-label" class="text-sm font-medium text-foreground" for="country-rule-effect-allow">Allow this country</label>
+                            </div>
+                            <div class="inline-flex min-h-11 items-center gap-2">
+                                <input data-slot="radio-group-item" class="size-5 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50" type="radio" id="country-rule-effect-deny" name="effect" value="deny" checked>
+                                <label data-slot="field-label" class="text-sm font-medium text-foreground" for="country-rule-effect-deny">Deny this country</label>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="country-rule-password">Current password</label>
+                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="country-rule-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+                    </div>
+                    <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Add country rule</button>
+                </form>
+
+                <div class="mt-7 border-t border-border pt-5">
+                    <h3 class="text-base font-semibold tracking-tight text-foreground">Country allowlist</h3>
+                    <p class="mt-2 text-sm text-muted-foreground">At least one country Allow rule is required before enabling. Disable allowlisting before removing its final Allow rule. Country Deny rules always take precedence.</p>
+                    <form data-slot="form" method="post" action="{{ path('account_settings_country_allowlist') }}" class="mt-4 space-y-4">
+                        <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_country_allowlist') }}">
+                        <fieldset class="space-y-2">
+                            <legend id="country-allowlist-label" class="text-sm font-medium text-foreground">Allowlist status</legend>
+                            <div role="radiogroup" data-slot="radio-group" aria-labelledby="country-allowlist-label" class="flex flex-wrap gap-5">
+                                <div class="inline-flex min-h-11 items-center gap-2">
+                                    <input data-slot="radio-group-item" class="size-5 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50" type="radio" id="country-allowlist-enabled" name="enabled" value="1" {% if account.isCountryAllowlistEnabled() %}checked{% endif %} required>
+                                    <label data-slot="field-label" class="text-sm font-medium text-foreground" for="country-allowlist-enabled">Enabled</label>
+                                </div>
+                                <div class="inline-flex min-h-11 items-center gap-2">
+                                    <input data-slot="radio-group-item" class="size-5 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50" type="radio" id="country-allowlist-disabled" name="enabled" value="0" {% if not account.isCountryAllowlistEnabled() %}checked{% endif %} required>
+                                    <label data-slot="field-label" class="text-sm font-medium text-foreground" for="country-allowlist-disabled">Disabled</label>
+                                </div>
+                            </div>
+                        </fieldset>
+                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="allowlist-password">Current password</label>
+                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="allowlist-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+                        </div>
+                        <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Save allowlist setting</button>
+                    </form>
+                </div>
+            {% endif %}
+
+            {% set country_rules = security_rules|filter(rule => rule.type.value == 'country') %}
+            {% if country_rules is not empty %}
+                <h3 class="mt-7 text-base font-semibold tracking-tight text-foreground">Current country rules</h3>
+                <ul class="mt-3 space-y-3">
+                    {% for rule in country_rules %}
+                        <li class="w-full rounded-lg border border-border bg-surface p-4">
+                            <div class="flex w-full flex-wrap items-center justify-between gap-3">
+                                <p class="text-sm text-foreground"><strong>{{ rule.value }}</strong> — {{ rule.effect.value|capitalize }}</p>
+                                {% if password_step_up_available %}
+                                    <form data-slot="form" method="post" action="{{ path('account_settings_security_rule_remove', {ruleId: rule.id}) }}" class="w-full space-y-3 sm:w-auto">
+                                        <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_security_rule_remove') }}">
+                                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="remove-country-password-{{ rule.id }}">Current password</label>
+                                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="remove-country-password-{{ rule.id }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+                                        </div>
+                                        <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Remove rule</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No country rules are set.</p>
+            {% endif %}
+        </section>
+
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="app-passwords-title">
+            <h2 id="app-passwords-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">App passwords</h2>
+            <p class="mt-2 text-sm text-muted-foreground">Create a separate password for an app that cannot use your regular sign-in. Each app password is limited to HTTPS GET /api/identity/me to read this account’s profile; it cannot access other API operations. The full value is shown only once.</p>
+            {% if issued_app_password %}
+                <div data-slot="alert" role="status" aria-atomic="true" aria-live="polite" class="mt-4 rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">
+                    <p class="font-medium text-foreground">Copy this app password now. It will not be shown again.</p>
+                    <code class="mt-2 block break-all rounded-lg border border-border bg-background p-3 text-sm text-foreground">{{ issued_app_password }}</code>
+                </div>
+            {% endif %}
+            {% if password_step_up_available %}
+                <form data-slot="form" method="post" action="{{ path('account_settings_app_password_create') }}" class="mt-5 space-y-4">
+                    <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_app_password_create') }}">
+                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="app-password-label">App-password name</label>
+                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="app-password-label" name="label" type="text" maxlength="80" autocomplete="off" required>
+                    </div>
+                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="app-password-current">Current password</label>
+                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="app-password-current" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+                    </div>
+                    <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Create app password</button>
+                </form>
+            {% endif %}
+
+            {% if app_passwords is not empty %}
+                <h3 class="mt-7 text-base font-semibold tracking-tight text-foreground">Existing app passwords</h3>
+                <ul class="mt-3 space-y-3">
+                    {% for app_password in app_passwords %}
+                        <li class="w-full rounded-lg border border-border bg-surface p-4">
+                            <div class="flex w-full flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <p class="font-medium text-foreground">{{ app_password.label }}</p>
+                                    <p class="mt-1 text-sm text-muted-foreground">Created <time datetime="{{ app_password.createdAt|date('c') }}">{{ app_password.createdAt|date('Y-m-d H:i T') }}</time>{% if app_password.isRevoked() %} · <span data-slot="badge" class="inline-flex min-h-7 items-center rounded-full border border-border-strong px-3 text-xs font-medium text-foreground">Revoked</span>{% endif %}</p>
+                                </div>
+                                {% if not app_password.isRevoked() and password_step_up_available %}
+                                    <form data-slot="form" method="post" action="{{ path('account_settings_app_password_revoke', {passwordId: app_password.id}) }}" class="w-full space-y-3 sm:w-auto">
+                                        <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_app_password_revoke') }}">
+                                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="revoke-app-password-{{ app_password.id }}">Current password</label>
+                                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="revoke-app-password-{{ app_password.id }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+                                        </div>
+                                        <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-notice-error-border bg-notice-error-background px-4 py-2 text-sm font-semibold text-notice-error-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Revoke</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No app passwords have been created.</p>
+            {% endif %}
+        </section>
+
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="passkeys-title">
+            <h2 id="passkeys-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Passkeys</h2>
+            <p class="mt-2 text-sm text-muted-foreground">Passkeys let you verify your identity with a device or security key instead of a one-time code.</p>
+            {% if webauthn_registration_available %}
+                <div class="mt-5 space-y-4" data-controller="webauthn" data-webauthn-mode-value="register" data-webauthn-options-url-value="{{ path('account_webauthn_options') }}" data-webauthn-finish-url-value="{{ path('account_webauthn_finish') }}" data-webauthn-csrf-token-value="{{ csrf_token('account_webauthn') }}" data-webauthn-password-required-value="{{ webauthn_registration_requires_password ? 'true' : 'false' }}">
+                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="passkey-label">Passkey name</label>
+                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="passkey-label" data-webauthn-target="label" type="text" maxlength="80" autocomplete="off" value="My passkey" required>
+                    </div>
+                    {% if webauthn_registration_requires_password %}
+                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="passkey-current-password">Current password</label>
+                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="passkey-current-password" data-webauthn-target="password" type="password" autocomplete="current-password" maxlength="1024" required>
+                        </div>
+                        <p class="text-sm text-muted-foreground">Your current password confirms this change. Passkey setup requires a supported browser and JavaScript.</p>
+                    {% else %}
+                        <p class="text-sm text-muted-foreground">A recent social sign-in or passkey step-up confirms this setup. Passkey setup requires a supported browser and JavaScript.</p>
+                    {% endif %}
+                    <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" data-webauthn-target="button" data-action="click->webauthn#perform" type="button">Add passkey</button>
+                    <p data-webauthn-target="status" role="status" aria-live="polite" aria-atomic="true" class="text-sm text-muted-foreground"></p>
+                </div>
+            {% elseif not webauthn_available %}
+                <p class="mt-4 text-sm text-muted-foreground">Passkey setup is not configured on this server.</p>
+            {% elseif webauthn_credentials|length >= 10 %}
+                <p class="mt-4 text-sm text-muted-foreground">The maximum of ten passkeys has been reached.</p>
+            {% endif %}
+
+            {% if webauthn_credentials is not empty %}
+                <h3 class="mt-7 text-base font-semibold tracking-tight text-foreground">Registered passkeys</h3>
+                <ul class="mt-3 space-y-3">
+                    {% for credential in webauthn_credentials %}
+                        <li class="w-full rounded-lg border border-border bg-surface p-4">
+                            <div class="flex w-full flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <p class="font-medium text-foreground">{{ credential.label }}</p>
+                                    <p class="mt-1 text-sm text-muted-foreground">Added <time datetime="{{ credential.createdAt|date('c') }}">{{ credential.createdAt|date('Y-m-d H:i T') }}</time>{% if credential.lastUsedAt %} · Last used <time datetime="{{ credential.lastUsedAt|date('c') }}">{{ credential.lastUsedAt|date('Y-m-d H:i T') }}</time>{% endif %}</p>
+                                </div>
+                                {% if password_step_up_available %}
+                                    <form data-slot="form" method="post" action="{{ path('account_settings_webauthn_remove', {credentialId: credential.id}) }}" class="w-full space-y-3 sm:w-auto">
+                                        <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_webauthn_remove') }}">
+                                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="remove-passkey-password-{{ credential.id }}">Current password</label>
+                                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="remove-passkey-password-{{ credential.id }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+                                        </div>
+                                        <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-notice-error-border bg-notice-error-background px-4 py-2 text-sm font-semibold text-notice-error-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Remove passkey</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="mt-5 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No passkeys are registered.</p>
+            {% endif %}
+        </section>
+
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="device-signins-title">
+            <h2 id="device-signins-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Device sign-ins</h2>
+            <p class="mt-2 text-sm text-muted-foreground">Recent browser sessions and approximate network details. Raw IP addresses and browser strings are not retained.</p>
+            {% if tracked_sessions is not empty %}
+                <ul class="mt-4 space-y-3">
+                    {% for session_view in tracked_sessions %}
+                        <li class="w-full rounded-lg border border-border bg-surface p-4">
+                            <div class="w-full">
+                                <p class="font-medium text-foreground">{{ session_view.session.deviceType|capitalize }} · {{ session_view.session.browser|capitalize }} · {{ session_view.session.platform|capitalize }}</p>
+                                <p class="mt-1 text-sm text-muted-foreground">{{ session_view.session.countryName|default('Unknown country') }}{% if session_view.session.countryCode %} ({{ session_view.session.countryCode }}){% endif %}{% if session_view.session.networkLabel %} · {{ session_view.session.networkLabel }}{% endif %}</p>
+                                <p class="mt-1 text-xs text-muted-foreground">Last seen <time datetime="{{ session_view.session.lastSeenAt|date('c') }}">{{ session_view.session.lastSeenAt|date('Y-m-d H:i T') }}</time></p>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="mt-4 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No tracked browser sign-ins are available yet.</p>
+            {% endif %}
+            <p class="mt-4"><a class="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('account_settings_sessions') }}">Manage sessions</a></p>
+        </section>
+    </div>
+{% endblock %}

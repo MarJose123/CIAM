@@ -17,6 +17,13 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+        app_password_profile:
+            pattern: ^/api/identity/me$
+            stateless: true
+            provider: local_accounts
+            user_checker: App\Security\ActiveAccountUserChecker
+            custom_authenticators:
+                - App\Security\AppPasswordAuthenticator
         api:
             pattern: ^/api/
             stateless: true
@@ -36,6 +43,12 @@ security:
                 - App\Security\LocalAccountAuthenticator
                 - App\Security\MfaAuthenticator
                 - App\Security\SocialLoginAuthenticator
+            logout:
+                path: browser_identity_logout
+                target: browser_identity_signin
+                enable_csrf: true
+                csrf_token_id: logout
+                invalidate_session: true
 
             # Activate different ways to authenticate:
             # https://symfony.com/doc/current/security.html#the-firewall
@@ -45,6 +58,7 @@ security:
 
     # Note: Only the *first* matching rule is applied
     access_control:
+        - { path: ^/api/identity/me$, roles: ROLE_USER, methods: [GET] }
         - { path: ^/userinfo$, roles: ROLE_OAUTH2_OPENID }
         - { path: ^/authorize, roles: ROLE_USER }
         - { path: ^/oidc/consent/, roles: ROLE_USER }

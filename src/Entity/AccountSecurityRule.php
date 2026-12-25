@@ -18,6 +18,7 @@ class AccountSecurityRule
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    /** @phpstan-ignore property.unusedType (Doctrine assigns the generated identifier after insertion.) */
     private ?int $id = null;
 
     #[ORM\ManyToOne(targetEntity: LocalAccount::class)]

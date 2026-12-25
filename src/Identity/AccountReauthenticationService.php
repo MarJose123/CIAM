@@ -263,6 +263,7 @@ final readonly class AccountReauthenticationService
             || !is_int($state['reauthenticated_at'] ?? null)
             || $state['reauthenticated_at'] > $this->clock->now()->getTimestamp()
             || !is_int($state['last_activity'] ?? null)
+            || (array_key_exists('step_up_at', $state) && !is_int($state['step_up_at']))
         ) {
             return null;
         }

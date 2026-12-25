@@ -22,8 +22,7 @@ final readonly class PendingMfaSession
         int $accountId,
         int $securityVersion,
         bool $socialAuthentication = false,
-    ): void
-    {
+    ): void {
         $session->migrate(true);
         $pending = [
             'account_id' => $accountId,

@@ -250,7 +250,8 @@ final class AccountReauthenticationServiceTest extends TestCase
         self::assertFalse($reauthentication->hasExplicitSensitiveStepUp($account, $session));
 
         self::assertTrue($reauthentication->completePasswordStepUp($account, 'correct-password', $session));
-        $stepUpAt = $this->state($session)['step_up_at'];
+        $stepUpAt = $this->state($session)['step_up_at'] ?? null;
+        self::assertIsInt($stepUpAt);
         $this->clock->modify('+10 minutes');
         self::assertTrue($reauthentication->completePasswordStepUp(
             $account,
@@ -259,13 +260,16 @@ final class AccountReauthenticationServiceTest extends TestCase
             explicitStepUp: false,
         ));
 
-        self::assertSame($stepUpAt, $this->state($session)['step_up_at']);
+        self::assertSame($stepUpAt, $this->state($session)['step_up_at'] ?? null);
         self::assertTrue($reauthentication->hasExplicitSensitiveStepUp($account, $session));
     }
 
     public function testSuccessfulWebAuthnStepUpBindsAnExplicitFreshSession(): void
     {
-        $account = $this->account(41, 3);
+        $account = $this->createStub(LocalAccount::class);
+        $account->method('getId')->willReturn(41);
+        $account->method('getSecurityVersion')->willReturn(3);
+        $account->method('getPassword')->willReturn('password-hash');
         $account->method('isActive')->willReturn(true);
         $session = $this->session();
         $session->start();
@@ -342,13 +346,19 @@ final class AccountReauthenticationServiceTest extends TestCase
         return $this->createStub(WebAuthnAuthentication::class);
     }
 
-    /** @return array{account_id: int, security_version: int, reauthenticated_at: int, last_activity: int} */
+    /** @return array{account_id: int, security_version: int, reauthenticated_at: int, last_activity: int, step_up_at?: int} */
     private function state(Session $session): array
     {
         $state = $session->get(AccountReauthenticationService::SESSION_KEY);
         self::assertIsArray($state);
+        self::assertIsInt($state['account_id'] ?? null);
+        self::assertIsInt($state['security_version'] ?? null);
+        self::assertIsInt($state['reauthenticated_at'] ?? null);
+        self::assertIsInt($state['last_activity'] ?? null);
 
-        /* @var array{account_id: int, security_version: int, reauthenticated_at: int, last_activity: int} $state */
+        self::assertTrue(!array_key_exists('step_up_at', $state) || is_int($state['step_up_at']));
+
+        /* @var array{account_id: int, security_version: int, reauthenticated_at: int, last_activity: int, step_up_at?: int} $state */
         return $state;
     }
 }

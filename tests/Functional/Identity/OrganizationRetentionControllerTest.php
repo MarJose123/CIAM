@@ -293,8 +293,11 @@ final class OrganizationRetentionControllerTest extends WebTestCase
         self::assertSame(2, $summary['audit_events_deleted']);
         self::assertSame(1, $summary['consent_evidence_deleted']);
         self::assertTrue($summary['consent_retention_configured']);
-        self::assertSame(1, (int) $this->entityManager->getConnection()->fetchOne(
-            'SELECT COUNT(*) FROM identity_audit_events WHERE organization_id IS NULL AND account_id IS NULL',
+        self::assertSame(1, filter_var(
+            $this->entityManager->getConnection()->fetchOne(
+                'SELECT COUNT(*) FROM identity_audit_events WHERE organization_id IS NULL AND account_id IS NULL',
+            ),
+            FILTER_VALIDATE_INT,
         ));
     }
 

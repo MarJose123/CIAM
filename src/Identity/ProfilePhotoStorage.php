@@ -100,7 +100,7 @@ final readonly class ProfilePhotoStorage
         }
 
         $size = $upload->getSize();
-        if (!$upload->isValid() || $size === null || $size < 1 || $size > self::MAX_UPLOAD_BYTES) {
+        if (!$upload->isValid() || $size === false || $size < 1 || $size > self::MAX_UPLOAD_BYTES) {
             throw new \InvalidArgumentException('Choose a valid image smaller than 5 MB.');
         }
 
@@ -130,18 +130,16 @@ final readonly class ProfilePhotoStorage
             !is_string($mimeType)
             || !isset($allowedTypes[$mimeType])
             || !is_array($imageInfo)
-            || ($imageInfo['mime'] ?? null) !== $mimeType
-            || ($imageInfo[2] ?? null) !== $allowedTypes[$mimeType]
+            || $imageInfo['mime'] !== $mimeType
+            || $imageInfo[2] !== $allowedTypes[$mimeType]
         ) {
             throw new \InvalidArgumentException('Only JPEG, PNG, and WebP image files are supported.');
         }
 
-        $width = $imageInfo[0] ?? 0;
-        $height = $imageInfo[1] ?? 0;
+        $width = $imageInfo[0];
+        $height = $imageInfo[1];
         if (
-            !is_int($width)
-            || !is_int($height)
-            || $width < 1
+            $width < 1
             || $height < 1
             || $width > self::MAX_DIMENSION
             || $height > self::MAX_DIMENSION

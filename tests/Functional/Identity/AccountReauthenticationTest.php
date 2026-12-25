@@ -533,7 +533,8 @@ final class AccountReauthenticationTest extends WebTestCase
         $this->client->request('GET', '/account/security');
         self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
         $this->submitChallenge(self::PASSWORD, $this->challengeCsrfToken());
-        $confirmedAt = $this->sessionState()['step_up_at'];
+        $confirmedAt = $this->sessionState()['step_up_at'] ?? null;
+        self::assertIsInt($confirmedAt);
 
         $this->clock->modify('+10 minutes');
         $this->client->request('GET', '/account');
@@ -541,7 +542,7 @@ final class AccountReauthenticationTest extends WebTestCase
         $this->submitChallenge(self::PASSWORD, $this->challengeCsrfToken());
 
         self::assertResponseRedirects('/account', Response::HTTP_SEE_OTHER);
-        self::assertSame($confirmedAt, $this->sessionState()['step_up_at']);
+        self::assertSame($confirmedAt, $this->sessionState()['step_up_at'] ?? null);
         self::assertTrue($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp(
             $account,
             $this->client->getRequest()->getSession(),
@@ -1051,7 +1052,7 @@ final class AccountReauthenticationTest extends WebTestCase
         return $data;
     }
 
-    /** @return array{account_id: int, security_version: int, reauthenticated_at: int, last_activity: int} */
+    /** @return array{account_id: int, security_version: int, reauthenticated_at: int, last_activity: int, step_up_at?: int} */
     private function sessionState(): array
     {
         $state = $this->client->getRequest()->getSession()->get(AccountReauthenticationService::SESSION_KEY);
@@ -1060,8 +1061,9 @@ final class AccountReauthenticationTest extends WebTestCase
         self::assertIsInt($state['security_version'] ?? null);
         self::assertIsInt($state['reauthenticated_at'] ?? null);
         self::assertIsInt($state['last_activity'] ?? null);
+        self::assertTrue(!array_key_exists('step_up_at', $state) || is_int($state['step_up_at']));
 
-        /* @var array{account_id: int, security_version: int, reauthenticated_at: int, last_activity: int} $state */
+        /* @var array{account_id: int, security_version: int, reauthenticated_at: int, last_activity: int, step_up_at?: int} $state */
         return $state;
     }
 

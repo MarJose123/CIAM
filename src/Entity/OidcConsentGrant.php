@@ -23,12 +23,10 @@ class OidcConsentGrant
 
     #[ORM\ManyToOne(targetEntity: LocalAccount::class)]
     #[ORM\JoinColumn(name: 'account_id', nullable: false, onDelete: 'CASCADE')]
-    /** @phpstan-ignore property.onlyWritten (Doctrine hydrates this association.) */
     private LocalAccount $account;
 
     #[ORM\ManyToOne(targetEntity: RegisteredOidcClient::class)]
     #[ORM\JoinColumn(name: 'client_id', referencedColumnName: 'identifier', nullable: false, onDelete: 'CASCADE')]
-    /** @phpstan-ignore property.onlyWritten (Doctrine hydrates this association.) */
     private RegisteredOidcClient $client;
 
     /** @var list<string> */

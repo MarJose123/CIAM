@@ -17,6 +17,7 @@ class AccountWebAuthnChallenge
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    /** @phpstan-ignore property.unusedType (Doctrine assigns the generated identifier after insertion.) */
     private ?int $id = null;
 
     #[ORM\ManyToOne(targetEntity: LocalAccount::class)]
@@ -80,5 +81,15 @@ class AccountWebAuthnChallenge
     public function getExpiresAt(): \DateTimeImmutable
     {
         return $this->expiresAt;
+    }
+
+    public function getConsumedAt(): ?\DateTimeImmutable
+    {
+        return $this->consumedAt;
+    }
+
+    public function markConsumedAt(\DateTimeImmutable $consumedAt): void
+    {
+        $this->consumedAt = $consumedAt;
     }
 }

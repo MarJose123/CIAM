@@ -31,8 +31,8 @@ use Symfony\Component\Security\Http\Util\TargetPathTrait;
 
 final class MfaAuthenticator extends AbstractAuthenticator
 {
-    private const SUCCESS_AUDIT_EVENT_ATTRIBUTE = '_identity_mfa_success_audit_event';
     use TargetPathTrait;
+    private const SUCCESS_AUDIT_EVENT_ATTRIBUTE = '_identity_mfa_success_audit_event';
 
     public function __construct(
         private readonly LocalAccountRepository $accounts,

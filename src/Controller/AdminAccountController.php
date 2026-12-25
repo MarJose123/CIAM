@@ -24,7 +24,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
-use Symfony\Component\Workflow\Exception\InvalidTransitionException;
+use Symfony\Component\Workflow\Exception\NotEnabledTransitionException;
 
 #[Route('/admin/accounts', name: 'admin_accounts_')]
 #[IsGranted('ROLE_USER')]
@@ -71,6 +71,7 @@ final class AdminAccountController extends AbstractController
         $organization = $this->organizationAuthorization->requireOwner($actor);
         $fields = $request->request->all();
         $email = $fields['email'] ?? null;
+        $email = is_string($email) ? $email : '';
         $csrfTokenId = 'admin_account_invite';
 
         $postStatus = $this->sensitivePostStatus($request, $actor, $csrfTokenId, 'invite');
@@ -108,6 +109,10 @@ final class AdminAccountController extends AbstractController
         $givenName = $fields['given_name'] ?? null;
         $familyName = $fields['family_name'] ?? null;
         $password = $fields['password'] ?? null;
+        $email = is_string($email) ? $email : '';
+        $givenName = is_string($givenName) ? $givenName : '';
+        $familyName = is_string($familyName) ? $familyName : '';
+        $password = is_string($password) ? $password : '';
         $csrfTokenId = 'admin_account_provision';
 
         $postStatus = $this->sensitivePostStatus($request, $actor, $csrfTokenId, 'provision');
@@ -125,7 +130,7 @@ final class AdminAccountController extends AbstractController
         if (!$this->isValidName($familyName)) {
             $fieldErrors['provision_family_name'] = 'Enter a family name of no more than 120 characters.';
         }
-        if (!is_string($password) || strlen($password) < 12 || strlen($password) > 1024) {
+        if (strlen($password) < 12 || strlen($password) > 1024) {
             $fieldErrors['provision_password'] = 'Use a password between 12 and 1024 characters.';
         }
         if ($fieldErrors !== []) {
@@ -160,6 +165,7 @@ final class AdminAccountController extends AbstractController
         }
         $fields = $request->request->all();
         $email = $fields['email'] ?? null;
+        $email = is_string($email) ? $email : '';
 
         $postStatus = $this->sensitivePostStatus($request, $actor, 'admin_account_email_'.$id, 'email');
         if ($postStatus['status'] !== Response::HTTP_OK) {
@@ -256,7 +262,7 @@ final class AdminAccountController extends AbstractController
             } else {
                 $this->lifecycle->disable($owner, $account, $request->getSession());
             }
-        } catch (InvalidTransitionException|\DomainException|\InvalidArgumentException) {
+        } catch (NotEnabledTransitionException|\DomainException|\InvalidArgumentException) {
             return $this->renderOwnerAccounts($request, $owner, $organization, 'The account status could not be changed.', 'account-state', $id, Response::HTTP_CONFLICT);
         }
 

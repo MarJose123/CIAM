@@ -274,8 +274,8 @@ class LocalAccount implements UserInterface, PasswordAuthenticatedUserInterface,
     public function getAccountPreferences(): array
     {
         return [
-            'show_email_in_menu' => ($this->preferences['show_email_in_menu'] ?? true) === true,
-            'show_profile_photo' => ($this->preferences['show_profile_photo'] ?? true) === true,
+            'show_email_in_menu' => $this->preferences['show_email_in_menu'] === true,
+            'show_profile_photo' => $this->preferences['show_profile_photo'] === true,
         ];
     }
 

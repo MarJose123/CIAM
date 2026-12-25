@@ -80,7 +80,7 @@ final readonly class AccountReauthenticationSubscriber implements EventSubscribe
             $tracked = $this->sessions->recordRequest(
                 $account,
                 $session->getId(),
-                $request->headers->get('User-Agent', ''),
+                $request->headers->get('User-Agent') ?? '',
                 $request->getClientIp(),
             );
         } catch (AccountSessionTrackingUnavailable) {
@@ -169,7 +169,7 @@ final readonly class AccountReauthenticationSubscriber implements EventSubscribe
                 $tracked = $this->sessions->recordRequest(
                     $account,
                     $request->getSession()->getId(),
-                    $request->headers->get('User-Agent', ''),
+                    $request->headers->get('User-Agent') ?? '',
                     $request->getClientIp(),
                 );
                 if (!$tracked) {

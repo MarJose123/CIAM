@@ -12,7 +12,9 @@ use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
+use Twig\Environment;
 
 final class IdentityRegistrationRenderingTest extends WebTestCase
 {
@@ -154,8 +156,9 @@ final class IdentityRegistrationRenderingTest extends WebTestCase
     public function testSharedFormThemeAssociatesHelpAndErrorsAndSupportsButtonVariants(): void
     {
         static::createClient();
-        $form = static::getContainer()->get('form.factory')
-            ->createNamedBuilder('form', FormType::class, null, ['csrf_protection' => false])
+        $formFactory = static::getContainer()->get('form.factory');
+        self::assertInstanceOf(FormFactoryInterface::class, $formFactory);
+        $form = $formFactory->createNamedBuilder('form', FormType::class, null, ['csrf_protection' => false])
             ->add('email', EmailType::class, [
                 'help' => 'Enter your email address.',
                 'attr' => ['aria-describedby' => 'email-format-help', 'aria-invalid' => 'true'],
@@ -168,7 +171,9 @@ final class IdentityRegistrationRenderingTest extends WebTestCase
             ->getForm();
         $form->get('email')->addError(new FormError('The email address is invalid.'));
 
-        $html = static::getContainer()->get('twig')->createTemplate(
+        $twig = static::getContainer()->get('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+        $html = $twig->createTemplate(
             '{{ form_row(form.email) }}{{ form_row(form.valid) }}{{ form_widget(form.primary) }}{{ form_widget(form.secondary) }}{{ form_widget(form.destructive) }}{{ form_widget(form.ghost) }}'
         )->render(['form' => $form->createView()]);
         $crawler = new Crawler($html);
@@ -181,6 +186,6 @@ final class IdentityRegistrationRenderingTest extends WebTestCase
             self::assertSame($variant, $crawler->filter(sprintf('button[data-variant="%s"]', $variant))->attr('data-variant'));
         }
         self::assertSame('sm', $crawler->filter('button[data-variant="secondary"]')->attr('data-size'));
-        self::assertStringNotContainsString('w-full', $crawler->filter('button[data-variant="secondary"]')->attr('class'));
+        self::assertStringNotContainsString('w-full', (string) $crawler->filter('button[data-variant="secondary"]')->attr('class'));
     }
 }

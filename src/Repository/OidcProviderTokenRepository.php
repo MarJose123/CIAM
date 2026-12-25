@@ -84,9 +84,7 @@ final readonly class OidcProviderTokenRepository
         ]);
         $tokens = [];
         foreach ($records as $record) {
-            if ($record instanceof StoredAccessTokenInterface) {
-                $tokens[] = $record;
-            }
+            $tokens[] = $record;
         }
 
         return $tokens;
@@ -98,9 +96,7 @@ final readonly class OidcProviderTokenRepository
         $records = $this->entityManager->getRepository(StoredRefreshToken::class)->findBy(['accessToken' => $accessToken]);
         $tokens = [];
         foreach ($records as $record) {
-            if ($record instanceof StoredRefreshTokenInterface) {
-                $tokens[] = $record;
-            }
+            $tokens[] = $record;
         }
 
         return $tokens;

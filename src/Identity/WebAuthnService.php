@@ -139,7 +139,7 @@ final readonly class WebAuthnService implements WebAuthnAuthentication
 
         try {
             $credential = $this->publicKeyCredential($credentialJson);
-            if (!$credential instanceof PublicKeyCredential || !$credential->response instanceof AuthenticatorAttestationResponse) {
+            if ($credential === null || !$credential->response instanceof AuthenticatorAttestationResponse) {
                 return false;
             }
 
@@ -158,10 +158,6 @@ final readonly class WebAuthnService implements WebAuthnAuthentication
                 PublicKeyCredentialCreationOptions::class,
                 'json',
             );
-            if (!$options instanceof PublicKeyCredentialCreationOptions) {
-                return false;
-            }
-
             $record = $this->attestationValidator->check($credential->response, $options, $this->relyingPartyId);
             if ($record->userHandle !== $account->getSubjectId()) {
                 return false;
@@ -231,7 +227,7 @@ final readonly class WebAuthnService implements WebAuthnAuthentication
 
         try {
             $credential = $this->publicKeyCredential($credentialJson);
-            if (!$credential instanceof PublicKeyCredential || !$credential->response instanceof AuthenticatorAssertionResponse) {
+            if ($credential === null || !$credential->response instanceof AuthenticatorAssertionResponse) {
                 return false;
             }
 
@@ -256,10 +252,6 @@ final readonly class WebAuthnService implements WebAuthnAuthentication
                 PublicKeyCredentialRequestOptions::class,
                 'json',
             );
-            if (!$options instanceof PublicKeyCredentialRequestOptions) {
-                return false;
-            }
-
             $record = $this->credentialRecord($storedCredential->getCredentialRecord());
             if ($record->userHandle !== $account->getSubjectId()) {
                 return false;
@@ -305,10 +297,11 @@ final readonly class WebAuthnService implements WebAuthnAuthentication
     {
         $now = $this->clock->now();
         $optionsJson = $this->serializer->serialize($options, 'json');
-        $payload = json_decode($optionsJson, true, flags: JSON_THROW_ON_ERROR);
-        if (!is_array($payload)) {
+        $decoded = json_decode($optionsJson, flags: JSON_THROW_ON_ERROR);
+        if (!$decoded instanceof \stdClass) {
             throw new \JsonException('Invalid WebAuthn options.');
         }
+        $payload = get_object_vars($decoded);
 
         $this->challenges->removeStaleForAccount($account, $purpose, $now);
         $this->entityManager->persist(new AccountWebAuthnChallenge(
@@ -335,15 +328,12 @@ final readonly class WebAuthnService implements WebAuthnAuthentication
             return null;
         }
 
-        return $credential instanceof PublicKeyCredential ? $credential : null;
+        return $credential;
     }
 
     private function credentialRecord(string $serializedRecord): CredentialRecord
     {
         $record = $this->serializer->deserialize($serializedRecord, CredentialRecord::class, 'json');
-        if (!$record instanceof CredentialRecord) {
-            throw new \InvalidArgumentException('Invalid stored WebAuthn credential.');
-        }
 
         return $record;
     }

@@ -8,6 +8,7 @@ use App\Entity\AccountLegalConsent;
 use App\Entity\IdentityAuditEvent;
 use App\Entity\IdentityToken;
 use App\Entity\LocalAccount;
+use App\Entity\Organization;
 use App\Identity\AccountLifecycleService;
 use App\Identity\AccountReauthenticationService;
 use App\Identity\AccountRecoveryService;
@@ -259,7 +260,11 @@ final class IdentityLifecycleTest extends KernelTestCase
         $this->entityManager->flush();
         self::assertTrue($lifecycle->verifyEmail($token));
         self::assertTrue($account->hasVerifiedPrimaryEmail());
-        self::assertSame($account->getOrganization()->getId(), $consent->getOrganization()?->getId());
+        $accountOrganization = $account->getOrganizationOrNull();
+        self::assertInstanceOf(Organization::class, $accountOrganization);
+        $consentOrganization = $consent->getOrganization();
+        self::assertInstanceOf(Organization::class, $consentOrganization);
+        self::assertSame($accountOrganization->getId(), $consentOrganization->getId());
     }
 
     public function testLocalAndSocialSignupWorkWithoutADefaultOrganization(): void

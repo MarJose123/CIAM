@@ -28,7 +28,11 @@ final class AccountWebAuthnChallengeRepository extends ServiceEntityRepository
             'purpose' => $purpose,
             'challengeHash' => $challengeHash,
         ]);
-        if (!$challenge instanceof AccountWebAuthnChallenge || $challenge->getExpiresAt() <= $now) {
+        if (
+            !$challenge instanceof AccountWebAuthnChallenge
+            || $challenge->getExpiresAt() <= $now
+            || $challenge->getConsumedAt() !== null
+        ) {
             return null;
         }
 
@@ -47,7 +51,13 @@ final class AccountWebAuthnChallengeRepository extends ServiceEntityRepository
             ->getQuery()
             ->execute();
 
-        return $updated === 1 ? $challenge : null;
+        if ($updated !== 1) {
+            return null;
+        }
+
+        $challenge->markConsumedAt($now);
+
+        return $challenge;
     }
 
     public function removeStaleForAccount(LocalAccount $account, string $purpose, \DateTimeImmutable $now): void

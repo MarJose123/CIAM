@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Oidc;
 
 use App\Entity\LocalAccount;
-use App\Entity\OidcConsentGrant;
 use App\Entity\RegisteredOidcClient;
 use App\Identity\AccountState;
 use App\Identity\SecretCipher;
@@ -584,7 +583,8 @@ final class OidcProviderTest extends WebTestCase
         $otherAccount->setWorkflowState(AccountState::Active->value);
         $this->entityManager->persist($otherAccount);
         $this->entityManager->flush();
-        $grantRepository = $this->entityManager->getRepository(OidcConsentGrant::class);
+        $grantRepository = static::getContainer()->get(OidcConsentGrantRepository::class);
+        self::assertInstanceOf(OidcConsentGrantRepository::class, $grantRepository);
         self::assertNull($grantRepository->findForAccountAndClient($otherAccount, $this->registeredClient('oidc-test-client')));
 
         $grantService = static::getContainer()->get(OidcConsentGrantService::class);

@@ -87,7 +87,7 @@ final class WebAuthnController extends AbstractController
             return $this->jsonError('Passkey setup could not be completed.', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        if (!$this->webAuthN->finishRegistration($account, $credentialJson, $label)) {
+        if (!$this->webAuthn->finishRegistration($account, $credentialJson, $label)) {
             $this->audit->record('account.webauthn_authentication_failed', $account);
 
             return $this->jsonError('Passkey setup could not be completed. Start again and retry.', Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -115,14 +115,14 @@ final class WebAuthnController extends AbstractController
             !$account instanceof LocalAccount
             || !$account->isActive()
             || !$this->pendingMfa->matchesSecurityVersion($request->getSession(), $account->getSecurityVersion())
-            || !$this->webAuthN->hasCredentials($account)
+            || !$this->webAuthn->hasCredentials($account)
             || !$this->consumeLimits($account, $request, 'webauthn-mfa')
         ) {
             return $this->jsonError('Your sign-in attempt expired. Please sign in again.', Response::HTTP_UNAUTHORIZED);
         }
 
         try {
-            return $this->json($this->webAuthN->authenticationOptions($account));
+            return $this->json($this->webAuthn->authenticationOptions($account));
         } catch (\InvalidArgumentException) {
             return $this->jsonError('Passkey sign-in is not available.', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
@@ -134,6 +134,7 @@ final class WebAuthnController extends AbstractController
         return $this->jsonError('Your sign-in attempt expired. Please sign in again.', Response::HTTP_UNAUTHORIZED);
     }
 
+    /** @return array<string, mixed>|null */
     private function jsonPayload(Request $request): ?array
     {
         $content = $request->getContent();
@@ -145,12 +146,12 @@ final class WebAuthnController extends AbstractController
         }
 
         try {
-            $payload = json_decode($content, true, 16, JSON_THROW_ON_ERROR);
+            $payload = json_decode($content, false, 16, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
             return null;
         }
 
-        return is_array($payload) ? $payload : null;
+        return $payload instanceof \stdClass ? get_object_vars($payload) : null;
     }
 
     private function hasValidCsrfToken(Request $request, string $tokenId): bool

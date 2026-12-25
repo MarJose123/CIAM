@@ -16,17 +16,17 @@ importers:
         version: 8.5.35
       postcss-loader:
         specifier: ^8.2.2
-        version: 8.2.2(postcss@8.5.35)(typescript@6.0.3)(webpack@5.114.3)
+        version: 8.2.2(postcss@8.5.35)(typescript@6.0.3)(webpack@5.114.0)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
     devDependencies:
       '@babel/core':
-        specifier: ^8.1.9
-        version: 8.1.9
+        specifier: ^8.1.8
+        version: 8.1.8
       '@babel/preset-env':
         specifier: ^8.1.5
-        version: 8.1.5(@babel/core@8.1.9)
+        version: 8.1.5(@babel/core@8.1.8)
       '@hotwired/stimulus':
         specifier: ^3.2.2
         version: 3.2.2
@@ -35,28 +35,28 @@ importers:
         version: 8.0.23
       '@maizzle/framework':
         specifier: 6.4.3
-        version: 6.4.3(@oxc-project/types@0.164.0)(@types/node@26.6.12)(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(rolldown@1.6.0)(shiki@4.8.2)(tailwind-merge@3.7.3)(terser@5.51.4)(vue@3.5.48(typescript@6.0.3))(webpack@5.114.3)
+        version: 6.4.3(@oxc-project/types@0.163.0)(@types/node@26.6.12)(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(rolldown@1.5.1)(shiki@4.6.1)(tailwind-merge@3.7.3)(terser@5.51.4)(vue@3.5.48(typescript@6.0.3))(webpack@5.114.0)
       '@symfony/stimulus-bridge':
         specifier: ^4.0.3
-        version: 4.0.3(@hotwired/stimulus@3.2.2)(webpack@5.114.3)
+        version: 4.0.3(@hotwired/stimulus@3.2.2)(webpack@5.114.0)
       '@symfony/ux-turbo':
         specifier: file:vendor/symfony/ux-turbo/assets
         version: file:vendor/symfony/ux-turbo/assets(@hotwired/stimulus@3.2.2)(@hotwired/turbo@8.0.23)
       '@symfony/webpack-encore':
         specifier: ^7.2.1
-        version: 7.2.1(@babel/core@8.1.9)(@babel/preset-env@8.1.5(@babel/core@8.1.9))(@symfony/stimulus-bridge@4.0.3(@hotwired/stimulus@3.2.2)(webpack@5.114.3))(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(postcss-loader@8.2.2(postcss@8.5.35)(typescript@6.0.3)(webpack@5.114.3))(postcss@8.5.35)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3))(webpack-cli@7.3.3)(webpack@5.114.3)
+        version: 7.2.1(@babel/core@8.1.8)(@babel/preset-env@8.1.5(@babel/core@8.1.8))(@symfony/stimulus-bridge@4.0.3(@hotwired/stimulus@3.2.2)(webpack@5.114.0))(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(postcss-loader@8.2.2(postcss@8.5.35)(typescript@6.0.3)(webpack@5.114.0))(postcss@8.5.35)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3))(webpack-cli@7.3.3)(webpack@5.114.0)
       babel-plugin-polyfill-corejs3:
         specifier: ^1.0.0
-        version: 1.0.0(@babel/core@8.1.9)
+        version: 1.0.0(@babel/core@8.1.8)
       core-js:
-        specifier: ^3.52.0
-        version: 3.52.0
+        specifier: ^3.51.0
+        version: 3.51.0
       webpack:
-        specifier: ^5.114.3
-        version: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+        specifier: ^5.114.0
+        version: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
       webpack-cli:
         specifier: ^7.3.3
-        version: 7.3.3(js-yaml@4.3.3)(json5@2.2.3)(webpack@5.114.3)
+        version: 7.3.3(js-yaml@4.3.3)(json5@2.2.3)(webpack@5.114.0)
 
 packages:
 
@@ -76,12 +76,12 @@ packages:
     resolution: {integrity: sha512-gOxeOLcQCvKeFPhzN1Z4prY+x5nHSCOPEj5Qs7VgL5LwVum2EMzh0C+cgNM02LHhSaJFIQu69LcHwF0cQqKixQ==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
-  '@babel/core@8.1.9':
-    resolution: {integrity: sha512-O6KiOenOU86KVgv+93zq8QKLvg1pljxWHMApSi2wdWC7ZV4Mgt/v7htasbYWsBh4OMLCNVQqgJX5ALYl93l68g==}
+  '@babel/core@8.1.8':
+    resolution: {integrity: sha512-OjxntTfWAy184nySj9rZPkN3XqW2VAN9E9r1dvla61+HMUiPMlOrl8mN59i22MoFAVooE20rnZrezM8JGpI2mA==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
-  '@babel/generator@8.1.9':
-    resolution: {integrity: sha512-Xifz+mfkJT1FhZ2H5UhimkjQ1vn97uJPaKWL5UQcm7EIHFzIOiO39xuhjAS58oe/nT0xvNs96+B2rbuQ/Ydiqg==}
+  '@babel/generator@8.1.8':
+    resolution: {integrity: sha512-cc0SiuGKgdSOW4Mi8RUg2Z7LOwP+ZF+eBKb4C1gfHH+GPxYNLdyV6rjnDycX/t7pcaf08WUxFaUgPxOUc8TEKg==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
   '@babel/helper-annotate-as-pure@8.1.5':
@@ -98,8 +98,8 @@ packages:
     peerDependencies:
       '@babel/core': ^8.0.0
 
-  '@babel/helper-create-regexp-features-plugin@8.1.9':
-    resolution: {integrity: sha512-U+y15Vm7oFnor1WGW2C/NGpUMCQqlUb/7H60imSOPIKfZW4XipteJiTf6mKGUd54n3ZQU5DBZvHs5cWWPST0NA==}
+  '@babel/helper-create-regexp-features-plugin@8.1.5':
+    resolution: {integrity: sha512-RKz9l/KJjNYV3G5trG/ecqIUBMU94gYbaVEBAuQaVvqGc3I3LJK5ak2sZLROyhmL10om9KWzXTi8XhWu0z385Q==}
     engines: {node: ^22.18.0 || >=24.11.0}
     peerDependencies:
       '@babel/core': ^8.0.0
@@ -182,13 +182,13 @@ packages:
     resolution: {integrity: sha512-X3tVP0Napyf0bR+M0WiaIUldHl6dQrNeu7V0ASxELae48GeW3SKk3WXcHEbUcC7dZxVm951NlkvTxQpTumUsbQ==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
-  '@babel/parser@7.29.21':
-    resolution: {integrity: sha512-PBD4t1z/yythmTKxpfqMBzoILri96GfWiGk/oB9N6D9dRdX+8MRgv7SWuS2JKGMgqzPv8OmCRjQndxa0y9km7Q==}
+  '@babel/parser@7.29.20':
+    resolution: {integrity: sha512-hp/uLQa2Si2A8J2gOh0q6rWHuJq3krhqPS9NiTUKj4VNZrnvNd+Dicy+Ot0uJTVKc63XLZnny0Rg9KdUZLvHKQ==}
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-  '@babel/parser@8.1.9':
-    resolution: {integrity: sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==}
+  '@babel/parser@8.1.8':
+    resolution: {integrity: sha512-vkFZwndN5f1M+pAPAYVqZo8G00Sc4UA3YnHfPbv5yKAgyPq6PwmDnX/W16/7cW3/p52EF1S6aoh+Ex8oSEGo3w==}
     engines: {node: ^22.18.0 || >=24.11.0}
     hasBin: true
 
@@ -641,8 +641,8 @@ packages:
     peerDependencies:
       webpack: ^5.0.0
 
-  '@lucide/vue@1.96.0':
-    resolution: {integrity: sha512-d7vCKQX8XcYbZHMWEn26w2hkc4uWuqKypY7ig8lt7TSixmMhM0itGukE7M7MM00Jq6ImmwsZozTzpAPRy7vjYg==}
+  '@lucide/vue@1.94.0':
+    resolution: {integrity: sha512-p5Zn9teNLyrZqF3hC5ZnynqXqOOmw+Ax5d1aZ8QgqvkU1tQ9sI+m2M3AQdz4q2JwGWnkY6sz1q0CpD2jsGIfZQ==}
     peerDependencies:
       vue: '>=3.0.1'
 
@@ -671,8 +671,8 @@ packages:
     resolution: {integrity: sha512-00aAZ0F0NLik6I6Yba2emGbHLxv+QYrPH00qQ5dFKXlAo1Ll2RHDXwY7nN2WAfrx2pP+WrvSRFTGFCNGdzBDHw==}
     engines: {node: '>=20.0.0'}
 
-  '@oxc-project/types@0.164.0':
-    resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
+  '@oxc-project/types@0.163.0':
+    resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
 
   '@oxfmt/binding-android-arm-eabi@0.75.0':
     resolution: {integrity: sha512-zHJ7LcTN46/5mtoLxsUu14pdF9ixFwDURtmxZ0CeNwqom5qB5NRVqU6o2GRZ7QPdNBW8G6j9UTJzQ+EDevMH0w==}
@@ -796,103 +796,103 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@rolldown/binding-android-arm-eabi@1.6.0':
-    resolution: {integrity: sha512-YMjMgmqf/nk+tzo2uKPmggduG4Ep9PU55Q9neFpo1b22ptLEl0+Ojww4pPh9uFaI7En7ylfX/RUh9WU6RBGq6w==}
+  '@rolldown/binding-android-arm-eabi@1.5.1':
+    resolution: {integrity: sha512-ZGJ1GJMeVhFHiNbnHbct7YzanG2lBXfP1hiKVck278QOe2jQhPttXQ+euA1UbwrR9QgL057bMzJZVICpFnbXAQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
     os: [android]
 
-  '@rolldown/binding-android-arm64@1.6.0':
-    resolution: {integrity: sha512-Arp/Q73KCgnKzor/mYxJe7+Ev3d6aO+hdkK18DdILNRANJ+13MuE5GW6b1msPa56Glselr+WIIMIgvWswbGuMg==}
+  '@rolldown/binding-android-arm64@1.5.1':
+    resolution: {integrity: sha512-ZGDeOW5VTJjqNGBccaRLQ2xCU8FmeZ/7uKLGt8ud2CrhCtOf77ejZvVqifZPfKDtVd3DLC+zRYuRj3VDpFcGbw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [android]
 
-  '@rolldown/binding-darwin-arm64@1.6.0':
-    resolution: {integrity: sha512-kUcrlr6013TFzjkM4tcZfPFRERTn2RsGgrOjdxCCPrp1Qnx1DXN3fwAQDAtfO7i2KzpzcnVc90YSeI3/8KHGhQ==}
+  '@rolldown/binding-darwin-arm64@1.5.1':
+    resolution: {integrity: sha512-rLXMSLD/YiQp+rvjB8lQZXILCLvt1fXTUkHF72tkCo0YaKA4zHD/L3KltDIWybiiFCixlfFeZxcC/wNnTNRzuA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [darwin]
 
-  '@rolldown/binding-darwin-x64@1.6.0':
-    resolution: {integrity: sha512-3yNPT2FTwiEBdkevHdXKtP8a0Q6voIUrSQFPEoljKSPJYEUZybGKkWM1sOxbkpC7MxGKEfx7QjIZN0Fjd1KQWA==}
+  '@rolldown/binding-darwin-x64@1.5.1':
+    resolution: {integrity: sha512-0jj1HVC0M+ofl/6/URm/LtD3YvOhyUsVjBtVvJyaNE4OAY8xLTz7M0+25YxHTPV/ryiAyEvGOSv1HTnUNd2DXQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [darwin]
 
-  '@rolldown/binding-freebsd-x64@1.6.0':
-    resolution: {integrity: sha512-76kz89+iJAc5BsCB9/l1+uD0/OcTAEs2sfYD5chqZzYI8Ndpt8omRYrh5PkXfx7ZGtdLj/0QAPOSvMEKiTnVYA==}
+  '@rolldown/binding-freebsd-x64@1.5.1':
+    resolution: {integrity: sha512-pkyga8EVQe6g6JlPm8Qsx1UQSPKKV56b3FsZi7Gwm6ojrZYgsuxiqLsFlFmTT3yy3IqIJKgG+NHfUwocCtODxg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [freebsd]
 
-  '@rolldown/binding-linux-arm-gnueabihf@1.6.0':
-    resolution: {integrity: sha512-8cKhSRoBx+lZlsSC2wLmxFYRZTdhFL9i2nbmX7X87yV3q0684LJuV/BGLXfegeLq5UDY4I4aaEiMkx3hRaZhlw==}
+  '@rolldown/binding-linux-arm-gnueabihf@1.5.1':
+    resolution: {integrity: sha512-rZmS50ekyXBRBIiVCIV1PJT/JBnaON/5wTHJprgz1vXGo8c+MsFviaR0BV9oveelE+uc1pg3cW/nPBrTAk7lgQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
     os: [linux]
 
-  '@rolldown/binding-linux-arm64-gnu@1.6.0':
-    resolution: {integrity: sha512-UqQU5+Sb1Pz69Owl0aOWPFy0d1n3HAKM5aVATw2nH3IpoZkfMi96p5vJRtjJxEPfPRaA3v5Kdku1ExbeM7lG0A==}
+  '@rolldown/binding-linux-arm64-gnu@1.5.1':
+    resolution: {integrity: sha512-vvm+sVfYdnlvOS4dnwQcbb073UofKXT/zKkexXfOpo1JvYfLjQZypfQoKNLCmuft1+T4uvcNvmJKVAPox2gXbQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@rolldown/binding-linux-arm64-musl@1.6.0':
-    resolution: {integrity: sha512-i1FzHA/zY03Ri01exOVOjfDEGn2agbJFWcVjUdr13dGHfoLk6L4O/sN/3eyBBhtFJkPamKYols5Z2fIFk7GonA==}
+  '@rolldown/binding-linux-arm64-musl@1.5.1':
+    resolution: {integrity: sha512-JSgb8j4QgWrgy7jAahyXi9rzDO7NBWVcUsuQXm+D7EDMii26mmUzPgHdEHkHuSioRPMr294zYw6lE7biBM70wQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@rolldown/binding-linux-ppc64-gnu@1.6.0':
-    resolution: {integrity: sha512-2Yj9aJhXZUXjg832eLgdqx1MFqsLWLC0285bJOPDk8xywNaDMqUo+hDhglwDA0/sj25U0RzB7wGZBxbHGWKxug==}
+  '@rolldown/binding-linux-ppc64-gnu@1.5.1':
+    resolution: {integrity: sha512-czYIoOm19bvWk25s7SANOyC7qVQsOXY53jB9qS2T78cR01JtuK4L0XITSatoc+/35HnigrKFIA/aIhzhm/TvTA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@rolldown/binding-linux-s390x-gnu@1.6.0':
-    resolution: {integrity: sha512-t3ULUwmiMOnCY/g7FlqGJMbjiNZ0L0JcwD9LKQfo+UOVgC2EYStbptS7E0CkyquNAv1RuVISfLgjkLyNo9KIlw==}
+  '@rolldown/binding-linux-s390x-gnu@1.5.1':
+    resolution: {integrity: sha512-RIlcvgIY44YYm+BpfnMjA8q99+5mXB+ZCmD51hQgva4Hvly1sGxsMEvfYdW+dVlxlvw2xkW7u2LrxSK1MP/ofA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
-  '@rolldown/binding-linux-x64-gnu@1.6.0':
-    resolution: {integrity: sha512-Y9Re7e4aVfA/lfgVMbbMb9+D2d4kZzqnIz1EpfM38anIuz2fE1TkJt+143oXY7qvOk+lyVBxljBXWaWRdUZlCg==}
+  '@rolldown/binding-linux-x64-gnu@1.5.1':
+    resolution: {integrity: sha512-yzBS3zezW2JNz2r7yaMNafe5A6bJ+Tno/ZaKPsNDF6Kocor7Km+Hom+OBOw00FwtwfFT7d0uIlT+7S8yT+D45Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@rolldown/binding-linux-x64-musl@1.6.0':
-    resolution: {integrity: sha512-OxehJv+vK1JmD950aDJ60SdunzRWgXs3CEu0L7TSObEN9KLfK6ivszN2t7U+Yyd5oFK7ltkkfd3IAdio5triJw==}
+  '@rolldown/binding-linux-x64-musl@1.5.1':
+    resolution: {integrity: sha512-kdjVQjMca17YQINBABfgA8VTjD+T99DEtIqvRfb7RSOuzNu1L0X7SqPJ05uAVkMX9U3TddfWB4dGiBhNwZo1jg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@rolldown/binding-openharmony-arm64@1.6.0':
-    resolution: {integrity: sha512-RaxEZO6i52uiwpySyPtHtt+5piyxCGuK+3wKiR79rYpEa8S0/4ckQ4589m8yhRZuRWuZo8JsmfhT/LDF8GbLCA==}
+  '@rolldown/binding-openharmony-arm64@1.5.1':
+    resolution: {integrity: sha512-MuRe65OibGqW1SaXKIZHnnVqMYlbXeSWZyHs5eKjCDVtY/iQGNsK8Tuz2DphcZI9XXBKccpEPQXw2tFwoPmgHQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [openharmony]
 
-  '@rolldown/binding-wasm32-wasi@1.6.0':
-    resolution: {integrity: sha512-YNbCfRtylAMEQkflmrQoUXmkmJ1lURu/Fm7SWHw3Pb3ZRhnFiOc4Ma+57/qHGF2tiQfOW/3J7gUk6xHpzw1Maw==}
+  '@rolldown/binding-wasm32-wasi@1.5.1':
+    resolution: {integrity: sha512-Uo9BtMJVVStHrMSkvo2Q2vzPt5lfpUyQe1QYP9qBQhJP2uYmJNrCY+uZjoc79qSJS3b7zDZKgXAWjS0nbqrQqg==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
     cpu: [wasm32]
 
-  '@rolldown/binding-win32-arm64-msvc@1.6.0':
-    resolution: {integrity: sha512-8sFFBSzh/1HOH31mK2lvjVKsWB/nWS8SpxV/WmaJEsvhr2xQ4umPknatY2vDVPlq/L8om65dGZyRDlnz5gwD1Q==}
+  '@rolldown/binding-win32-arm64-msvc@1.5.1':
+    resolution: {integrity: sha512-69FF2FOqQQRH/HOyqBmhYrjc9bm4nJC78xT4dd+CBtulJR7Srzo1wDAzonfR3aPR9F1BMINQPI4ktAZ9genu7A==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [win32]
 
-  '@rolldown/binding-win32-x64-msvc@1.6.0':
-    resolution: {integrity: sha512-LQWydeQypYkdXkFeOVqhzvqajAsiVGaUdwOSa4lojwYv17SNCpelIPhLeTiZt3suqe8SEk1toilbAw77g3pRAw==}
+  '@rolldown/binding-win32-x64-msvc@1.5.1':
+    resolution: {integrity: sha512-I2xXFSIQL7tWyHfSSlDvzPH/wi9dF4vUNtMjKwQHQxCenDcRKeOjPNquunqPk6hbHDMkMp5nsz3laQ6WXU0Kig==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [win32]
@@ -900,32 +900,32 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@shikijs/core@4.8.2':
-    resolution: {integrity: sha512-rMESIYZqufQXLjyBv2L+wZyXLmzS7/GEs0+XMCbiVO9jEBSYWWXZ83HZvCMtJPyrDQ0yQgUafBGQQa2//Hd9Rg==}
+  '@shikijs/core@4.6.1':
+    resolution: {integrity: sha512-uYEPnOiM5pR40dS6J1GpG3iL36M3VW884FTArGwI9rDqo9rYcEVyHhNHxiXVh/z0K3kcUC/m3cBVlQtzGCO/Ig==}
     engines: {node: '>=20'}
 
-  '@shikijs/engine-javascript@4.8.2':
-    resolution: {integrity: sha512-tcSrfkfTyEhDWTQfELVwN44Mnn0oDsjJ0mPEZlblkw7h+zlwusImgMnPqXHclwtoKBaClXJzgWLJj1BUPHarbQ==}
+  '@shikijs/engine-javascript@4.6.1':
+    resolution: {integrity: sha512-d7Vncc6tOchNie/VwtPpGZwQkG3JObZssJW0Hx9/0aPYYxmYCHznV5nwr8UkYOIDqBcPgAluLQyVlvPnJCSpaQ==}
     engines: {node: '>=20'}
 
-  '@shikijs/engine-oniguruma@4.8.2':
-    resolution: {integrity: sha512-gmzIrXk7LHQR7X8OzvLy18KKPNEPMySj9DRuwDWNJCEYCEpzBClj916FJBEPGo82tjWBiAT1LIWIvIsIbRC91Q==}
+  '@shikijs/engine-oniguruma@4.6.1':
+    resolution: {integrity: sha512-wunjYWBE9BPCWoGzS/kKFBJ9u0sX1a9nnxngZVXqvkF4/VwYwNmeBGxGKh329jNW6Y1U1B5mNyySedWVMPIPbA==}
     engines: {node: '>=20'}
 
-  '@shikijs/langs@4.8.2':
-    resolution: {integrity: sha512-DwvaeTvHw9wx3FpM6rhNWomAHaf2NdaLgip2vQPGPzisNBUdhw0M4Emg1ZxoqRRQ3KxrvEDdGcFiMgSxo6/0ow==}
+  '@shikijs/langs@4.6.1':
+    resolution: {integrity: sha512-i03/MF+GCF4BlafJuojpJEcq6oDXNSRJ3BECJbts/C+s/EZG7m/T76RVxzOZloiKgxLyEt4pmfOvXgl2fJno7Q==}
     engines: {node: '>=20'}
 
-  '@shikijs/primitive@4.8.2':
-    resolution: {integrity: sha512-ZN7mPn4grhOTThKby24l8YcztnZ7WRxTTI3SNTGsdLN6htm6RCy4eA2EstpeMdP785lDNQUCN5AUIl/y6PJUrA==}
+  '@shikijs/primitive@4.6.1':
+    resolution: {integrity: sha512-iOKuil68JfiDNmdbPojpOCv0tuznlJVy2vQJv5RBrREw7mpQIedcvzMLjk+kWoHzIor80Xqq2BEv30QFnhc4fQ==}
     engines: {node: '>=20'}
 
-  '@shikijs/themes@4.8.2':
-    resolution: {integrity: sha512-8B2Q36LFX7PoESCpaa72sf/xjLp3rCgji2i6KYLu3rDZqQ9Y3ZZZaahWDxxLp/uT5twpigBWnzY3ld829KrLzQ==}
+  '@shikijs/themes@4.6.1':
+    resolution: {integrity: sha512-o2HwYlLvvxmVug8UGrCTrMhgRhNSya393fgH5gZR2KKthhAUCmTHmUdME/qIGtSKlmWCtyoi8CCTjtpFEdTJJA==}
     engines: {node: '>=20'}
 
-  '@shikijs/types@4.8.2':
-    resolution: {integrity: sha512-j1C8J7ZlbQSzjye9hN28dYqO5NZw4D3ri8MQ8GdAThSqpk7Ib1QEKaV6s9LB3RZJfwFGeH4CGnaIWX8pBG90yA==}
+  '@shikijs/types@4.6.1':
+    resolution: {integrity: sha512-0YTw9HSOBrPd+z8JzPr/z5HUWd8MqDDnud3zPtovcjtn+qxdEr03eWNRIN63PFDPZHfWeDEsi1J8r15LuENaPA==}
     engines: {node: '>=20'}
 
   '@shikijs/vscode-textmate@10.1.0':
@@ -1149,11 +1149,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/virtual-core@3.22.2':
-    resolution: {integrity: sha512-z/4l0ofpCPSTQPOlKp7BEzCr0ojvKwjJ1RYadtgILUqhTM15hsRPJ5nCKCWRiphZzqT9tBJjBD+Ol81FgK+PCg==}
+  '@tanstack/virtual-core@3.22.1':
+    resolution: {integrity: sha512-2J0eSn/KcSCY9uhKQ9FjCKX3itD2U3rHDbI1cJt6c+0VmQI8Al1urfRsUsRlSS7KuFB4iKNdxg870nazEGUW8A==}
 
-  '@tanstack/vue-virtual@3.14.4':
-    resolution: {integrity: sha512-uXU2S/MEGXRSFmfybCgeRRFNDV77LaPqEcsIRadm2UyQ93efdn1aL4g5fVTj/dbim64l7cV51IBwRycP2eTPjA==}
+  '@tanstack/vue-virtual@3.14.3':
+    resolution: {integrity: sha512-uZIXKU/LmfX6iZhpT0GCv5RRNzQo5ZcRNkEngGeJv+aGsdvRc6gfJs+p2Mrio9UbBiMLSNQX2qYpCC7xlB8LHQ==}
     peerDependencies:
       vue: ^2.7.0 || ^3.0.0
 
@@ -1446,8 +1446,8 @@ packages:
     peerDependencies:
       '@babel/core': ^7.4.0 || ^8.0.0
 
-  baseline-browser-mapping@2.11.46:
-    resolution: {integrity: sha512-Jk24mGVzPSBapc3c6BQYCfVl0utM/TSF2m45rv7N751py9N6Xyfu+gDyAXEUxxREstjLmpCgHq4ucYuQaP9BQQ==}
+  baseline-browser-mapping@2.11.45:
+    resolution: {integrity: sha512-jGxu1T0sEMbUclTZUWjvzFS07g157xXDJsNtift5Tj/j1anqGYRDV9YriaNBWImKyzOMvKS4VLP7azfl4D4gWQ==}
     engines: {node: '>=6.0.0'}
     hasBin: true
 
@@ -1464,8 +1464,8 @@ packages:
     resolution: {integrity: sha512-DkVaaQHymRhpYEYo9x1oo7Q7B0Y6KJUsjm3c9eTyFDby4MHLBTwZ6ZDWBel5zrYxj1WsZgC5oLpiz+93MluXeA==}
     engines: {node: '>=20.19.0'}
 
-  browserslist@4.30.0:
-    resolution: {integrity: sha512-t4ozzUM4hG9tl8A7aKwCVFmXBSbKDkYeduivsnuYQ50ZremInN4uYkxAq4AnwqLxOp03cC4cMf3Dl2VkCxOUEQ==}
+  browserslist@4.29.6:
+    resolution: {integrity: sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==}
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
 
@@ -1572,12 +1572,12 @@ packages:
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
-  core-js-compat@3.52.0:
-    resolution: {integrity: sha512-Lms1atqlfKPJyc4eB3hMYNoRUWBa8lyg2TyZwff2NdnGTLciuOLpJfnvaurfb/5L3pZDiqiXvJ6VHj2SQhVUuw==}
+  core-js-compat@3.51.0:
+    resolution: {integrity: sha512-52r6fkXgxv4GLMjmFcMWRx7X9bw071xTTdrDcdyPGRqU2oE+9pCG0bAOMifSBdLw0JRBZKEF0q3B55qPlLuE8g==}
     engines: {node: '>=6.4.0'}
 
-  core-js@3.52.0:
-    resolution: {integrity: sha512-mlIMGqd1XxzbdIJzEYnhj5V/z4ciyZ4V4xsw13z2ZINqviuET66XPGcqsUIWd4pcu7DIc9Ar/p9iwZV6PNDviA==}
+  core-js@3.51.0:
+    resolution: {integrity: sha512-7bDKx/5jm5MxzsXxc93g6Z2+4ZsuT/MddrfRmTDJNAkWsYWHU8EVNEsBiIEWnMAMCHMmRfUEjkuo3jeNBOIHRw==}
 
   cosmiconfig@9.0.2:
     resolution: {integrity: sha512-gtTZxTDau1wL7Y7zifc2dd8jHSK/k6BTx/2Xp/BpdlAdnlYWFVt7qhJqgwi7637yRwRQ3qL4ZidbB4I8tA5VOg==}
@@ -1687,8 +1687,8 @@ packages:
     resolution: {integrity: sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==}
     engines: {node: '>=20.19.0'}
 
-  electron-to-chromium@1.5.514:
-    resolution: {integrity: sha512-RXFaN3odEsS5dAlmZ2k3HJ506RnVpTNBDobgViNgEQ5oz2OFAgOvB1DNgbdz/uff65MD5ngGKF8s3m3anj9uSw==}
+  electron-to-chromium@1.5.513:
+    resolution: {integrity: sha512-JVZ/CPo464h3W7kSoNzxEa4ddkBcHN+7g7Fb0TggXL/pWBDrAVqs01AH3eYrvUIsRxARl05Y2C42QYVVqFgYvA==}
 
   email-comb@7.4.6:
     resolution: {integrity: sha512-mkDchix8/46drR7jzZZMKRm0J7hmbgMvCk1+xp7MlJAQmRFXCcBDrIK5gx9PMzC3Bm7t2xWZec5EV/8PhRz/TQ==}
@@ -1880,6 +1880,9 @@ packages:
   htmlparser2@6.1.0:
     resolution: {integrity: sha512-gyyPk6rgonLFEDGoeRgQNaEUvdJ4ktTmmUh/h2t7s+M8oPpIPxgNACWa+6ESR57kXstwqPiCut0V8NRpcwgU7A==}
 
+  htmlparser2@9.1.0:
+    resolution: {integrity: sha512-5zfg6mHUoaer/97TxnGpxmbR7zJtPwIYFMZ/H5ucTlPZhKvtum05yiPK3Mgai3a0DyVxv7qYqoweaEd2nrYQzQ==}
+
   iconv-lite@0.6.3:
     resolution: {integrity: sha512-4fCk79wshMdzMp2rH06qWrJE4iolqLhCUH+OiuIgU++RB0+94NlDL81atO7GX55uUKueo0txHNtvEyI6D7WdMw==}
     engines: {node: '>=0.10.0'}
@@ -1970,8 +1973,8 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
-  juice@12.2.9:
-    resolution: {integrity: sha512-OWS56ZOa8YUqoObtE/WFru34n84kEee5/I8WDEsgvHl5F1JF0Rb5CcqaPlMArPshOmM4D2Mi0m0CeSqsFXegdQ==}
+  juice@12.2.8:
+    resolution: {integrity: sha512-+Z6w5rFNwpk5C93VuxoJrWYDjvRo8B7CxK4zQsgK5cQVQh2HbvAWaNOgHWRvSJIVHrv2nPbmKCAxmV0ZeOwWBA==}
     engines: {node: '>=22.12.0'}
     hasBin: true
 
@@ -2096,14 +2099,14 @@ packages:
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
 
-  magic-string@1.5.3:
-    resolution: {integrity: sha512-0sEF9Kk18C0lziFk/Dkn8b3q4pCSNp19gNJeWY1FfjMFAjIgq/PgGCq9qzwoTRSVNRkR+lNG0lM7wnsncgmB1w==}
+  magic-string@1.5.1:
+    resolution: {integrity: sha512-moag5MKy0yEu7j9XCuhob2sKCCnflNEAS3hIDi1Pra8zmU+V+A2rLXYzIvibdYWyAXW6ZPhYBMcgGsweR+uEWA==}
 
   markdown-exit@1.3.0:
     resolution: {integrity: sha512-bsqlcm3Hk1ukcG1Al83pp3JjVobu4w1mpZz47OzLw8bCY8XchkCX+PXC32l2TH4nZ7p5WFg2NwpnLDXkY1X7Yw==}
 
-  markdown-it@14.4.0:
-    resolution: {integrity: sha512-OXJxMvzdiUryreoW6HTXFQ2olQTn9lVt5QiPsBOa6OC/VTzvD6DWZDOHliyLBcWodVFLLt1b59mfkSkJaPD/nQ==}
+  markdown-it@14.3.4:
+    resolution: {integrity: sha512-vUEFS8bf/dNIJm63whqq0fMbyOBtNkzyaph7AGs3TD5Mv7NHxWNw6FnG7lpHozWUVlG4gHKnZSI9ldUPDaDPHw==}
     hasBin: true
 
   mdast-util-to-hast@13.2.2:
@@ -2207,6 +2210,10 @@ packages:
   mlly@1.8.2:
     resolution: {integrity: sha512-d+ObxMQFmbt10sretNDytwt85VrbkhhUA/JBGm1MPaWJ65Cl4wOgLaB1NYvJSZ0Ef03MMEU/0xpPMXUIQ29UfA==}
 
+  muggle-string@1.0.6:
+    resolution: {integrity: sha512-kB/+YLCZXJP3ippQ1c3NG376og/Qz+pfojyYHKFQYf+2b43HJwGDy9tEY3HQfeAcrwqiuYg/Oe1ICQeNSviDTw==}
+    engines: {node: '>=12'}
+
   nanoid@3.3.20:
     resolution: {integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
@@ -2222,8 +2229,8 @@ packages:
     resolution: {integrity: sha512-y/7KPRPlbPTIQqq+nXYiP3FPcnKP/9jGrMDENgjy72T2S6XhtnSjry0wbQhi7h/CR5BuR5Q4gN7zURnq9BEWIA==}
     engines: {node: '>=18'}
 
-  nodemailer@10.6.11:
-    resolution: {integrity: sha512-Y5u2wkYQx/PmCG7UdN35eBSbp6SZV4fk59TRmgSWtqDFgoSZyOJI1tbCeCmyTUQGq/tmlS4Wl2an/reKg/g71Q==}
+  nodemailer@10.6.7:
+    resolution: {integrity: sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ==}
     engines: {node: '>=20.0.0'}
 
   nostics@1.4.0:
@@ -2339,11 +2346,11 @@ packages:
   pkg-types@2.4.0:
     resolution: {integrity: sha512-07Fys7iVx0X6TcviMOgogM1Lk33ZyqOezMnU79S+kffWqwolG/5W9V8EgQSeYCIfFTYVgssRbnH630Oa2+soBA==}
 
-  postcss-calc@11.3.1:
-    resolution: {integrity: sha512-BxhFQ0tf9LaUBoVmRRAR1UIthn8FNyd6FO3Sw474Cx2oae/3iAZdBYdIWkFiRv0jIqkx5UCDPoHTfJHuAs/yxw==}
+  postcss-calc@11.3.0:
+    resolution: {integrity: sha512-DjOpy9au57PK8MXPrjDbGIVjO6VN4CGy4ADzPGi1vEJ0XOpJ/MxoCB5FRgQ3Hnv58oobpBZtERS/qwQVT3WPWQ==}
     engines: {node: ^22.22.3 || ^24.15 || >=26.0}
     peerDependencies:
-      postcss: ^8.5.35
+      postcss: ^8.5.30
 
   postcss-loader@8.2.2:
     resolution: {integrity: sha512-NMFUxyFeNHdQSnK0wewFwnkYwsjmohSZzGUBTjcxPMJzOOf7BVANeU8rljwkfjuWhZVRSGgCaXwV6YSkfETeyg==}
@@ -2519,8 +2526,8 @@ packages:
     resolution: {integrity: sha512-oMA2dcrw6u0YfxJQXm342bFKX/E4sG9rbTzO9ptUcR/e8A33cHuvStiYOwH7fszkZlZ1z/ta9AAoPk2F4qIOHA==}
     engines: {node: '>=18'}
 
-  rolldown@1.6.0:
-    resolution: {integrity: sha512-H0C5vEUKNnSf+RE2ZAx4VHMOX8taWVXwTaQTXVvluKxJyew/IBeyK+WzAIobk4CkV7RGkxb43SVnggpsk4O3MQ==}
+  rolldown@1.5.1:
+    resolution: {integrity: sha512-KWyt0TfYKmhdnGQk1+fXT2KWrH6bwdBL3hbUk4or2hA5NO3pVaKSY4905CwzntZi1pXIp9tcKNazviqlm0JAwQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
@@ -2553,8 +2560,8 @@ packages:
     resolution: {integrity: sha512-/6KqX+GVUdqPuPPd2LxDDxzX6CAbjJehAAOKlNpqqUpAqPM6HeL8f+o3a+JsyGjn2lv0WY8UsTgUJjU9Ok55NA==}
     engines: {node: '>=8'}
 
-  shiki@4.8.2:
-    resolution: {integrity: sha512-2lIsVqVzjo8jWNhjCFl1RHKDtDahUz/NhiTKxbOgGb708zUXQOaZDyYl84ADhYOo8KNnRmhp9rP9dsUNCffIqA==}
+  shiki@4.6.1:
+    resolution: {integrity: sha512-5DTMpgkOtBExDcBueXJZ/KcJ9CJtmrlg43cRn/5NMpAHqVfArgwFWatKpG4aJw48t3lv+/8edZ/i/ieYpzaIRA==}
     engines: {node: '>=20'}
 
   signal-exit@4.1.0:
@@ -2836,8 +2843,8 @@ packages:
       webpack:
         optional: true
 
-  update-browserslist-db@1.4.1:
-    resolution: {integrity: sha512-6wmRjs6dnDMdO/Lez70VsBVHFnnKnhH2klppmVds65i3Pf4U93jaxLp789FgG0lJcAdED7bvxPSK5HFDvbMlzQ==}
+  update-browserslist-db@1.4.0:
+    resolution: {integrity: sha512-WPJuOnjI9FWDct4fB+ej4Mz8opLaw5CDcZ2t44tFZ0vIQVYWzBhWR3mkixuUj/A7+vY4V9+ApOZ2YYLwdgq46w==}
     hasBin: true
     peerDependencies:
       browserslist: '>= 4.21.0'
@@ -2865,8 +2872,8 @@ packages:
   vfile@6.0.3:
     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
 
-  vite@8.4.6:
-    resolution: {integrity: sha512-b1z0zEJbkB03Zew5iB1JBhEDjfukt/W8pSMyfe+nkXt6H5Etws8QMNrupnu2+sbvy8zwHmW7He47DrYXSgpdAw==}
+  vite@8.4.4:
+    resolution: {integrity: sha512-UTXAyqEBRcwJNo562rfFirbxBDHRJg7RbYGBdSDsBp+UyZQqc3aOX39Mi0ga4gPT8T0/9w8lMTaDC/RTaJO+RQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -2908,8 +2915,8 @@ packages:
       yaml:
         optional: true
 
-  vue-router@5.7.6:
-    resolution: {integrity: sha512-bOdyiLOAwf+f5Kzr65M3Ab72mNpLc1mSrS0G+Bq0isu0wxK8D4aYVQLW/jac1s5NRn0+nEYwqEH66PTEWxpu2g==}
+  vue-router@5.7.5:
+    resolution: {integrity: sha512-2YSXFB/NjIGlWH47gca4tnNlxDWJkK7pcFRvHZMCCiBY3oVWQ4Yk6l2DtP22Bw8Qy5ZPVgYS4+04TaOTPsWiVQ==}
     peerDependencies:
       '@pinia/colada': ^2.0.2
       '@vue/compiler-sfc': ^3.5.34 || ^3.6.0-0 || ^4.0.0-0
@@ -2938,9 +2945,9 @@ packages:
     resolution: {integrity: sha512-mZ6sbis7A4vftGDR/uoFvAveEMnang//rKk2WB0B34GtXt+p6yMS7lx23s7BozLpFRPlvHoLhjgI6CXns7w5Pg==}
     engines: {node: '>=10.13.0'}
 
-  web-resource-inliner@9.0.0:
-    resolution: {integrity: sha512-YCI+KXRmCrYQHZDlQTK79N23MepkiQPSdjvmwPTQAbR7rOcbp6ffZ6Gsq0uU+RGINGyk5POCEG4LsP/XgVOkXA==}
-    engines: {node: '>=20.19.0'}
+  web-resource-inliner@8.0.0:
+    resolution: {integrity: sha512-Ezr98sqXW/+OCGoUEXuOKVR+oVFlSdn1tIySEEJdiSAw4IjrW8hQkwARSSBJTSB5Us5dnytDgL0ZDliAYBhaNA==}
+    engines: {node: '>=10.0.0'}
 
   webpack-cli@7.3.3:
     resolution: {integrity: sha512-oAceugsrptqM8+nPAfIh0MNBAbdm16PnH/+cOoLn1i9LZZU7jztYiqpcQm+ixlM/8lNCNtUPRdg9hYgLdwklsw==}
@@ -2978,15 +2985,15 @@ packages:
     resolution: {integrity: sha512-hXXvrjtx2PLYx4qruKl+kyRSLc52V+cCvMxRjmKwoA+CBbbF5GfIBtR6kCvl0fYGqTUPKB+1ktVmTHqMOzgCBg==}
     engines: {node: '>=18.0.0'}
 
-  webpack-sources@3.8.1:
-    resolution: {integrity: sha512-OjcooOB+EABwfODAWGMN+SU8RLET9q1maeasrRq1gHprkMwRV0N6xwEOrZsHyZPuNFBaY6StBn9TZUIOgXPHig==}
+  webpack-sources@3.8.0:
+    resolution: {integrity: sha512-b4GEBcvmxmkU8v5be9hcdtEKgV7TvtToOhCR/RZN2yqA5M02lAH00v1f7JzUhhmgcsrXFQXOYIeyHzdhHzItvQ==}
     engines: {node: '>=10.13.0'}
 
   webpack-virtual-modules@0.6.2:
     resolution: {integrity: sha512-66/V2i5hQanC51vBQKPH4aI8NMAcBW59FVBs+rC7eGHupMyfn34q7rZIE+ETlJ+XTevqfUhVVBgSUNSW2flEUQ==}
 
-  webpack@5.114.3:
-    resolution: {integrity: sha512-ydyrUjY9m0h30gKmcOnVf92RpOWejh+e+t81HrPlTIKgRNsh3pxr2HKTaq0aNQkVjakHYpLxL2KwvH27V2fNhQ==}
+  webpack@5.114.0:
+    resolution: {integrity: sha512-/fWEe5yZabAGtXE7JotwVt5X4x3pLs+RWhJspA3yStf1MrNWuh0VSPdUjPuhzBweyCXxitm1yl0aG9aiN68ZQw==}
     engines: {node: '>=10.13.0'}
     hasBin: true
     peerDependencies:
@@ -3039,13 +3046,13 @@ snapshots:
 
   '@babel/compat-data@8.1.7': {}
 
-  '@babel/core@8.1.9':
+  '@babel/core@8.1.8':
     dependencies:
       '@babel/code-frame': 8.1.8
-      '@babel/generator': 8.1.9
+      '@babel/generator': 8.1.8
       '@babel/helper-compilation-targets': 8.1.5
       '@babel/helpers': 8.1.8
-      '@babel/parser': 8.1.9
+      '@babel/parser': 8.1.8
       '@babel/template': 8.1.5
       '@babel/traverse': 8.1.8
       '@babel/types': 8.1.8
@@ -3059,9 +3066,9 @@ snapshots:
       obug: 3.0.0
       verkit: 0.5.0
 
-  '@babel/generator@8.1.9':
+  '@babel/generator@8.1.8':
     dependencies:
-      '@babel/parser': 8.1.9
+      '@babel/parser': 8.1.8
       '@babel/types': 8.1.8
       '@jridgewell/gen-mapping': 0.4.0-beta.0
       '@jridgewell/trace-mapping': 0.3.31
@@ -3076,33 +3083,33 @@ snapshots:
     dependencies:
       '@babel/compat-data': 8.1.7
       '@babel/helper-validator-option': 8.1.5
-      browserslist: 4.30.0
+      browserslist: 4.29.6
       flru: 1.0.2
       verkit: 0.5.0
 
-  '@babel/helper-create-class-features-plugin@8.1.8(@babel/core@8.1.9)':
+  '@babel/helper-create-class-features-plugin@8.1.8(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-annotate-as-pure': 8.1.5
       '@babel/helper-member-expression-to-functions': 8.1.8
       '@babel/helper-optimise-call-expression': 8.1.5
-      '@babel/helper-replace-supers': 8.1.5(@babel/core@8.1.9)
+      '@babel/helper-replace-supers': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
       '@babel/traverse': 8.1.8
       verkit: 0.5.0
 
-  '@babel/helper-create-regexp-features-plugin@8.1.9(@babel/core@8.1.9)':
+  '@babel/helper-create-regexp-features-plugin@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-annotate-as-pure': 8.1.5
       regexpu-core: 6.6.0
       verkit: 0.5.0
 
-  '@babel/helper-define-polyfill-provider@1.0.0(@babel/core@8.1.9)':
+  '@babel/helper-define-polyfill-provider@1.0.0(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-compilation-targets': 8.1.5
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       lodash.debounce: 4.0.8
 
   '@babel/helper-globals@8.1.7': {}
@@ -3118,9 +3125,9 @@ snapshots:
       '@babel/traverse': 8.1.8
       '@babel/types': 8.1.8
 
-  '@babel/helper-module-transforms@8.1.8(@babel/core@8.1.9)':
+  '@babel/helper-module-transforms@8.1.8(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-module-imports': 8.1.5
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
       '@babel/helper-validator-identifier': 8.1.8
@@ -3130,20 +3137,20 @@ snapshots:
     dependencies:
       '@babel/types': 8.1.8
 
-  '@babel/helper-plugin-utils@8.1.5(@babel/core@8.1.9)':
+  '@babel/helper-plugin-utils@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
 
-  '@babel/helper-remap-async-to-generator@8.1.5(@babel/core@8.1.9)':
+  '@babel/helper-remap-async-to-generator@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-annotate-as-pure': 8.1.5
       '@babel/helper-wrap-function': 8.1.5
       '@babel/traverse': 8.1.8
 
-  '@babel/helper-replace-supers@8.1.5(@babel/core@8.1.9)':
+  '@babel/helper-replace-supers@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-member-expression-to-functions': 8.1.8
       '@babel/helper-optimise-call-expression': 8.1.5
       '@babel/traverse': 8.1.8
@@ -3174,430 +3181,430 @@ snapshots:
       '@babel/template': 8.1.5
       '@babel/types': 8.1.8
 
-  '@babel/parser@7.29.21':
+  '@babel/parser@7.29.20':
     dependencies:
       '@babel/types': 7.29.20
 
-  '@babel/parser@8.1.9':
+  '@babel/parser@8.1.8':
     dependencies:
       '@babel/types': 8.1.8
 
-  '@babel/plugin-bugfix-firefox-class-in-computed-class-key@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-bugfix-firefox-class-in-computed-class-key@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-bugfix-safari-class-field-initializer-scope@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-bugfix-safari-class-field-initializer-scope@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-bugfix-safari-rest-destructuring-rhs-array@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-bugfix-safari-rest-destructuring-rhs-array@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
 
-  '@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
-      '@babel/plugin-transform-optional-chaining': 8.1.8(@babel/core@8.1.9)
+      '@babel/plugin-transform-optional-chaining': 8.1.8(@babel/core@8.1.8)
 
-  '@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-arrow-functions@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-arrow-functions@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-async-generator-functions@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-async-generator-functions@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
-      '@babel/helper-remap-async-to-generator': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
+      '@babel/helper-remap-async-to-generator': 8.1.5(@babel/core@8.1.8)
       '@babel/traverse': 8.1.8
 
-  '@babel/plugin-transform-async-to-generator@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-async-to-generator@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-module-imports': 8.1.5
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
-      '@babel/helper-remap-async-to-generator': 8.1.5(@babel/core@8.1.9)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
+      '@babel/helper-remap-async-to-generator': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-block-scoped-functions@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-block-scoped-functions@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-block-scoping@8.1.8(@babel/core@8.1.9)':
+  '@babel/plugin-transform-block-scoping@8.1.8(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-class-properties@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-class-properties@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-create-class-features-plugin': 8.1.8(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-create-class-features-plugin': 8.1.8(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-class-static-block@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-class-static-block@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-create-class-features-plugin': 8.1.8(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-create-class-features-plugin': 8.1.8(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-classes@8.1.8(@babel/core@8.1.9)':
+  '@babel/plugin-transform-classes@8.1.8(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-annotate-as-pure': 8.1.5
       '@babel/helper-compilation-targets': 8.1.5
       '@babel/helper-globals': 8.1.7
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
-      '@babel/helper-replace-supers': 8.1.5(@babel/core@8.1.9)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
+      '@babel/helper-replace-supers': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
       '@babel/traverse': 8.1.8
 
-  '@babel/plugin-transform-computed-properties@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-computed-properties@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-destructuring@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-destructuring@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-dotall-regex@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-dotall-regex@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-create-regexp-features-plugin': 8.1.9(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-create-regexp-features-plugin': 8.1.5(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-duplicate-keys@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-duplicate-keys@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-duplicate-named-capturing-groups-regex@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-duplicate-named-capturing-groups-regex@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-create-regexp-features-plugin': 8.1.9(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-create-regexp-features-plugin': 8.1.5(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-dynamic-import@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-dynamic-import@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-explicit-resource-management@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-explicit-resource-management@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-destructuring': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-destructuring': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-exponentiation-operator@8.1.8(@babel/core@8.1.9)':
+  '@babel/plugin-transform-exponentiation-operator@8.1.8(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
 
-  '@babel/plugin-transform-export-namespace-from@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-export-namespace-from@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-for-of@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-for-of@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
 
-  '@babel/plugin-transform-function-name@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-function-name@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-compilation-targets': 8.1.5
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-json-strings@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-json-strings@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-literals@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-literals@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-logical-assignment-operators@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-logical-assignment-operators@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
 
-  '@babel/plugin-transform-member-expression-literals@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-member-expression-literals@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-modules-amd@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-modules-amd@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-module-transforms': 8.1.8(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-module-transforms': 8.1.8(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-modules-commonjs@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-modules-commonjs@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-module-transforms': 8.1.8(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-module-transforms': 8.1.8(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-modules-systemjs@8.1.6(@babel/core@8.1.9)':
+  '@babel/plugin-transform-modules-systemjs@8.1.6(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-module-transforms': 8.1.8(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-module-transforms': 8.1.8(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-validator-identifier': 8.1.8
 
-  '@babel/plugin-transform-modules-umd@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-modules-umd@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-module-transforms': 8.1.8(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-module-transforms': 8.1.8(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-named-capturing-groups-regex@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-named-capturing-groups-regex@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-create-regexp-features-plugin': 8.1.9(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-create-regexp-features-plugin': 8.1.5(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-new-target@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-new-target@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-nullish-coalescing-operator@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-nullish-coalescing-operator@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-numeric-separator@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-numeric-separator@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-object-rest-spread@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-object-rest-spread@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-compilation-targets': 8.1.5
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-destructuring': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-parameters': 8.1.8(@babel/core@8.1.9)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-destructuring': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-parameters': 8.1.8(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-object-super@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-object-super@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
-      '@babel/helper-replace-supers': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
+      '@babel/helper-replace-supers': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-optional-catch-binding@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-optional-catch-binding@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-optional-chaining@8.1.8(@babel/core@8.1.9)':
+  '@babel/plugin-transform-optional-chaining@8.1.8(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
 
-  '@babel/plugin-transform-parameters@8.1.8(@babel/core@8.1.9)':
+  '@babel/plugin-transform-parameters@8.1.8(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
 
-  '@babel/plugin-transform-private-methods@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-private-methods@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-create-class-features-plugin': 8.1.8(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-create-class-features-plugin': 8.1.8(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-private-property-in-object@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-private-property-in-object@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-annotate-as-pure': 8.1.5
-      '@babel/helper-create-class-features-plugin': 8.1.8(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/helper-create-class-features-plugin': 8.1.8(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-property-literals@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-property-literals@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-regenerator@8.1.8(@babel/core@8.1.9)':
+  '@babel/plugin-transform-regenerator@8.1.8(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
 
-  '@babel/plugin-transform-regexp-modifiers@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-regexp-modifiers@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-create-regexp-features-plugin': 8.1.9(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-create-regexp-features-plugin': 8.1.5(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-reserved-words@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-reserved-words@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-shorthand-properties@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-shorthand-properties@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-spread@8.1.6(@babel/core@8.1.9)':
+  '@babel/plugin-transform-spread@8.1.6(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-skip-transparent-expression-wrappers': 8.1.8
 
-  '@babel/plugin-transform-sticky-regex@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-sticky-regex@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-template-literals@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-template-literals@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-typeof-symbol@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-typeof-symbol@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-unicode-escapes@8.1.8(@babel/core@8.1.9)':
+  '@babel/plugin-transform-unicode-escapes@8.1.8(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-unicode-property-regex@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-unicode-property-regex@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-create-regexp-features-plugin': 8.1.9(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-create-regexp-features-plugin': 8.1.5(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-unicode-regex@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-unicode-regex@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-create-regexp-features-plugin': 8.1.9(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-create-regexp-features-plugin': 8.1.5(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/plugin-transform-unicode-sets-regex@8.1.5(@babel/core@8.1.9)':
+  '@babel/plugin-transform-unicode-sets-regex@8.1.5(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-create-regexp-features-plugin': 8.1.9(@babel/core@8.1.9)
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-create-regexp-features-plugin': 8.1.5(@babel/core@8.1.8)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
 
-  '@babel/preset-env@8.1.5(@babel/core@8.1.9)':
+  '@babel/preset-env@8.1.5(@babel/core@8.1.8)':
     dependencies:
       '@babel/compat-data': 8.1.7
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       '@babel/helper-compilation-targets': 8.1.5
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
       '@babel/helper-validator-option': 8.1.5
-      '@babel/plugin-bugfix-firefox-class-in-computed-class-key': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-bugfix-safari-class-field-initializer-scope': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-bugfix-safari-rest-destructuring-rhs-array': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-arrow-functions': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-async-generator-functions': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-async-to-generator': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-block-scoped-functions': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-block-scoping': 8.1.8(@babel/core@8.1.9)
-      '@babel/plugin-transform-class-properties': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-class-static-block': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-classes': 8.1.8(@babel/core@8.1.9)
-      '@babel/plugin-transform-computed-properties': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-destructuring': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-dotall-regex': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-duplicate-keys': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-duplicate-named-capturing-groups-regex': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-dynamic-import': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-explicit-resource-management': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-exponentiation-operator': 8.1.8(@babel/core@8.1.9)
-      '@babel/plugin-transform-export-namespace-from': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-for-of': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-function-name': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-json-strings': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-literals': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-logical-assignment-operators': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-member-expression-literals': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-modules-amd': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-modules-commonjs': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-modules-systemjs': 8.1.6(@babel/core@8.1.9)
-      '@babel/plugin-transform-modules-umd': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-named-capturing-groups-regex': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-new-target': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-nullish-coalescing-operator': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-numeric-separator': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-object-rest-spread': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-object-super': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-optional-catch-binding': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-optional-chaining': 8.1.8(@babel/core@8.1.9)
-      '@babel/plugin-transform-parameters': 8.1.8(@babel/core@8.1.9)
-      '@babel/plugin-transform-private-methods': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-private-property-in-object': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-property-literals': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-regenerator': 8.1.8(@babel/core@8.1.9)
-      '@babel/plugin-transform-regexp-modifiers': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-reserved-words': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-shorthand-properties': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-spread': 8.1.6(@babel/core@8.1.9)
-      '@babel/plugin-transform-sticky-regex': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-template-literals': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-typeof-symbol': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-unicode-escapes': 8.1.8(@babel/core@8.1.9)
-      '@babel/plugin-transform-unicode-property-regex': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-unicode-regex': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-unicode-sets-regex': 8.1.5(@babel/core@8.1.9)
-      '@babel/preset-modules': 0.2.0(@babel/core@8.1.9)
+      '@babel/plugin-bugfix-firefox-class-in-computed-class-key': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-bugfix-safari-class-field-initializer-scope': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-bugfix-safari-rest-destructuring-rhs-array': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-arrow-functions': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-async-generator-functions': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-async-to-generator': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-block-scoped-functions': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-block-scoping': 8.1.8(@babel/core@8.1.8)
+      '@babel/plugin-transform-class-properties': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-class-static-block': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-classes': 8.1.8(@babel/core@8.1.8)
+      '@babel/plugin-transform-computed-properties': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-destructuring': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-dotall-regex': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-duplicate-keys': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-duplicate-named-capturing-groups-regex': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-dynamic-import': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-explicit-resource-management': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-exponentiation-operator': 8.1.8(@babel/core@8.1.8)
+      '@babel/plugin-transform-export-namespace-from': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-for-of': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-function-name': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-json-strings': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-literals': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-logical-assignment-operators': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-member-expression-literals': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-modules-amd': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-modules-commonjs': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-modules-systemjs': 8.1.6(@babel/core@8.1.8)
+      '@babel/plugin-transform-modules-umd': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-named-capturing-groups-regex': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-new-target': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-nullish-coalescing-operator': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-numeric-separator': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-object-rest-spread': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-object-super': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-optional-catch-binding': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-optional-chaining': 8.1.8(@babel/core@8.1.8)
+      '@babel/plugin-transform-parameters': 8.1.8(@babel/core@8.1.8)
+      '@babel/plugin-transform-private-methods': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-private-property-in-object': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-property-literals': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-regenerator': 8.1.8(@babel/core@8.1.8)
+      '@babel/plugin-transform-regexp-modifiers': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-reserved-words': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-shorthand-properties': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-spread': 8.1.6(@babel/core@8.1.8)
+      '@babel/plugin-transform-sticky-regex': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-template-literals': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-typeof-symbol': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-unicode-escapes': 8.1.8(@babel/core@8.1.8)
+      '@babel/plugin-transform-unicode-property-regex': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-unicode-regex': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-unicode-sets-regex': 8.1.5(@babel/core@8.1.8)
+      '@babel/preset-modules': 0.2.0(@babel/core@8.1.8)
       verkit: 0.5.0
 
-  '@babel/preset-modules@0.2.0(@babel/core@8.1.9)':
+  '@babel/preset-modules@0.2.0(@babel/core@8.1.8)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-dotall-regex': 8.1.5(@babel/core@8.1.9)
-      '@babel/plugin-transform-unicode-property-regex': 8.1.5(@babel/core@8.1.9)
+      '@babel/core': 8.1.8
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-dotall-regex': 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-unicode-property-regex': 8.1.5(@babel/core@8.1.8)
       '@babel/types': 8.1.8
       esutils: 2.0.3
 
   '@babel/template@8.1.5':
     dependencies:
       '@babel/code-frame': 8.1.8
-      '@babel/parser': 8.1.9
+      '@babel/parser': 8.1.8
       '@babel/types': 8.1.8
 
   '@babel/traverse@8.1.8':
     dependencies:
       '@babel/code-frame': 8.1.8
-      '@babel/generator': 8.1.9
+      '@babel/generator': 8.1.8
       '@babel/helper-globals': 8.1.7
-      '@babel/parser': 8.1.9
+      '@babel/parser': 8.1.8
       '@babel/template': 8.1.5
       '@babel/types': 8.1.8
       obug: 3.0.0
@@ -3686,26 +3693,26 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@kocal/friendly-errors-webpack-plugin@3.0.0(webpack@5.114.3)':
+  '@kocal/friendly-errors-webpack-plugin@3.0.0(webpack@5.114.0)':
     dependencies:
       consola: 3.4.2
       error-stack-parser: 2.1.4
       picocolors: 1.1.1
       string-width: 4.2.3
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
 
-  '@lucide/vue@1.96.0(vue@3.5.48(typescript@6.0.3))':
+  '@lucide/vue@1.94.0(vue@3.5.48(typescript@6.0.3))':
     dependencies:
       vue: 3.5.48(typescript@6.0.3)
 
-  '@maizzle/framework@6.4.3(@oxc-project/types@0.164.0)(@types/node@26.6.12)(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(rolldown@1.6.0)(shiki@4.8.2)(tailwind-merge@3.7.3)(terser@5.51.4)(vue@3.5.48(typescript@6.0.3))(webpack@5.114.3)':
+  '@maizzle/framework@6.4.3(@oxc-project/types@0.163.0)(@types/node@26.6.12)(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(rolldown@1.5.1)(shiki@4.6.1)(tailwind-merge@3.7.3)(terser@5.51.4)(vue@3.5.48(typescript@6.0.3))(webpack@5.114.0)':
     dependencies:
-      '@lucide/vue': 1.96.0(vue@3.5.48(typescript@6.0.3))
+      '@lucide/vue': 1.94.0(vue@3.5.48(typescript@6.0.3))
       '@maizzle/tailwindcss': 1.5.6
       '@tailwindcss/postcss': 4.3.5
-      '@tailwindcss/vite': 4.3.5(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))
-      '@unhead/vue': 3.5.5(@oxc-project/types@0.164.0)(lightningcss@1.33.0)(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.3)
-      '@vitejs/plugin-vue': 6.1.2(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))
+      '@tailwindcss/vite': 4.3.5(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))
+      '@unhead/vue': 3.5.5(@oxc-project/types@0.163.0)(lightningcss@1.33.0)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.0)
+      '@vitejs/plugin-vue': 6.1.2(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))
       '@vueuse/core': 14.4.0(vue@3.5.48(typescript@6.0.3))
       class-variance-authority: 0.7.1
       clsx: 2.1.1
@@ -3720,34 +3727,34 @@ snapshots:
       htmlparser2: 12.0.0
       is-url-superb: 6.1.0
       jiti: 2.7.0
-      juice: 12.2.9
+      juice: 12.2.8
       markdown-exit: 1.3.0
-      nodemailer: 10.6.11
+      nodemailer: 10.6.7
       ora: 9.4.1
       oxfmt: 0.75.0
       pathe: 2.0.3
       postcss: 8.5.35
-      postcss-calc: 11.3.1(postcss@8.5.35)
+      postcss-calc: 11.3.0(postcss@8.5.35)
       postcss-merge-longhand: 9.4.0(postcss@8.5.35)
       postcss-safe-parser: 7.1.0(postcss@8.5.35)
       postcss-sort-media-queries: 6.7.2(postcss@8.5.35)
       postcss-value-parser: 4.2.0
       query-string: 10.0.1
       reka-ui: 2.12.0(vue@3.5.48(typescript@6.0.3))
-      shiki: 4.8.2
+      shiki: 4.6.1
       string-strip-html: 13.7.8
       tailwind-merge: 3.7.3
       tinyglobby: 0.2.17
       tinypool: 2.2.0
       tw-animate-css: 1.5.0
       typescript: 6.0.3
-      unplugin-auto-import: 21.1.0(@vueuse/core@14.4.0(vue@3.5.48(typescript@6.0.3)))(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
-      unplugin-vue-components: 32.1.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.3)
-      unplugin-vue-markdown: 32.1.1(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
+      unplugin-auto-import: 21.1.0(@vueuse/core@14.4.0(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
+      unplugin-vue-components: 32.1.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.0)
+      unplugin-vue-markdown: 32.1.1(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
       uqr: 0.1.3
-      vite: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
+      vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
       vue: 3.5.48(typescript@6.0.3)
-      vue-router: 5.7.6(@vue/compiler-sfc@3.5.48)(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.3)
+      vue-router: 5.7.5(@vue/compiler-sfc@3.5.48)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.0)
     transitivePeerDependencies:
       - '@astrojs/compiler-rs'
       - '@farmfe/core'
@@ -3786,18 +3793,18 @@ snapshots:
   '@mdit-vue/plugin-component@3.0.2':
     dependencies:
       '@types/markdown-it': 14.2.0
-      markdown-it: 14.4.0
+      markdown-it: 14.3.4
 
   '@mdit-vue/plugin-frontmatter@3.0.2':
     dependencies:
       '@mdit-vue/types': 3.0.2
       '@types/markdown-it': 14.2.0
       gray-matter: 4.0.3
-      markdown-it: 14.4.0
+      markdown-it: 14.3.4
 
   '@mdit-vue/types@3.0.2': {}
 
-  '@oxc-project/types@0.164.0': {}
+  '@oxc-project/types@0.163.0': {}
 
   '@oxfmt/binding-android-arm-eabi@0.75.0':
     optional: true
@@ -3856,92 +3863,92 @@ snapshots:
   '@oxfmt/binding-win32-x64-msvc@0.75.0':
     optional: true
 
-  '@rolldown/binding-android-arm-eabi@1.6.0':
+  '@rolldown/binding-android-arm-eabi@1.5.1':
     optional: true
 
-  '@rolldown/binding-android-arm64@1.6.0':
+  '@rolldown/binding-android-arm64@1.5.1':
     optional: true
 
-  '@rolldown/binding-darwin-arm64@1.6.0':
+  '@rolldown/binding-darwin-arm64@1.5.1':
     optional: true
 
-  '@rolldown/binding-darwin-x64@1.6.0':
+  '@rolldown/binding-darwin-x64@1.5.1':
     optional: true
 
-  '@rolldown/binding-freebsd-x64@1.6.0':
+  '@rolldown/binding-freebsd-x64@1.5.1':
     optional: true
 
-  '@rolldown/binding-linux-arm-gnueabihf@1.6.0':
+  '@rolldown/binding-linux-arm-gnueabihf@1.5.1':
     optional: true
 
-  '@rolldown/binding-linux-arm64-gnu@1.6.0':
+  '@rolldown/binding-linux-arm64-gnu@1.5.1':
     optional: true
 
-  '@rolldown/binding-linux-arm64-musl@1.6.0':
+  '@rolldown/binding-linux-arm64-musl@1.5.1':
     optional: true
 
-  '@rolldown/binding-linux-ppc64-gnu@1.6.0':
+  '@rolldown/binding-linux-ppc64-gnu@1.5.1':
     optional: true
 
-  '@rolldown/binding-linux-s390x-gnu@1.6.0':
+  '@rolldown/binding-linux-s390x-gnu@1.5.1':
     optional: true
 
-  '@rolldown/binding-linux-x64-gnu@1.6.0':
+  '@rolldown/binding-linux-x64-gnu@1.5.1':
     optional: true
 
-  '@rolldown/binding-linux-x64-musl@1.6.0':
+  '@rolldown/binding-linux-x64-musl@1.5.1':
     optional: true
 
-  '@rolldown/binding-openharmony-arm64@1.6.0':
+  '@rolldown/binding-openharmony-arm64@1.5.1':
     optional: true
 
-  '@rolldown/binding-wasm32-wasi@1.6.0':
+  '@rolldown/binding-wasm32-wasi@1.5.1':
     dependencies:
-      '@oxc-project/types': 0.164.0
+      '@oxc-project/types': 0.163.0
     optional: true
 
-  '@rolldown/binding-win32-arm64-msvc@1.6.0':
+  '@rolldown/binding-win32-arm64-msvc@1.5.1':
     optional: true
 
-  '@rolldown/binding-win32-x64-msvc@1.6.0':
+  '@rolldown/binding-win32-x64-msvc@1.5.1':
     optional: true
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@shikijs/core@4.8.2':
+  '@shikijs/core@4.6.1':
     dependencies:
-      '@shikijs/primitive': 4.8.2
-      '@shikijs/types': 4.8.2
+      '@shikijs/primitive': 4.6.1
+      '@shikijs/types': 4.6.1
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
       hast-util-to-html: 9.0.7
 
-  '@shikijs/engine-javascript@4.8.2':
+  '@shikijs/engine-javascript@4.6.1':
     dependencies:
-      '@shikijs/types': 4.8.2
+      '@shikijs/types': 4.6.1
       '@shikijs/vscode-textmate': 10.1.0
       oniguruma-to-es: 4.3.6
 
-  '@shikijs/engine-oniguruma@4.8.2':
+  '@shikijs/engine-oniguruma@4.6.1':
     dependencies:
-      '@shikijs/types': 4.8.2
+      '@shikijs/types': 4.6.1
       '@shikijs/vscode-textmate': 10.1.0
 
-  '@shikijs/langs@4.8.2':
+  '@shikijs/langs@4.6.1':
     dependencies:
-      '@shikijs/types': 4.8.2
+      '@shikijs/types': 4.6.1
 
-  '@shikijs/primitive@4.8.2':
+  '@shikijs/primitive@4.6.1':
     dependencies:
-      '@shikijs/types': 4.8.2
+      '@shikijs/types': 4.6.1
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
 
-  '@shikijs/themes@4.8.2':
+  '@shikijs/themes@4.6.1':
     dependencies:
-      '@shikijs/types': 4.8.2
+      '@shikijs/types': 4.6.1
 
-  '@shikijs/types@4.8.2':
+  '@shikijs/types@4.6.1':
     dependencies:
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
@@ -3950,13 +3957,13 @@ snapshots:
 
   '@swc/helpers@0.5.24': {}
 
-  '@symfony/stimulus-bridge@4.0.3(@hotwired/stimulus@3.2.2)(webpack@5.114.3)':
+  '@symfony/stimulus-bridge@4.0.3(@hotwired/stimulus@3.2.2)(webpack@5.114.0)':
     dependencies:
       '@hotwired/stimulus': 3.2.2
       '@hotwired/stimulus-webpack-helpers': 1.0.1(@hotwired/stimulus@3.2.2)
       '@types/webpack-env': 1.18.8
       loader-utils: 3.3.1
-      schema-utils: 4.8.7(webpack@5.114.3)
+      schema-utils: 4.8.7(webpack@5.114.0)
     transitivePeerDependencies:
       - webpack
 
@@ -3965,33 +3972,33 @@ snapshots:
       '@hotwired/stimulus': 3.2.2
       '@hotwired/turbo': 8.0.23
 
-  '@symfony/webpack-encore@7.2.1(@babel/core@8.1.9)(@babel/preset-env@8.1.5(@babel/core@8.1.9))(@symfony/stimulus-bridge@4.0.3(@hotwired/stimulus@3.2.2)(webpack@5.114.3))(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(postcss-loader@8.2.2(postcss@8.5.35)(typescript@6.0.3)(webpack@5.114.3))(postcss@8.5.35)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3))(webpack-cli@7.3.3)(webpack@5.114.3)':
+  '@symfony/webpack-encore@7.2.1(@babel/core@8.1.8)(@babel/preset-env@8.1.5(@babel/core@8.1.8))(@symfony/stimulus-bridge@4.0.3(@hotwired/stimulus@3.2.2)(webpack@5.114.0))(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(postcss-loader@8.2.2(postcss@8.5.35)(typescript@6.0.3)(webpack@5.114.0))(postcss@8.5.35)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3))(webpack-cli@7.3.3)(webpack@5.114.0)':
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/preset-env': 8.1.5(@babel/core@8.1.9)
-      '@kocal/friendly-errors-webpack-plugin': 3.0.0(webpack@5.114.3)
-      babel-loader: 10.1.1(@babel/core@8.1.9)(webpack@5.114.3)
-      css-loader: 7.1.5(webpack@5.114.3)
+      '@babel/core': 8.1.8
+      '@babel/preset-env': 8.1.5(@babel/core@8.1.8)
+      '@kocal/friendly-errors-webpack-plugin': 3.0.0(webpack@5.114.0)
+      babel-loader: 10.1.1(@babel/core@8.1.8)(webpack@5.114.0)
+      css-loader: 7.1.5(webpack@5.114.0)
       fastest-levenshtein: 1.0.16
-      mini-css-extract-plugin: 2.10.2(webpack@5.114.3)
-      minimizer-webpack-plugin: 5.16.2(lightningcss@1.33.0)(postcss@8.5.35)(webpack@5.114.3)
+      mini-css-extract-plugin: 2.10.2(webpack@5.114.0)
+      minimizer-webpack-plugin: 5.16.2(lightningcss@1.33.0)(postcss@8.5.35)(webpack@5.114.0)
       picocolors: 1.1.1
       pretty-error: 4.0.0
       resolve-url-loader: 5.0.0
       semver: 7.8.6
-      style-loader: 4.0.0(webpack@5.114.3)
+      style-loader: 4.0.0(webpack@5.114.0)
       tapable: 2.3.6
       tmp: 0.2.7
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
-      webpack-cli: 7.3.3(js-yaml@4.3.3)(json5@2.2.3)(webpack@5.114.3)
-      webpack-manifest-plugin: 6.0.1(webpack@5.114.3)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      webpack-cli: 7.3.3(js-yaml@4.3.3)(json5@2.2.3)(webpack@5.114.0)
+      webpack-manifest-plugin: 6.0.1(webpack@5.114.0)
       yargs-parser: 21.1.1
     optionalDependencies:
-      '@symfony/stimulus-bridge': 4.0.3(@hotwired/stimulus@3.2.2)(webpack@5.114.3)
+      '@symfony/stimulus-bridge': 4.0.3(@hotwired/stimulus@3.2.2)(webpack@5.114.0)
       '@vue/compiler-sfc': 3.5.48
       lightningcss: 1.33.0
       postcss: 8.5.35
-      postcss-loader: 8.2.2(postcss@8.5.35)(typescript@6.0.3)(webpack@5.114.3)
+      postcss-loader: 8.2.2(postcss@8.5.35)(typescript@6.0.3)(webpack@5.114.0)
       typescript: 6.0.3
       vue: 3.5.48(typescript@6.0.3)
     transitivePeerDependencies:
@@ -4010,7 +4017,7 @@ snapshots:
       enhanced-resolve: 5.27.3
       jiti: 2.7.0
       lightningcss: 1.33.0
-      magic-string: 1.5.3
+      magic-string: 1.5.1
       source-map-js: 1.3.0
       tailwindcss: 4.3.5
 
@@ -4073,18 +4080,18 @@ snapshots:
       postcss: 8.5.35
       tailwindcss: 4.3.5
 
-  '@tailwindcss/vite@4.3.5(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))':
+  '@tailwindcss/vite@4.3.5(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))':
     dependencies:
       '@tailwindcss/node': 4.3.5
       '@tailwindcss/oxide': 4.3.5
       tailwindcss: 4.3.5
-      vite: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
+      vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
 
-  '@tanstack/virtual-core@3.22.2': {}
+  '@tanstack/virtual-core@3.22.1': {}
 
-  '@tanstack/vue-virtual@3.14.4(vue@3.5.48(typescript@6.0.3))':
+  '@tanstack/vue-virtual@3.14.3(vue@3.5.48(typescript@6.0.3))':
     dependencies:
-      '@tanstack/virtual-core': 3.22.2
+      '@tanstack/virtual-core': 3.22.1
       vue: 3.5.48(typescript@6.0.3)
 
   '@types/convert-source-map@2.0.3': {}
@@ -4126,17 +4133,17 @@ snapshots:
 
   '@ungap/structured-clone@1.4.0': {}
 
-  '@unhead/bundler@3.5.5(@oxc-project/types@0.164.0)(lightningcss@1.33.0)(rolldown@1.6.0)(unhead@3.5.5(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3))(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)':
+  '@unhead/bundler@3.5.5(@oxc-project/types@0.163.0)(lightningcss@1.33.0)(rolldown@1.5.1)(unhead@3.5.5(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0))(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)':
     dependencies:
-      magic-string: 1.5.3
-      oxc-walker: 1.1.1(@oxc-project/types@0.164.0)(rolldown@1.6.0)
-      unhead: 3.5.5(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
-      unplugin: 3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
+      magic-string: 1.5.1
+      oxc-walker: 1.1.1(@oxc-project/types@0.163.0)(rolldown@1.5.1)
+      unhead: 3.5.5(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
+      unplugin: 3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
     optionalDependencies:
       lightningcss: 1.33.0
-      rolldown: 1.6.0
-      vite: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      rolldown: 1.5.1
+      vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@oxc-project/types'
@@ -4146,15 +4153,15 @@ snapshots:
       - rollup
       - unloader
 
-  '@unhead/vue@3.5.5(@oxc-project/types@0.164.0)(lightningcss@1.33.0)(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.3)':
+  '@unhead/vue@3.5.5(@oxc-project/types@0.163.0)(lightningcss@1.33.0)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.0)':
     dependencies:
-      '@unhead/bundler': 3.5.5(@oxc-project/types@0.164.0)(lightningcss@1.33.0)(rolldown@1.6.0)(unhead@3.5.5(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3))(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
-      unhead: 3.5.5(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
-      unplugin: 3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
+      '@unhead/bundler': 3.5.5(@oxc-project/types@0.163.0)(lightningcss@1.33.0)(rolldown@1.5.1)(unhead@3.5.5(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0))(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
+      unhead: 3.5.5(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
+      unplugin: 3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
       vue: 3.5.48(typescript@6.0.3)
     optionalDependencies:
-      vite: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@oxc-project/types'
@@ -4170,10 +4177,10 @@ snapshots:
       - rollup
       - unloader
 
-  '@vitejs/plugin-vue@6.1.2(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))':
+  '@vitejs/plugin-vue@6.1.2(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
-      vite: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
+      vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
       vue: 3.5.48(typescript@6.0.3)
 
   '@vue-macros/common@3.1.4(vue@3.5.48(typescript@6.0.3))':
@@ -4188,7 +4195,7 @@ snapshots:
 
   '@vue/compiler-core@3.5.48':
     dependencies:
-      '@babel/parser': 7.29.21
+      '@babel/parser': 7.29.20
       '@vue/shared': 3.5.48
       entities: 7.0.1
       estree-walker: 2.0.2
@@ -4201,7 +4208,7 @@ snapshots:
 
   '@vue/compiler-sfc@3.5.48':
     dependencies:
-      '@babel/parser': 7.29.21
+      '@babel/parser': 7.29.20
       '@vue/compiler-core': 3.5.48
       '@vue/compiler-dom': 3.5.48
       '@vue/compiler-ssr': 3.5.48
@@ -4393,35 +4400,35 @@ snapshots:
 
   ast-kit@2.2.0:
     dependencies:
-      '@babel/parser': 7.29.21
+      '@babel/parser': 7.29.20
       pathe: 2.0.3
 
   ast-kit@3.0.1:
     dependencies:
-      '@babel/parser': 8.1.9
+      '@babel/parser': 8.1.8
       estree-walker: 3.0.3
       pathe: 2.0.3
 
   ast-walker-scope@0.10.0:
     dependencies:
-      '@babel/parser': 8.1.9
+      '@babel/parser': 8.1.8
       '@babel/types': 8.1.8
       ast-kit: 3.0.1
 
-  babel-loader@10.1.1(@babel/core@8.1.9)(webpack@5.114.3):
+  babel-loader@10.1.1(@babel/core@8.1.8)(webpack@5.114.0):
     dependencies:
-      '@babel/core': 8.1.9
+      '@babel/core': 8.1.8
       find-up: 5.0.0
     optionalDependencies:
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
 
-  babel-plugin-polyfill-corejs3@1.0.0(@babel/core@8.1.9):
+  babel-plugin-polyfill-corejs3@1.0.0(@babel/core@8.1.8):
     dependencies:
-      '@babel/core': 8.1.9
-      '@babel/helper-define-polyfill-provider': 1.0.0(@babel/core@8.1.9)
-      core-js-compat: 3.52.0
+      '@babel/core': 8.1.8
+      '@babel/helper-define-polyfill-provider': 1.0.0(@babel/core@8.1.8)
+      core-js-compat: 3.51.0
 
-  baseline-browser-mapping@2.11.46: {}
+  baseline-browser-mapping@2.11.45: {}
 
   big.js@5.2.2: {}
 
@@ -4431,13 +4438,13 @@ snapshots:
 
   boolbase@2.0.0: {}
 
-  browserslist@4.30.0:
+  browserslist@4.29.6:
     dependencies:
-      baseline-browser-mapping: 2.11.46
+      baseline-browser-mapping: 2.11.45
       caniuse-lite: 1.0.30001835
-      electron-to-chromium: 1.5.514
+      electron-to-chromium: 1.5.513
       node-releases: 2.0.70
-      update-browserslist-db: 1.4.1(browserslist@4.30.0)
+      update-browserslist-db: 1.4.0(browserslist@4.29.6)
 
   buffer-from@1.1.2: {}
 
@@ -4532,11 +4539,11 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  core-js-compat@3.52.0:
+  core-js-compat@3.51.0:
     dependencies:
-      browserslist: 4.30.0
+      browserslist: 4.29.6
 
-  core-js@3.52.0: {}
+  core-js@3.51.0: {}
 
   cosmiconfig@9.0.2(typescript@6.0.3):
     dependencies:
@@ -4547,7 +4554,7 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  css-loader@7.1.5(webpack@5.114.3):
+  css-loader@7.1.5(webpack@5.114.0):
     dependencies:
       icss-utils: 5.1.0(postcss@8.5.35)
       postcss: 8.5.35
@@ -4558,7 +4565,7 @@ snapshots:
       postcss-value-parser: 4.2.0
       semver: 7.8.6
     optionalDependencies:
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
 
   css-select@4.3.0:
     dependencies:
@@ -4663,7 +4670,7 @@ snapshots:
       domelementtype: 3.0.0
       domhandler: 6.0.1
 
-  electron-to-chromium@1.5.514: {}
+  electron-to-chromium@1.5.513: {}
 
   email-comb@7.4.6:
     dependencies:
@@ -4840,6 +4847,13 @@ snapshots:
       domutils: 2.8.0
       entities: 2.2.0
 
+  htmlparser2@9.1.0:
+    dependencies:
+      domelementtype: 2.3.0
+      domhandler: 5.0.3
+      domutils: 3.2.2
+      entities: 4.5.0
+
   iconv-lite@0.6.3:
     dependencies:
       safer-buffer: 2.1.2
@@ -4904,7 +4918,7 @@ snapshots:
 
   json5@2.2.3: {}
 
-  juice@12.2.9:
+  juice@12.2.8:
     dependencies:
       cheerio: 1.2.0
       commander: 15.1.0
@@ -4913,7 +4927,7 @@ snapshots:
       postcss-nesting: 14.0.3(postcss@8.5.35)
       postcss-safe-parser: 7.1.0(postcss@8.5.35)
       postcss-selector-parser: 7.2.1
-      web-resource-inliner: 9.0.0
+      web-resource-inliner: 8.0.0
 
   kind-of@6.0.3: {}
 
@@ -5013,7 +5027,7 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  magic-string@1.5.3:
+  magic-string@1.5.1:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
@@ -5027,7 +5041,7 @@ snapshots:
       punycode.js: 2.3.1
       uc.micro: 2.1.0
 
-  markdown-it@14.4.0:
+  markdown-it@14.3.4:
     dependencies:
       argparse: 2.0.1
       entities: 4.5.0
@@ -5075,18 +5089,18 @@ snapshots:
 
   mimic-function@5.0.1: {}
 
-  mini-css-extract-plugin@2.10.2(webpack@5.114.3):
+  mini-css-extract-plugin@2.10.2(webpack@5.114.0):
     dependencies:
-      schema-utils: 4.8.7(webpack@5.114.3)
+      schema-utils: 4.8.7(webpack@5.114.0)
       tapable: 2.3.6
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
 
-  minimizer-webpack-plugin@5.16.2(lightningcss@1.33.0)(postcss@8.5.35)(webpack@5.114.3):
+  minimizer-webpack-plugin@5.16.2(lightningcss@1.33.0)(postcss@8.5.35)(webpack@5.114.0):
     dependencies:
       jest-worker: 27.5.1
-      schema-utils: 4.8.7(webpack@5.114.3)
+      schema-utils: 4.8.7(webpack@5.114.0)
       terser: 5.51.4
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
     optionalDependencies:
       lightningcss: 1.33.0
       postcss: 8.5.35
@@ -5098,6 +5112,8 @@ snapshots:
       pkg-types: 1.3.1
       ufo: 1.6.4
 
+  muggle-string@1.0.6: {}
+
   nanoid@3.3.20: {}
 
   napi-windows-process-start-time@0.1.0:
@@ -5105,7 +5121,7 @@ snapshots:
 
   node-releases@2.0.70: {}
 
-  nodemailer@10.6.11: {}
+  nodemailer@10.6.7: {}
 
   nostics@1.4.0: {}
 
@@ -5146,10 +5162,10 @@ snapshots:
       stdin-discarder: 0.3.2
       string-width: 8.3.0
 
-  oxc-walker@1.1.1(@oxc-project/types@0.164.0)(rolldown@1.6.0):
+  oxc-walker@1.1.1(@oxc-project/types@0.163.0)(rolldown@1.5.1):
     optionalDependencies:
-      '@oxc-project/types': 0.164.0
-      rolldown: 1.6.0
+      '@oxc-project/types': 0.163.0
+      rolldown: 1.5.1
 
   oxfmt@0.75.0:
     dependencies:
@@ -5229,26 +5245,26 @@ snapshots:
       exsolve: 1.3.1
       pathe: 2.0.3
 
-  postcss-calc@11.3.1(postcss@8.5.35):
+  postcss-calc@11.3.0(postcss@8.5.35):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
       postcss: 8.5.35
 
-  postcss-loader@8.2.2(postcss@8.5.35)(typescript@6.0.3)(webpack@5.114.3):
+  postcss-loader@8.2.2(postcss@8.5.35)(typescript@6.0.3)(webpack@5.114.0):
     dependencies:
       cosmiconfig: 9.0.2(typescript@6.0.3)
       jiti: 2.7.0
       postcss: 8.5.35
       semver: 7.8.6
     optionalDependencies:
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
     transitivePeerDependencies:
       - typescript
 
   postcss-merge-longhand@9.4.0(postcss@8.5.35):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
-      browserslist: 4.30.0
+      browserslist: 4.29.6
       cssnano-utils: 9.0.0(postcss@8.5.35)
       postcss: 8.5.35
       stylehacks: 9.0.8(postcss@8.5.35)
@@ -5384,7 +5400,7 @@ snapshots:
       '@floating-ui/vue': 2.0.2(vue@3.5.48(typescript@6.0.3))
       '@internationalized/date': 3.12.4
       '@internationalized/number': 3.6.10
-      '@tanstack/vue-virtual': 3.14.4(vue@3.5.48(typescript@6.0.3))
+      '@tanstack/vue-virtual': 3.14.3(vue@3.5.48(typescript@6.0.3))
       '@vueuse/core': 14.4.0(vue@3.5.48(typescript@6.0.3))
       '@vueuse/shared': 14.4.0(vue@3.5.48(typescript@6.0.3))
       aria-hidden: 1.2.6
@@ -5417,38 +5433,38 @@ snapshots:
       onetime: 7.0.0
       signal-exit: 4.1.0
 
-  rolldown@1.6.0:
+  rolldown@1.5.1:
     dependencies:
-      '@oxc-project/types': 0.164.0
+      '@oxc-project/types': 0.163.0
       '@rolldown/pluginutils': 1.1.2
     optionalDependencies:
-      '@rolldown/binding-android-arm-eabi': 1.6.0
-      '@rolldown/binding-android-arm64': 1.6.0
-      '@rolldown/binding-darwin-arm64': 1.6.0
-      '@rolldown/binding-darwin-x64': 1.6.0
-      '@rolldown/binding-freebsd-x64': 1.6.0
-      '@rolldown/binding-linux-arm-gnueabihf': 1.6.0
-      '@rolldown/binding-linux-arm64-gnu': 1.6.0
-      '@rolldown/binding-linux-arm64-musl': 1.6.0
-      '@rolldown/binding-linux-ppc64-gnu': 1.6.0
-      '@rolldown/binding-linux-s390x-gnu': 1.6.0
-      '@rolldown/binding-linux-x64-gnu': 1.6.0
-      '@rolldown/binding-linux-x64-musl': 1.6.0
-      '@rolldown/binding-openharmony-arm64': 1.6.0
-      '@rolldown/binding-wasm32-wasi': 1.6.0
-      '@rolldown/binding-win32-arm64-msvc': 1.6.0
-      '@rolldown/binding-win32-x64-msvc': 1.6.0
+      '@rolldown/binding-android-arm-eabi': 1.5.1
+      '@rolldown/binding-android-arm64': 1.5.1
+      '@rolldown/binding-darwin-arm64': 1.5.1
+      '@rolldown/binding-darwin-x64': 1.5.1
+      '@rolldown/binding-freebsd-x64': 1.5.1
+      '@rolldown/binding-linux-arm-gnueabihf': 1.5.1
+      '@rolldown/binding-linux-arm64-gnu': 1.5.1
+      '@rolldown/binding-linux-arm64-musl': 1.5.1
+      '@rolldown/binding-linux-ppc64-gnu': 1.5.1
+      '@rolldown/binding-linux-s390x-gnu': 1.5.1
+      '@rolldown/binding-linux-x64-gnu': 1.5.1
+      '@rolldown/binding-linux-x64-musl': 1.5.1
+      '@rolldown/binding-openharmony-arm64': 1.5.1
+      '@rolldown/binding-wasm32-wasi': 1.5.1
+      '@rolldown/binding-win32-arm64-msvc': 1.5.1
+      '@rolldown/binding-win32-x64-msvc': 1.5.1
 
   safer-buffer@2.1.2: {}
 
-  schema-utils@4.8.7(webpack@5.114.3):
+  schema-utils@4.8.7(webpack@5.114.0):
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
       ajv-formats: 3.0.1
       ajv-keywords: 5.1.0(ajv@8.20.0)
     optionalDependencies:
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
 
   scule@1.3.0: {}
 
@@ -5463,14 +5479,14 @@ snapshots:
     dependencies:
       kind-of: 6.0.3
 
-  shiki@4.8.2:
+  shiki@4.6.1:
     dependencies:
-      '@shikijs/core': 4.8.2
-      '@shikijs/engine-javascript': 4.8.2
-      '@shikijs/engine-oniguruma': 4.8.2
-      '@shikijs/langs': 4.8.2
-      '@shikijs/themes': 4.8.2
-      '@shikijs/types': 4.8.2
+      '@shikijs/core': 4.6.1
+      '@shikijs/engine-javascript': 4.6.1
+      '@shikijs/engine-oniguruma': 4.6.1
+      '@shikijs/langs': 4.6.1
+      '@shikijs/themes': 4.6.1
+      '@shikijs/types': 4.6.1
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
 
@@ -5557,14 +5573,14 @@ snapshots:
     dependencies:
       js-tokens: 10.0.3
 
-  style-loader@4.0.0(webpack@5.114.3):
+  style-loader@4.0.0(webpack@5.114.0):
     dependencies:
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
 
   stylehacks@9.0.8(postcss@8.5.35):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
-      browserslist: 4.30.0
+      browserslist: 4.29.6
       postcss: 8.5.35
 
   supports-color@8.1.1:
@@ -5609,12 +5625,12 @@ snapshots:
 
   undici@7.30.5: {}
 
-  unhead@3.5.5(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3):
+  unhead@3.5.5(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0):
     dependencies:
       hookable: 6.1.2
-      unplugin: 3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
+      unplugin: 3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
     optionalDependencies:
-      vite: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
+      vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -5637,13 +5653,13 @@ snapshots:
 
   unicode-property-aliases-ecmascript@2.2.0: {}
 
-  unimport@6.5.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3):
+  unimport@6.5.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0):
     dependencies:
       acorn: 8.19.2
       escape-string-regexp: 5.0.0
       estree-walker: 3.0.3
       local-pkg: 1.2.1
-      magic-string: 1.5.3
+      magic-string: 1.5.1
       mlly: 1.8.2
       pathe: 2.0.3
       picomatch: 4.0.7
@@ -5651,10 +5667,10 @@ snapshots:
       scule: 1.3.0
       strip-literal: 4.0.0
       tinyglobby: 0.2.17
-      unplugin: 3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
+      unplugin: 3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
       unplugin-utils: 0.3.2
     optionalDependencies:
-      rolldown: 1.6.0
+      rolldown: 1.5.1
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -5689,13 +5705,13 @@ snapshots:
       unist-util-is: 6.0.1
       unist-util-visit-parents: 6.1.0
 
-  unplugin-auto-import@21.1.0(@vueuse/core@14.4.0(vue@3.5.48(typescript@6.0.3)))(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3):
+  unplugin-auto-import@21.1.0(@vueuse/core@14.4.0(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0):
     dependencies:
       local-pkg: 1.2.1
-      magic-string: 1.5.3
+      magic-string: 1.5.1
       picomatch: 4.0.7
-      unimport: 6.5.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
-      unplugin: 3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
+      unimport: 6.5.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
+      unplugin: 3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
       unplugin-utils: 0.3.2
     optionalDependencies:
       '@vueuse/core': 14.4.0(vue@3.5.48(typescript@6.0.3))
@@ -5717,7 +5733,7 @@ snapshots:
       pathe: 2.0.3
       picomatch: 4.0.7
 
-  unplugin-vue-components@32.1.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.3):
+  unplugin-vue-components@32.1.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.0):
     dependencies:
       chokidar: 5.0.0
       local-pkg: 1.2.1
@@ -5726,7 +5742,7 @@ snapshots:
       obug: 2.2.1
       picomatch: 4.0.7
       tinyglobby: 0.2.17
-      unplugin: 3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
+      unplugin: 3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
       unplugin-utils: 0.3.2
       vue: 3.5.48(typescript@6.0.3)
     transitivePeerDependencies:
@@ -5741,15 +5757,15 @@ snapshots:
       - vite
       - webpack
 
-  unplugin-vue-markdown@32.1.1(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3):
+  unplugin-vue-markdown@32.1.1(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0):
     dependencies:
       '@mdit-vue/plugin-component': 3.0.2
       '@mdit-vue/plugin-frontmatter': 3.0.2
       '@mdit-vue/types': 3.0.2
       markdown-exit: 1.3.0
-      unplugin: 3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
+      unplugin: 3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
       unplugin-utils: 0.3.2
-      vite: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
+      vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -5761,20 +5777,20 @@ snapshots:
       - unloader
       - webpack
 
-  unplugin@3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3):
+  unplugin@3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@rolldown/pluginutils': 1.1.2
       picomatch: 4.0.7
       webpack-virtual-modules: 0.6.2
     optionalDependencies:
-      rolldown: 1.6.0
-      vite: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      rolldown: 1.5.1
+      vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
 
-  update-browserslist-db@1.4.1(browserslist@4.30.0):
+  update-browserslist-db@1.4.0(browserslist@4.29.6):
     dependencies:
-      browserslist: 4.30.0
+      browserslist: 4.29.6
       escalade: 3.2.0
       picocolors: 1.1.1
 
@@ -5798,12 +5814,12 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4):
+  vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
       postcss: 8.5.35
-      rolldown: 1.6.0
+      rolldown: 1.5.1
       tinyglobby: 0.2.17
     optionalDependencies:
       '@types/node': 26.6.12
@@ -5812,7 +5828,7 @@ snapshots:
       napi-windows-process-start-time: 0.1.0
       terser: 5.51.4
 
-  vue-router@5.7.6(@vue/compiler-sfc@3.5.48)(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.3):
+  vue-router@5.7.5(@vue/compiler-sfc@3.5.48)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))(webpack@5.114.0):
     dependencies:
       '@vue-macros/common': 3.1.4(vue@3.5.48(typescript@6.0.3))
       '@vue/devtools-api': 8.2.1
@@ -5820,19 +5836,20 @@ snapshots:
       chokidar: 6.0.1
       confbox: 0.3.2
       local-pkg: 2.0.0
-      magic-string: 1.5.3
+      magic-string: 1.5.1
       mlly: 1.8.2
+      muggle-string: 1.0.6
       nostics: 1.4.0
       pathe: 2.0.3
       picomatch: 4.0.7
       scule: 1.3.0
       tinyglobby: 0.2.17
-      unplugin: 3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.3)
+      unplugin: 3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4))(webpack@5.114.0)
       unplugin-utils: 0.3.2
       vue: 3.5.48(typescript@6.0.3)
     optionalDependencies:
       '@vue/compiler-sfc': 3.5.48
-      vite: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
+      vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -5858,32 +5875,32 @@ snapshots:
     dependencies:
       graceful-fs: 4.2.12
 
-  web-resource-inliner@9.0.0:
+  web-resource-inliner@8.0.0:
     dependencies:
       ansi-colors: 4.1.3
       escape-goat: 3.0.0
-      htmlparser2: 12.0.0
+      htmlparser2: 9.1.0
       mime: 2.6.0
       valid-data-url: 3.0.1
 
-  webpack-cli@7.3.3(js-yaml@4.3.3)(json5@2.2.3)(webpack@5.114.3):
+  webpack-cli@7.3.3(js-yaml@4.3.3)(json5@2.2.3)(webpack@5.114.0):
     dependencies:
       '@discoveryjs/json-ext': 1.1.0
       commander: 14.0.3
       envinfo: 7.21.0
       interpret: 3.1.1
       rechoir: 1.0.0
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
       webpack-merge: 6.0.1
     optionalDependencies:
       js-yaml: 4.3.3
       json5: 2.2.3
 
-  webpack-manifest-plugin@6.0.1(webpack@5.114.3):
+  webpack-manifest-plugin@6.0.1(webpack@5.114.0):
     dependencies:
       tapable: 2.3.6
-      webpack: 5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
-      webpack-sources: 3.8.1
+      webpack: 5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3)
+      webpack-sources: 3.8.0
 
   webpack-merge@6.0.1:
     dependencies:
@@ -5891,30 +5908,30 @@ snapshots:
       flat: 5.0.2
       wildcard: 2.0.1
 
-  webpack-sources@3.8.1: {}
+  webpack-sources@3.8.0: {}
 
   webpack-virtual-modules@0.6.2: {}
 
-  webpack@5.114.3(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3):
+  webpack@5.114.0(lightningcss@1.33.0)(postcss@8.5.35)(webpack-cli@7.3.3):
     dependencies:
       '@types/estree': 1.0.11
       '@types/json-schema': 7.0.15
       '@webassemblyjs/ast': 1.14.1
       '@webassemblyjs/wasm-edit': 1.14.1
       '@webassemblyjs/wasm-parser': 1.14.1
-      browserslist: 4.30.0
+      browserslist: 4.29.6
       chrome-trace-event: 1.0.4
       enhanced-resolve: 5.27.3
       events: 3.3.0
       graceful-fs: 4.2.12
       mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.16.2(lightningcss@1.33.0)(postcss@8.5.35)(webpack@5.114.3)
-      schema-utils: 4.8.7(webpack@5.114.3)
+      minimizer-webpack-plugin: 5.16.2(lightningcss@1.33.0)(postcss@8.5.35)(webpack@5.114.0)
+      schema-utils: 4.8.7(webpack@5.114.0)
       tapable: 2.3.6
       watchpack: 2.8.1
-      webpack-sources: 3.8.1
+      webpack-sources: 3.8.0
     optionalDependencies:
-      webpack-cli: 7.3.3(js-yaml@4.3.3)(json5@2.2.3)(webpack@5.114.3)
+      webpack-cli: 7.3.3(js-yaml@4.3.3)(json5@2.2.3)(webpack@5.114.0)
     transitivePeerDependencies:
       - '@minify-html/node'
       - '@napi-rs/image'

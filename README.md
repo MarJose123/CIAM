@@ -48,7 +48,7 @@ Docker Compose is the documented local development environment. Requirements and
   ```
 
   Never load or deploy `.env.prod.example`; use `--env-file .env.prod` for production Compose commands and never reuse local secrets.
-- **Tests:** The tracked `.env.test` is already configured for the isolated `identity_test` database, so do not create it from `.env.example`. Use an ignored `.env.test.local` for machine-specific overrides, and keep the test database name ending in `_test`.
+- **Tests:** Run PHPUnit with `docker/local/test/compose.yaml`. It creates a separate PostgreSQL test database in temporary container storage and does not use or modify the development database or its volumes. Keep host-based test overrides in the ignored `.env.test.local`, and use a database name ending in `_test`.
 
 ### Start locally with Docker
 
@@ -70,21 +70,28 @@ Both examples configure Terms and Privacy using only `IDENTITY_TERMS_POLICY_URL`
 
 ## Development and tests
 
-The PHPUnit suite uses PostgreSQL only. The tracked `.env.test` defaults to a separate local `identity_test` database; the test bootstrap rejects non-PostgreSQL URLs and database names that do not end in `_test`. Start local PostgreSQL and create that database once before testing:
+The PHPUnit suite uses PostgreSQL only. On a fresh checkout, install the PHP and frontend dependencies first; the runner uses the repository's `vendor/` directory and generated frontend/email assets:
 
 ```sh
-docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml up -d --wait database
-docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml exec -T database psql -U app -d postgres -c "CREATE ROLE ciam_test WITH LOGIN PASSWORD 'ciam_test';"
-docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml exec -T database createdb -U app -O ciam_test identity_test
+composer install --no-interaction --prefer-dist --no-progress --no-scripts
+pnpm install --frozen-lockfile
 ```
 
-Do not point tests at the application database or production data. With Composer and frontend dependencies installed, run the PHP test suite and build the browser and email assets from the repository root:
+Use PHP 8.5 with Composer 2 and the `ctype`, `iconv`, `openssl`, `pdo_pgsql`, and `redis` extensions; use the Node.js 24.15.0 / pnpm 12.29.0 versions used by CI. From the repository root, build the test assets and run the complete suite in its dedicated PHP 8.5 CLI container. Compose waits for PostgreSQL, prepares the schema and bootstrap data, and uses a fresh database in `tmpfs`:
 
 ```sh
-vendor/bin/phpunit --configuration=phpunit.dist.xml
 pnpm run build
 pnpm run build:emails
+docker compose -f docker/local/test/compose.yaml up --build --exit-code-from phpunit
 ```
+
+The `up` command returns PHPUnit's exit status. After the run, including a failed run, remove the test containers and network with:
+
+```sh
+docker compose -f docker/local/test/compose.yaml down
+```
+
+The test bootstrap rejects non-PostgreSQL URLs and database names that do not end in `_test`. The test database has no named volume and is discarded with the Compose stack. Do not point host-based tests at the application database or production data. See the [deployment guide](wiki/deployment.md#postgresql-test-suite) for details.
 
 The PHP tests cover identity lifecycle, browser journeys, console commands, persistence and migration behavior, mocked social-provider flows (no real provider credentials), OIDC provider behavior, and token validation against published JWKS. The [OIDC guide](wiki/oidc-integration.md) describes the scope and limitations of external interoperability checks. Build prerequisites and Docker-based development instructions are in the [deployment guide](wiki/deployment.md).
 

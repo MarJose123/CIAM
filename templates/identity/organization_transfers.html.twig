@@ -5,6 +5,11 @@
 {% block dashboard_context %}admin{% endblock %}
 
 {% block dashboard_content %}
+    {% set current_password_field_classes = {
+        field_class: 'space-y-2',
+        label_class: 'text-sm font-medium',
+        input_class: 'min-h-12 w-full rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
+    } %}
     <div class="mx-auto w-full max-w-4xl space-y-6">
         <header class="space-y-3">
             <p class="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Organization security</p>
@@ -36,10 +41,7 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="space-y-2">
-                            <label for="transfer-request-password" class="text-sm font-medium">Your current password</label>
-                            <input data-slot="input" id="transfer-request-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-12 w-full rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
-                        </div>
+                        {% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'transfer-request-password', label: 'Your current password', required: false}) only %}
                         <button data-slot="button" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Send transfer request</button>
                     </form>
                 {% endif %}
@@ -48,7 +50,7 @@
             <section aria-labelledby="pending-transfers-title" class="space-y-4">
                 <h2 id="pending-transfers-title" class="text-2xl font-semibold">Pending transfers</h2>
                 {% if transfers is empty %}
-                    <p class="rounded-lg border border-border p-4 text-sm text-muted-foreground">There are no pending ownership transfers.</p>
+                    {% include 'layout/_empty_state.html.twig' with {class: 'rounded-lg border border-border p-4 text-sm text-muted-foreground', message: 'There are no pending ownership transfers.'} only %}
                 {% else %}
                     {% for transfer in transfers %}
                         <article data-slot="card" class="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="transfer-{{ transfer.id }}-title">
@@ -61,10 +63,7 @@
                                 <p role="status" class="rounded-lg border border-border bg-surface-muted p-3 text-sm">The member confirmed. Complete the transfer within five minutes of their confirmation.</p>
                                 <form method="post" action="{{ path('account_organization_transfers_complete', {id: transfer.id}) }}" class="space-y-3">
                                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_organization_transfer_complete_' ~ transfer.id) }}">
-                                    <div class="space-y-2">
-                                        <label for="transfer-{{ transfer.id }}-complete-password" class="text-sm font-medium">Your current password</label>
-                                        <input data-slot="input" id="transfer-{{ transfer.id }}-complete-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-12 w-full rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
-                                    </div>
+                                    {% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'transfer-' ~ transfer.id ~ '-complete-password', label: 'Your current password', required: false}) only %}
                                     <button data-slot="button" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Complete ownership transfer</button>
                                 </form>
                             {% else %}
@@ -72,10 +71,7 @@
                             {% endif %}
                             <form method="post" action="{{ path('account_organization_transfers_cancel', {id: transfer.id}) }}" class="space-y-3 border-t border-border pt-4">
                                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_organization_transfer_cancel_' ~ transfer.id) }}">
-                                <div class="space-y-2">
-                                    <label for="transfer-{{ transfer.id }}-cancel-password" class="text-sm font-medium">Your current password to cancel</label>
-                                    <input data-slot="input" id="transfer-{{ transfer.id }}-cancel-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-12 w-full rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
-                                </div>
+                                {% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'transfer-' ~ transfer.id ~ '-cancel-password', label: 'Your current password to cancel', required: false}) only %}
                                 <button data-slot="button" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Cancel transfer</button>
                             </form>
                         </article>
@@ -86,7 +82,7 @@
             <section aria-labelledby="incoming-transfers-title" class="space-y-4">
                 <h2 id="incoming-transfers-title" class="text-2xl font-semibold">Requests sent to you</h2>
                 {% if transfers is empty %}
-                    <p class="rounded-lg border border-border p-4 text-sm text-muted-foreground">There are no pending ownership transfer requests.</p>
+                    {% include 'layout/_empty_state.html.twig' with {class: 'rounded-lg border border-border p-4 text-sm text-muted-foreground', message: 'There are no pending ownership transfer requests.'} only %}
                 {% else %}
                     {% for transfer in transfers %}
                         <article data-slot="card" class="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="incoming-transfer-{{ transfer.id }}-title">
@@ -97,10 +93,7 @@
                             </div>
                             <form method="post" action="{{ path('account_organization_transfers_confirm', {id: transfer.id}) }}" class="space-y-4">
                                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_organization_transfer_confirm_' ~ transfer.id) }}">
-                                <div class="space-y-2">
-                                    <label for="incoming-transfer-{{ transfer.id }}-password" class="text-sm font-medium">Your current password</label>
-                                    <input data-slot="input" id="incoming-transfer-{{ transfer.id }}-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" class="min-h-12 w-full rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
-                                </div>
+                                {% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'incoming-transfer-' ~ transfer.id ~ '-password', label: 'Your current password', required: false}) only %}
                                 <button data-slot="button" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Confirm ownership transfer</button>
                             </form>
                         </article>

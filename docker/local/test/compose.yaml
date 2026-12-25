@@ -1,0 +1,65 @@
+name: centralized-identity-phpunit
+
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ciam_test
+      POSTGRES_PASSWORD: ciam_test
+      POSTGRES_USER: ciam_test
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "ciam_test", "-U", "ciam_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  phpunit:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: centralized-identity-provider-phpunit
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        mkdir -p /tmp/identity-phpunit-keys
+        openssl genrsa -out /tmp/identity-phpunit-keys/private.pem 2048 >/dev/null 2>&1
+        openssl pkey -in /tmp/identity-phpunit-keys/private.pem -pubout -out /tmp/identity-phpunit-keys/public.pem >/dev/null 2>&1
+        chmod 600 /tmp/identity-phpunit-keys/private.pem /tmp/identity-phpunit-keys/public.pem
+        export IDP_MFA_ENCRYPTION_KEY="$(php -r 'require "vendor/autoload.php"; echo \Defuse\Crypto\Key::createNewRandomKey()->saveToAsciiSafeString();')"
+        php tests/prepare-database.php
+        exec vendor/bin/phpunit --configuration=phpunit.dist.xml
+    environment:
+      APP_ENV: test
+      APP_DEBUG: "1"
+      APP_SECRET: ciam-test-only-not-for-deployments
+      DATABASE_URL: postgresql://ciam_test:ciam_test@database:5432/ciam_test?serverVersion=16&charset=utf8
+      DEFAULT_URI: http://identity.example.test
+      IDENTITY_PUBLIC_BASE_URL: http://identity.example.test
+      MAILER_DSN: null://null
+      MESSENGER_TRANSPORT_DSN: sync://
+      OAUTH_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+      OAUTH_PASSPHRASE: ""
+      OAUTH_PRIVATE_KEY: /tmp/identity-phpunit-keys/private.pem
+      OAUTH_PUBLIC_KEY: /tmp/identity-phpunit-keys/public.pem
+    working_dir: /workspace
+    volumes:
+      - type: bind
+        source: ../../..
+        target: /workspace
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../../.env.test
+        target: /workspace/.env
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /tmp
+      - /workspace/var
+    depends_on:
+      database:
+        condition: service_healthy

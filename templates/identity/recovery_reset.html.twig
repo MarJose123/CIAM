@@ -49,15 +49,7 @@
                 <div class="relative">
                     <input data-slot="input" type="password"{% include 'identity/_attributes.html.twig' with {attributes: password_attributes} only %}>
                     <button data-slot="button" data-variant="ghost" class="absolute inset-y-0 right-0 inline-flex min-h-12 min-w-12 items-center justify-center rounded-r-lg bg-transparent text-muted-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" data-password-toggle aria-controls="{{ password.id }}" aria-label="Show password" aria-pressed="false">
-                        <svg class="size-5" data-password-icon="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false">
-                            <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
-                            <circle cx="12" cy="12" r="2.5"/>
-                        </svg>
-                        <svg class="size-5" data-password-icon="hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false" hidden>
-                            <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
-                            <circle cx="12" cy="12" r="2.5"/>
-                            <path d="m3 3 18 18"/>
-                        </svg>
+                        {% include 'identity/_password_toggle_icons.html.twig' %}
                     </button>
                 </div>
                 {{ form_errors(form.password) }}

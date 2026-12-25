@@ -3,7 +3,6 @@
 {% block title %}Activity History{% endblock %}
 
 {% block account_content %}
-    <div class="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
         {% include 'layout/_page_header.html.twig' with {title: 'Activity History', description: 'Recent account security and access changes. This view contains only approved event labels and timestamps.'} only %}
 
         <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="activity-history-title">
@@ -18,11 +17,8 @@
                     {% endfor %}
                 </ol>
             {% else %}
-                <div class="mt-4 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">
-                    <p>No approved account activity is available yet.</p>
-                </div>
+                {% include 'layout/_empty_state.html.twig' with {class: 'mt-4 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground', message: 'No approved account activity is available yet.'} only %}
             {% endif %}
             <p class="mt-4 text-xs text-muted-foreground">Token values, request payloads, and IP addresses are not displayed.</p>
         </section>
-    </div>
 {% endblock %}

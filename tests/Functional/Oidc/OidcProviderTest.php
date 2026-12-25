@@ -460,7 +460,7 @@ final class OidcProviderTest extends WebTestCase
         $csrfToken = $mfa->filter('input[name="_csrf_token"]')->attr('value');
         self::assertIsString($csrfToken);
         $code = TOTP::createFromSecret($secret, $clock)->at(max(0, $clock->now()->getTimestamp()));
-        $this->client->request('POST', '/signin/mfa', ['code' => $code, '_csrf_token' => $csrfToken]);
+        $this->client->request('POST', '/signin/mfa', ['otp_code' => $code, '_csrf_token' => $csrfToken]);
 
         self::assertResponseRedirects();
         $authorizationLocation = (string) $this->client->getResponse()->headers->get('Location');

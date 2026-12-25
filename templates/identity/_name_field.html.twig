@@ -1,0 +1,21 @@
+{% set name = name_field.vars %}
+{% set name_described_by = name.attr['aria-describedby']|default('') %}
+{% if name.errors|length > 0 and (name.id ~ '_errors') not in name_described_by|split(' ') %}
+    {% set name_described_by = (name_described_by ~ ' ' ~ name.id ~ '_errors')|trim %}
+{% endif %}
+{% set name_attributes = name.attr|merge({
+    id: name.id,
+    name: name.full_name,
+    value: name.value,
+    disabled: name.disabled,
+    required: name.required,
+    'aria-invalid': name.errors|length > 0 ? 'true' : false,
+    'aria-describedby': name_described_by ?: null,
+    class: ('min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:bg-control-disabled-background disabled:text-control-disabled-foreground aria-invalid:border-notice-error-border aria-invalid:ring-3 aria-invalid:ring-notice-error-border/20 ' ~ (name.attr.class|default('')))|trim,
+}) %}
+<div role="group" data-slot="field" data-orientation="vertical" data-invalid="{{ name.errors|length > 0 ? 'true' : 'false' }}" class="group/field flex w-full flex-col gap-2">
+    <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="{{ name.id }}">{{ name.label }}</label>
+    <input data-slot="input" type="text"{% include 'identity/_attributes.html.twig' with {attributes: name_attributes} only %}>
+    {{ form_errors(name_field) }}
+</div>
+{% do name_field.setRendered() %}

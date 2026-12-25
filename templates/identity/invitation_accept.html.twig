@@ -39,27 +39,7 @@
             {{ form_errors(form) }}
             {{ form_errors(form._token) }}
             {% for name_field in [form.given_name, form.family_name] %}
-                {% set name = name_field.vars %}
-                {% set name_described_by = name.attr['aria-describedby']|default('') %}
-                {% if name.errors|length > 0 and (name.id ~ '_errors') not in name_described_by|split(' ') %}
-                    {% set name_described_by = (name_described_by ~ ' ' ~ name.id ~ '_errors')|trim %}
-                {% endif %}
-                {% set name_attributes = name.attr|merge({
-                    id: name.id,
-                    name: name.full_name,
-                    value: name.value,
-                    disabled: name.disabled,
-                    required: name.required,
-                    'aria-invalid': name.errors|length > 0 ? 'true' : false,
-                    'aria-describedby': name_described_by ?: null,
-                    class: ('min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:bg-control-disabled-background disabled:text-control-disabled-foreground aria-invalid:border-notice-error-border aria-invalid:ring-3 aria-invalid:ring-notice-error-border/20 ' ~ (name.attr.class|default('')))|trim,
-                }) %}
-                <div role="group" data-slot="field" data-orientation="vertical" data-invalid="{{ name.errors|length > 0 ? 'true' : 'false' }}" class="group/field flex w-full flex-col gap-2">
-                    <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="{{ name.id }}">{{ name.label }}</label>
-                    <input data-slot="input" type="text"{% include 'identity/_attributes.html.twig' with {attributes: name_attributes} only %}>
-                    {{ form_errors(name_field) }}
-                </div>
-                {% do name_field.setRendered() %}
+                {% include 'identity/_name_field.html.twig' with {name_field: name_field} only %}
             {% endfor %}
             {% set password = form.password.vars %}
             {% set password_described_by = password.attr['aria-describedby']|default('') %}
@@ -84,15 +64,7 @@
                 <div class="relative">
                     <input data-slot="input" type="password"{% include 'identity/_attributes.html.twig' with {attributes: password_attributes} only %}>
                     <button data-slot="button" data-variant="ghost" class="absolute inset-y-0 right-0 inline-flex min-h-12 min-w-12 items-center justify-center rounded-r-lg bg-transparent text-muted-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" data-password-toggle aria-controls="{{ password.id }}" aria-label="Show password" aria-pressed="false">
-                        <svg class="size-5" data-password-icon="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false">
-                            <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
-                            <circle cx="12" cy="12" r="2.5"/>
-                        </svg>
-                        <svg class="size-5" data-password-icon="hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false" hidden>
-                            <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
-                            <circle cx="12" cy="12" r="2.5"/>
-                            <path d="m3 3 18 18"/>
-                        </svg>
+                        {% include 'identity/_password_toggle_icons.html.twig' %}
                     </button>
                 </div>
                 {{ form_errors(form.password) }}
@@ -121,7 +93,7 @@
                 <div role="group" data-slot="field" data-orientation="horizontal" data-invalid="{{ policy_field.errors|length > 0 ? 'true' : 'false' }}" class="group/field flex w-full flex-row flex-wrap items-start gap-3">
                     <input data-slot="checkbox" type="checkbox"{% include 'identity/_attributes.html.twig' with {attributes: policy_checkbox_attributes} only %}>
                     {% do form.policy_acknowledged.setRendered() %}
-                    <div class="policy-acknowledgement-text min-h-11 flex-1 text-sm leading-6 text-muted-foreground group-data-[invalid=true]/field:text-notice-error-foreground"><label data-slot="field-label" class="inline cursor-pointer" for="{{ policy_field.id }}">I agree to the</label> {% if terms_policy_url %}<a class="font-semibold" href="{{ terms_policy_url }}">Terms</a>{% else %}<label data-slot="field-label" class="inline cursor-pointer" for="{{ policy_field.id }}">Terms</label>{% endif %} <label data-slot="field-label" class="inline cursor-pointer" for="{{ policy_field.id }}">and</label> {% if privacy_policy_url %}<a class="font-semibold" href="{{ privacy_policy_url }}">Privacy Policy</a>{% else %}<label data-slot="field-label" class="inline cursor-pointer" for="{{ policy_field.id }}">Privacy Policy</label>{% endif %}<label data-slot="field-label" class="inline cursor-pointer" for="{{ policy_field.id }}">.</label></div>
+                    <div class="policy-acknowledgement-text min-h-11 flex-1 text-sm leading-6 text-muted-foreground group-data-[invalid=true]/field:text-notice-error-foreground">{% include 'identity/_policy_acknowledgement_text.html.twig' with {field_id: policy_field.id, label_slot: 'field-label', label_class: 'inline cursor-pointer', terms_policy_url: terms_policy_url, privacy_policy_url: privacy_policy_url} only %}</div>
                     {{ form_errors(form.policy_acknowledged) }}
                 </div>
             </fieldset>

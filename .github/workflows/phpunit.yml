@@ -88,5 +88,8 @@ jobs:
           pnpm run build
           pnpm run build:emails
 
+      - name: Prepare PostgreSQL test database
+        run: php tests/prepare-database.php
+
       - name: Run PHPUnit
         run: vendor/bin/phpunit --configuration=phpunit.dist.xml

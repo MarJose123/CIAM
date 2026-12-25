@@ -3,6 +3,11 @@
 {% block title %}Organization accounts{% endblock %}
 
 {% block dashboard_content %}
+    {% set current_password_field_classes = {
+        field_class: 'space-y-2',
+        label_class: 'text-sm font-medium',
+        input_class: 'min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground',
+    } %}
     <div class="mx-auto w-full max-w-6xl space-y-6">
         <header class="space-y-3">
             <p class="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ organization.name }}</p>
@@ -36,10 +41,7 @@
                         <p id="invite-email-help" class="text-sm text-muted-foreground">The recipient completes registration from the invitation.</p>
                         {% if field_errors.invite_email|default(null) %}<p id="invite-email-error" class="text-sm text-notice-error-foreground">{{ field_errors.invite_email }}</p>{% endif %}
                     </div>
-                    <div class="space-y-2">
-                        <label for="invite-current-password" class="text-sm font-medium">Your current password</label>
-                        <input id="invite-current-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if current_password_invalid and error_form == 'invite' %} aria-invalid="true" aria-describedby="invite-error"{% endif %}>
-                    </div>
+                    {% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'invite-current-password', label: 'Your current password', invalid: current_password_invalid and error_form == 'invite', described_by: 'invite-error'}) only %}
                     <button data-slot="button" data-variant="default" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Send invitation</button>
                 </form>
             </section>
@@ -75,10 +77,7 @@
                         <p id="provision-password-help" class="text-sm text-muted-foreground">Use at least 12 characters. Share it securely and ask the account holder to change it.</p>
                         {% if field_errors.provision_password|default(null) %}<p id="provision-password-error" class="text-sm text-notice-error-foreground">{{ field_errors.provision_password }}</p>{% endif %}
                     </div>
-                    <div class="space-y-2">
-                        <label for="provision-current-password" class="text-sm font-medium">Your current password</label>
-                        <input id="provision-current-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if current_password_invalid and error_form == 'provision' %} aria-invalid="true" aria-describedby="provision-error"{% endif %}>
-                    </div>
+                    {% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'provision-current-password', label: 'Your current password', invalid: current_password_invalid and error_form == 'provision', described_by: 'provision-error'}) only %}
                     <button data-slot="button" data-variant="default" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Create account</button>
                 </form>
             </section>
@@ -142,10 +141,7 @@
                                                 <input id="account-{{ account.id }}-email" name="email" type="email" autocomplete="email" maxlength="254" required{% if accountEmailError or accountEmailFieldError %} value="{{ form_values.account_email|default('') }}"{% endif %}{% if accountEmailFieldError %} aria-describedby="account-{{ account.id }}-email-field-error" aria-invalid="true"{% endif %} class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground">
                                                 {% if accountEmailFieldError %}<p id="account-{{ account.id }}-email-field-error" class="text-sm text-notice-error-foreground">{{ accountEmailFieldError }}</p>{% endif %}
                                             </div>
-                                            <div class="space-y-2">
-                                                <label for="account-{{ account.id }}-email-password" class="text-sm font-medium">Your current password</label>
-                                                <input id="account-{{ account.id }}-email-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if current_password_invalid and accountEmailError %} aria-invalid="true" aria-describedby="account-{{ account.id }}-email-error"{% endif %}>
-                                            </div>
+                                            {% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'account-' ~ account.id ~ '-email-password', label: 'Your current password', invalid: current_password_invalid and accountEmailError, described_by: 'account-' ~ account.id ~ '-email-error'}) only %}
                                             <button data-slot="button" data-variant="secondary" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Request email change</button>
                                         </form>
                                     {% else %}
@@ -159,10 +155,7 @@
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_account_' ~ (is_active ? 'disable' : 'activate') ~ '_' ~ account.id) }}">
                                             <input type="hidden" name="_search" value="{{ search_query }}">
                                             <input type="hidden" name="_page" value="{{ page }}">
-                                            <div class="space-y-2">
-                                                <label for="account-{{ account.id }}-state-password" class="text-sm font-medium">Your current password</label>
-                                                <input id="account-{{ account.id }}-state-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if current_password_invalid and accountStateError %} aria-invalid="true" aria-describedby="account-{{ account.id }}-state-error"{% endif %}>
-                                            </div>
+                                            {% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'account-' ~ account.id ~ '-state-password', label: 'Your current password', invalid: current_password_invalid and accountStateError, described_by: 'account-' ~ account.id ~ '-state-error'}) only %}
                                             <button data-slot="button" data-variant="secondary" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{{ is_active ? 'Disable account' : 'Activate account' }}</button>
                                         </form>
                                     </div>
@@ -181,9 +174,8 @@
                                                     <input id="account-{{ account.id }}-delete-confirmation" name="confirmation" autocomplete="off" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if accountDeleteConfirmationError %} aria-describedby="account-{{ account.id }}-delete-confirmation-error" aria-invalid="true"{% endif %}>
                                                     {% if accountDeleteConfirmationError %}<p id="account-{{ account.id }}-delete-confirmation-error" class="text-sm text-notice-error-foreground">{{ accountDeleteConfirmationError }}</p>{% endif %}
                                                 </div>
-                                                <div class="space-y-2 sm:col-span-2">
-                                                    <label for="account-{{ account.id }}-delete-password" class="text-sm font-medium">Your current password</label>
-                                                    <input id="account-{{ account.id }}-delete-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if current_password_invalid and accountDeleteError %} aria-invalid="true" aria-describedby="account-{{ account.id }}-delete-error"{% endif %}>
+                                                <div class="sm:col-span-2">
+                                                    {% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'account-' ~ account.id ~ '-delete-password', label: 'Your current password', invalid: current_password_invalid and accountDeleteError, described_by: 'account-' ~ account.id ~ '-delete-error'}) only %}
                                                 </div>
                                             </div>
                                             <button data-slot="button" data-variant="destructive" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Delete account</button>

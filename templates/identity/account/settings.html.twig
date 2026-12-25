@@ -3,15 +3,9 @@
 {% block title %}Settings{% endblock %}
 
 {% block account_content %}
-    <div class="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
         {% include 'layout/_page_header.html.twig' with {title: 'Settings', description: 'Choose which details appear in your account menu.'} only %}
 
-        {% if error|default(null) %}
-            <div data-slot="alert" role="alert" aria-atomic="true" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>
-        {% endif %}
-        {% for message in app.flashes('status') %}
-            <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">{{ message }}</div>
-        {% endfor %}
+        {% include 'identity/account/_error_notice.html.twig' with {error: error|default(null)} only %}
 
         <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="preferences-title">
             <h2 id="preferences-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Account menu preferences</h2>
@@ -35,5 +29,4 @@
                 <button data-slot="button" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Save preferences</button>
             </form>
         </section>
-    </div>
 {% endblock %}

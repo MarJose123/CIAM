@@ -103,8 +103,26 @@ final class MfaAuthenticator extends AbstractAuthenticator
                 throw new BadCredentialsException('Invalid authentication code.');
             }
         } else {
-            $code = $request->request->get('code');
-            if (!is_string($code) || strlen($code) > 32 || !$this->mfa->verifyChallenge($account, $code)) {
+            $submitted = $request->request->all();
+            $otpCode = $submitted['otp_code'] ?? '';
+            $recoveryCode = $submitted['recovery_code'] ?? '';
+
+            if (!is_string($otpCode) || !is_string($recoveryCode)) {
+                throw new BadCredentialsException('Invalid authentication code.');
+            }
+
+            $hasOtpCode = $otpCode !== '';
+            $hasRecoveryCode = $recoveryCode !== '';
+
+            if (
+                $hasOtpCode === $hasRecoveryCode
+                || ($hasOtpCode && preg_match('/\A[0-9]{6}\z/D', $otpCode) !== 1)
+                || ($hasRecoveryCode && (strlen($recoveryCode) > 32 || preg_match('/\A[A-Fa-f0-9]{32}\z/D', $recoveryCode) !== 1))
+            ) {
+                throw new BadCredentialsException('Invalid authentication code.');
+            }
+
+            if (!$this->mfa->verifyChallenge($account, $hasOtpCode ? $otpCode : $recoveryCode)) {
                 throw new BadCredentialsException('Invalid authentication code.');
             }
         }

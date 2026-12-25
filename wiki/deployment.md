@@ -37,16 +37,28 @@ Replace `/srv/centralized-identity` with the deployed project directory and ensu
 
 ## PostgreSQL test suite
 
-PHPUnit uses the isolated `identity_test` database on the local PostgreSQL service, separate from the application database `identity`. Start the service and create the test database once:
+Run the PHPUnit suite from the repository root with Docker Engine and the Docker Compose plugin. The test image is a PHP 8.5 CLI runtime; it mounts the checked-out project, so install Composer dependencies into `vendor/` and frontend dependencies first if this is a fresh checkout. Use PHP 8.5 with Composer 2 and the `ctype`, `iconv`, `openssl`, `pdo_pgsql`, and `redis` extensions, plus Node.js 24.15.0 and pnpm 12.29.0 (the versions used by CI):
 
 ```sh
-docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml up -d --wait database
-docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml exec -T database psql -U app -d postgres -c "CREATE ROLE ciam_test WITH LOGIN PASSWORD 'ciam_test';"
-docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml exec -T database createdb -U app -O ciam_test identity_test
-vendor/bin/phpunit --configuration=phpunit.dist.xml
+composer install --no-interaction --prefer-dist --no-progress --no-scripts
+pnpm install --frozen-lockfile
 ```
 
-The tracked `.env.test` defaults to this local test DSN; CI supplies a separate PostgreSQL 16 service and database. The test bootstrap rejects non-PostgreSQL URLs and databases without the `_test` suffix, and test cleanup clears application data between database-backed tests while preserving migration history and the bootstrap mutex seed. Never target the local `identity` database or production data with PHPUnit.
+Build the browser and email resources, then start the dedicated PHPUnit stack:
+
+```sh
+pnpm run build
+pnpm run build:emails
+docker compose -f docker/local/test/compose.yaml up --build --exit-code-from phpunit
+```
+
+Compose waits for PostgreSQL readiness, prepares the schema and bootstrap data, and runs PHPUnit against a fresh `ciam_test` database stored in `tmpfs`. The `up` command returns PHPUnit's exit status. After the run, including a failed run, stop and remove the test containers and network:
+
+```sh
+docker compose -f docker/local/test/compose.yaml down
+```
+
+The test bootstrap rejects non-PostgreSQL URLs and database names without the `_test` suffix. The suite clears application data between database-backed tests while preserving migration history and the bootstrap mutex seed. The test stack has no named volumes, so its database is discarded when the stack is removed. Never target the local `identity` database or production data with host-based PHPUnit.
 
 ## Local HTTPS conformance profile
 

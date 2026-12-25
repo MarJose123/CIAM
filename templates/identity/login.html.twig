@@ -8,7 +8,12 @@
     <section data-slot="card" data-size="split" role="region" class="mx-auto grid w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-foreground shadow-sm lg:grid-cols-[1.08fr_0.92fr]" aria-labelledby="page-title">
         <div class="p-6 sm:p-10">
             <div class="mb-8 flex items-center gap-3">
-                <span class="grid size-11 place-items-center rounded-xl bg-primary text-sm font-black text-primary-foreground shadow-sm" aria-hidden="true">CI</span>
+                <span class="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm" aria-hidden="true">
+                    <svg focusable="false" viewBox="0 0 24 24" class="size-6 fill-none stroke-current" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3 19 6v5c0 4.7-3 8-7 10-4-2-7-5.3-7-10V6l7-3Z"></path>
+                        <path d="m9 12 2 2 4-4"></path>
+                    </svg>
+                </span>
                 <span class="text-sm font-bold tracking-wide text-foreground">CENTRALIZED IDENTITY</span>
             </div>
             <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Your account</p>
@@ -35,15 +40,7 @@
                 <div class="relative">
                     <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 pr-14 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="password" name="password" type="password" autocomplete="current-password" enterkeyhint="done" maxlength="1024" required>
                     <button data-slot="button" data-variant="ghost" class="absolute inset-y-0 right-0 inline-flex min-h-12 min-w-12 items-center justify-center rounded-r-lg bg-transparent text-muted-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false">
-                        <svg class="size-5" data-password-icon="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false">
-                            <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
-                            <circle cx="12" cy="12" r="2.5"/>
-                        </svg>
-                        <svg class="size-5" data-password-icon="hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false" hidden>
-                            <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
-                            <circle cx="12" cy="12" r="2.5"/>
-                            <path d="m3 3 18 18"/>
-                        </svg>
+                        {% include 'identity/_password_toggle_icons.html.twig' %}
                     </button>
                 </div>
             </div>

@@ -6,11 +6,17 @@
     <section data-slot="card" data-size="spacious" role="region" class="mx-auto w-full max-w-2xl rounded-xl border border-border bg-surface p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Two-step verification</p>
         <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Verify your sign-in</h1>
-        <p class="mb-7 text-muted-foreground">Enter the six-digit code from your authenticator app or one of your recovery codes.</p>
+        <p class="mb-7 text-muted-foreground">Enter the six-digit code from your authenticator app, or <a class="font-medium text-primary underline underline-offset-4" href="#recovery-code-input">use a recovery code instead</a>.</p>
         <form data-slot="form" class="space-y-5" method="post" action="{{ path('browser_identity_mfa') }}" aria-labelledby="page-title">
             <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
-                <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="code">Authenticator or recovery code</label>
-                <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="code" name="code" type="text" inputmode="text" autocomplete="one-time-code" pattern="[0-9]{6}|[A-Fa-f0-9]{32}" maxlength="32" required>
+                <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="otp-code">Authenticator app code</label>
+                <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="otp-code" name="otp_code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-describedby="otp-code-help">
+                <p id="otp-code-help" class="text-sm text-muted-foreground">Enter the six-digit code currently shown in your authenticator app. You can paste the code.</p>
+            </div>
+            <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="recovery-code-input">Recovery code</label>
+                <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="recovery-code-input" name="recovery_code" type="text" inputmode="text" pattern="[A-Fa-f0-9]{32}" maxlength="32" aria-describedby="recovery-code-help">
+                <p id="recovery-code-help" class="text-sm text-muted-foreground">Enter one of your saved recovery codes. Each code works once. <a class="font-medium text-primary underline underline-offset-4" href="#otp-code">Return to the authenticator code field</a>.</p>
             </div>
             <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token }}">
             <button data-slot="button" data-variant="default" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Verify and continue</button>

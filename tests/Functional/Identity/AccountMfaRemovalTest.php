@@ -131,6 +131,7 @@ final class AccountMfaRemovalTest extends WebTestCase
         self::assertCount(0, $crawler->filter('main > [data-flash="status"]'));
         self::assertSelectorTextContains('[data-flash="status"] [data-slot="alert-description"]', 'Multi-factor authentication has been removed.');
 
+        $this->resetLimiter('limiter.identity_mfa', (string) $account->getId());
         $this->client->request('POST', '/account/mfa/remove', [
             '_csrf_token' => $csrfToken,
             'current_password' => self::PASSWORD,
@@ -151,10 +152,20 @@ final class AccountMfaRemovalTest extends WebTestCase
         $csrfToken = $crawler->filter('form[action="/account/mfa/remove"] input[name="_csrf_token"]')->attr('value');
         self::assertIsString($csrfToken);
         $this->clock->modify('+'.(AccountReauthenticationService::SENSITIVE_STEP_UP_SECONDS + 1).' seconds');
-        $session = $this->client->getRequest()->getSession();
+        $this->client->request('GET', '/account');
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        $crawler = $this->client->followRedirect();
+        $reauthCsrfToken = $crawler->filterXPath('//form[.//input[@name="password"]]//input[@name="_csrf_token"]')->attr('value');
+        self::assertIsString($reauthCsrfToken);
+
+        $this->client->request('POST', '/account/reauthenticate', [
+            'password' => self::PASSWORD,
+            '_csrf_token' => $reauthCsrfToken,
+        ]);
+        self::assertResponseRedirects('/account', Response::HTTP_SEE_OTHER);
+        $this->client->followRedirect();
         $reauthentication = $this->service(AccountReauthenticationService::class);
-        self::assertTrue($reauthentication->completePasswordStepUp($account, self::PASSWORD, $session, explicitStepUp: false));
-        $session->save();
+        $session = $this->client->getRequest()->getSession();
         self::assertTrue($reauthentication->hasFreshSensitiveStepUp($account, $session));
         self::assertFalse($reauthentication->hasExplicitSensitiveStepUp($account, $session));
 
@@ -262,6 +273,7 @@ final class AccountMfaRemovalTest extends WebTestCase
         $account = new LocalAccount(sprintf('mfa-removal-%s@example.test', bin2hex(random_bytes(6))));
         OrganizationAccountFixture::assignToDefault($this->entityManager, $account);
         $account->setWorkflowState(AccountState::Active->value);
+        $account->markPrimaryEmailVerified($this->clock->now());
         $account->setPasswordHash($this->service(UserPasswordHasherInterface::class)->hashPassword($account, self::PASSWORD));
         $secret = TOTP::create(clock: $this->service(ClockInterface::class))->getSecret();
         $account->setTotpSecret($this->service(SecretCipher::class)->encrypt($secret));
@@ -291,7 +303,12 @@ final class AccountMfaRemovalTest extends WebTestCase
         int $expectedRecoveryCodes,
         int $expectedRemovalAudits,
     ): void {
-        $this->entityManager->refresh($account);
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $this->entityManager = $this->service(EntityManagerInterface::class);
+        $this->entityManager->clear();
+        $account = $this->entityManager->getRepository(LocalAccount::class)->find($accountId);
+        self::assertInstanceOf(LocalAccount::class, $account);
         self::assertSame($expectedSecret, $account->getTotpSecret());
         self::assertSame($expectedEnabled, $account->isTotpEnabled());
         self::assertSame($expectedTimeStep, $account->getLastTotpTimeStep());
@@ -310,11 +327,23 @@ final class AccountMfaRemovalTest extends WebTestCase
 
     private function establishExplicitStepUp(LocalAccount $account): void
     {
-        $session = $this->client->getSession();
-        self::assertNotNull($session);
-        $reauthentication = $this->service(AccountReauthenticationService::class);
-        self::assertTrue($reauthentication->completePasswordStepUp($account, self::PASSWORD, $session));
-        $session->save();
+        $this->client->request('GET', '/account/mfa');
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        $crawler = $this->client->followRedirect();
+        $csrfToken = $crawler->filterXPath('//form[.//input[@name="password"]]//input[@name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+
+        $this->client->request('POST', '/account/reauthenticate', [
+            'password' => self::PASSWORD,
+            '_csrf_token' => $csrfToken,
+        ]);
+        self::assertResponseRedirects('/account/mfa', Response::HTTP_SEE_OTHER);
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp(
+            $account,
+            $this->client->getRequest()->getSession(),
+        ));
     }
 
     private function csrfToken(string $tokenId): string

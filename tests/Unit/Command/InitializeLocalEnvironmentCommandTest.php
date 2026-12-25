@@ -24,9 +24,9 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
             throw new \RuntimeException('Unable to create test directory.');
         }
 
-        $example = file_get_contents(dirname(__DIR__, 3).'/.env.example');
+        $example = file_get_contents(dirname(__DIR__, 3).'/.env.local.example');
 
-        if (!is_string($example) || file_put_contents($this->projectDir.'/.env.example', $example) === false) {
+        if (!is_string($example) || file_put_contents($this->projectDir.'/.env.local.example', $example) === false) {
             throw new \RuntimeException('Unable to copy the environment template.');
         }
     }
@@ -246,7 +246,7 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
 
     public function testTemplateFailureLeavesNoPartialSecretFiles(): void
     {
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.example', "APP_ENV=dev\n"));
+        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.local.example', "APP_ENV=dev\n"));
 
         $tester = $this->runCommand();
 

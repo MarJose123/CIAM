@@ -12,7 +12,7 @@ final class ComposeConfigurationTest extends TestCase
     public function testLocalAndProductionEnvironmentExamplesHaveSeparateContracts(): void
     {
         $root = dirname(__DIR__, 3);
-        $localExample = (string) file_get_contents($root.'/.env.example');
+        $localExample = (string) file_get_contents($root.'/.env.local.example');
         $productionExample = (string) file_get_contents($root.'/.env.prod.example');
         $gitignore = (string) file_get_contents($root.'/.gitignore');
 
@@ -86,7 +86,7 @@ final class ComposeConfigurationTest extends TestCase
         self::assertFileDoesNotExist($root.'/docker/production/.env.example');
         self::assertStringContainsString("/.env\n", $gitignore);
         self::assertStringContainsString("/.env.prod\n", $gitignore);
-        self::assertStringContainsString("!/.env.example\n", $gitignore);
+        self::assertStringContainsString("!/.env.local.example\n", $gitignore);
         self::assertStringContainsString("/docker/local/.env\n", $gitignore);
         self::assertStringContainsString("/docker/production/.env\n", $gitignore);
         self::assertStringContainsString('/docker/local/runtime.env', $gitignore);
@@ -397,10 +397,11 @@ final class ComposeConfigurationTest extends TestCase
         self::assertStringContainsString('--env-file .env.prod', $guide);
         self::assertStringContainsString('docker compose --env-file .env.prod -f docker/production/compose.yaml', $guide);
         self::assertStringNotContainsString('--env-file /dev/null', $guide);
-        self::assertStringContainsString('docker compose --env-file .env.prod -f docker/production/compose.yaml config --quiet', $dockerWorkflow);
-        self::assertStringContainsString("trap 'rm -f .env.prod' EXIT", $dockerWorkflow);
+        self::assertStringContainsString('docker compose --env-file .env.test -f docker/local/compose.yaml -f docker/local/compose.override.yaml config --quiet', $dockerWorkflow);
+        self::assertStringContainsString('docker compose --env-file .env.test -f docker/production/compose.yaml config --quiet', $dockerWorkflow);
+        self::assertStringNotContainsString('.env.prod', $dockerWorkflow);
         self::assertStringNotContainsString('--env-file /dev/null', $dockerWorkflow);
-        self::assertStringNotContainsString('cp .env.example .env', $guide);
+        self::assertStringNotContainsString('cp .env.local.example .env', $guide);
         self::assertStringNotContainsString('openssl genrsa', $guide);
     }
 

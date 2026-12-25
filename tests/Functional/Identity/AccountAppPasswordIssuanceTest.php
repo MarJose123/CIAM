@@ -73,6 +73,18 @@ final class AccountAppPasswordIssuanceTest extends WebTestCase
         $this->loginUser($this->client, $account);
 
         $this->client->request('GET', '/account/security');
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        $reauthenticationCrawler = $this->client->followRedirect();
+        $reauthenticationToken = $reauthenticationCrawler
+            ->filterXPath('//form[.//input[@name="password"]]//input[@name="_csrf_token"]')
+            ->attr('value');
+        self::assertIsString($reauthenticationToken);
+        $this->client->request('POST', '/account/reauthenticate', [
+            'password' => self::PASSWORD,
+            '_csrf_token' => $reauthenticationToken,
+        ]);
+        self::assertResponseRedirects('/account/security', Response::HTTP_SEE_OTHER);
+        $this->client->followRedirect();
 
         self::assertResponseIsSuccessful();
         $form = $this->client->getCrawler()->filterXPath('//form[.//input[@name="label"]]');

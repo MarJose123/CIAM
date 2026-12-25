@@ -35,11 +35,11 @@ See [architecture](wiki/architecture.md) for the component overview and [OIDC in
 
 ## Getting started
 
-Docker Compose is the documented local development environment. Requirements and full setup instructions are in the [Docker deployment guide](wiki/deployment.md). On a fresh checkout, bootstrap Composer dependencies using the root example, then invoke the Symfony command `app:dev:env:init` as described in the guide to create the ignored root `.env` and local OAuth keys. The command refuses to overwrite an existing `.env` or signing key; preserve existing local secrets. After initialization, run all normal local Compose commands with `--env-file .env`.
+Docker Compose is the documented local development environment. Requirements and full setup instructions are in the [Docker deployment guide](wiki/deployment.md). On a fresh checkout, bootstrap Composer dependencies using the root `.env.local.example`, then invoke the Symfony command `app:dev:env:init` as described in the guide to create the ignored root `.env` and local OAuth keys. The command refuses to overwrite an existing `.env` or signing key; preserve existing local secrets. After initialization, run all normal local Compose commands with `--env-file .env`.
 
 ### Environment files
 
-- **Local development:** Use `.env.example` for the initial image build and dependency setup. Then run `app:dev:env:init` as shown below to generate the ignored `.env` and local signing keys; do not copy the example directly because the initializer creates local secrets and protects existing files.
+- **Local development:** Use `.env.local.example` for the initial image build and dependency setup. Then run `app:dev:env:init` as shown below to generate the ignored `.env` and local signing keys; do not copy the example directly because the initializer creates local secrets and protects existing files.
 - **Production:** Create the ignored `.env.prod` from the production template, then replace its placeholders with deployment-specific values and securely provision secrets before starting Compose:
 
   ```sh
@@ -52,12 +52,12 @@ Docker Compose is the documented local development environment. Requirements and
 
 ### Start locally with Docker
 
-Docker Engine and the Docker Compose plugin (`docker compose`) are required. From the project root, use `.env.example` to build the local image, install dependencies, and initialize a fresh local `.env`; then run Composer auto-scripts, start PostgreSQL, Mailpit, and Redis, migrate the database, and start the stack:
+Docker Engine and the Docker Compose plugin (`docker compose`) are required. From the project root, use `.env.local.example` to build the local image, install dependencies, and initialize a fresh local `.env`; then run Composer auto-scripts, start PostgreSQL, Mailpit, and Redis, migrate the database, and start the stack:
 
 ```sh
-docker compose --env-file .env.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml build
-docker compose --env-file .env.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app install --no-interaction --prefer-dist --no-progress --no-scripts
-docker compose --env-file .env.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console app:dev:env:init
+docker compose --env-file .env.local.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml build
+docker compose --env-file .env.local.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app install --no-interaction --prefer-dist --no-progress --no-scripts
+docker compose --env-file .env.local.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console app:dev:env:init
 docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app run-script auto-scripts
 docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml up -d --wait database mailer redis
 docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console doctrine:migrations:migrate --no-interaction

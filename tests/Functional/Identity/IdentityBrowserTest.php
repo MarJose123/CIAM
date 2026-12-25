@@ -118,12 +118,7 @@ final class IdentityBrowserTest extends WebTestCase
                 'supports-[height:100dvh]:min-h-dvh',
                 (string) $this->client->getCrawler()->filter('body')->attr('class'),
             );
-            self::assertSelectorExists('footer');
-            self::assertSelectorTextContains('footer', 'Secure access to your identity-provider account.');
-            self::assertSame('footer', $this->client->getCrawler()->filter('footer')->getNode(0)?->nodeName);
-            self::assertStringNotContainsString('bg-', (string) $this->client->getCrawler()->filter('footer')->attr('class'));
-            self::assertStringNotContainsString('border', (string) $this->client->getCrawler()->filter('footer')->attr('class'));
-            self::assertSelectorNotExists('footer nav');
+            self::assertSelectorNotExists('footer');
             if ('/signin' === $path) {
                 self::assertSelectorExists('main#main-content.grid.place-content-center');
             } else {
@@ -360,7 +355,7 @@ final class IdentityBrowserTest extends WebTestCase
             'Registration request received. If an account can be registered, verification instructions will be sent. Email verification is required before sign-in.',
         );
         self::assertStringContainsString(
-            'border-emerald-700/30',
+            'border-notice-success-border',
             (string) $this->client->getCrawler()->filter('[data-flash="success"]')->attr('class'),
         );
         self::assertStringContainsString(
@@ -808,13 +803,13 @@ final class IdentityBrowserTest extends WebTestCase
         $this->postLogin($valid->getEmail(), 'incorrect password');
         self::assertResponseRedirects('/signin');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.notice-error', 'Sign-in unsuccessful Check your email address and password, then try again.');
+        self::assertSelectorTextContains('[data-slot="alert"][role="alert"]', 'Sign-in unsuccessful Check your email address and password, then try again.');
 
         foreach ([$pending, $disabled] as $account) {
             $this->postLogin($account->getEmail(), 'a sufficiently long correct password');
             self::assertResponseRedirects('/signin');
             $this->client->followRedirect();
-            self::assertSelectorTextContains('.notice-error', 'Sign-in unsuccessful Check your email address and password, then try again.');
+            self::assertSelectorTextContains('[data-slot="alert"][role="alert"]', 'Sign-in unsuccessful Check your email address and password, then try again.');
         }
 
         $this->client->request('GET', '/signin');
@@ -838,7 +833,7 @@ final class IdentityBrowserTest extends WebTestCase
         $this->postLogin(sprintf('browser-ip-limit-final-%s@example.test', bin2hex(random_bytes(6))), 'incorrect password');
         self::assertResponseRedirects('/signin');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.notice-error', 'Sign-in unsuccessful Check your email address and password, then try again.');
+        self::assertSelectorTextContains('[data-slot="alert"][role="alert"]', 'Sign-in unsuccessful Check your email address and password, then try again.');
 
         $limiter = static::getContainer()->get('limiter.identity_authentication_ip');
         self::assertInstanceOf(RateLimiterFactoryInterface::class, $limiter);
@@ -971,7 +966,7 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertArrayNotHasKey('_security_main', $this->client->getRequest()->getSession()->all());
 
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.notice-error', 'We could not verify your sign-in');
+        self::assertSelectorTextContains('[data-flash="error"][role="alert"]', 'We could not verify your sign-in');
         $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
         self::assertIsString($csrfToken);
         $this->client->request('POST', '/signin/mfa', ['code' => 'not-a-code', '_csrf_token' => $csrfToken]);
@@ -1109,6 +1104,7 @@ final class IdentityBrowserTest extends WebTestCase
 
         $clock = $this->service(ClockInterface::class);
         $code = TOTP::createFromSecret($secret, $clock)->at(max(0, $clock->now()->getTimestamp()));
+        $account = $this->reloadAccount($account);
         $pendingSecret = $account->getTotpSecret();
         self::assertIsString($pendingSecret);
         $this->resetLimiter('limiter.identity_mfa', (string) $account->getId());
@@ -1118,7 +1114,7 @@ final class IdentityBrowserTest extends WebTestCase
             '_csrf_token' => 'invalid',
         ]);
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
-        $this->entityManager->refresh($account);
+        $account = $this->reloadAccount($account);
         self::assertSame($pendingSecret, $account->getTotpSecret());
         self::assertFalse($account->isTotpEnabled());
         self::assertNull($account->getLastTotpTimeStep());
@@ -1191,6 +1187,7 @@ final class IdentityBrowserTest extends WebTestCase
         $clock = $this->service(ClockInterface::class);
         $validCode = TOTP::createFromSecret($secret, $clock)->at(max(0, $clock->now()->getTimestamp()));
         $invalidCode = $validCode === '000000' ? '000001' : '000000';
+        $account = $this->reloadAccount($account);
         $pendingSecret = $account->getTotpSecret();
         self::assertIsString($pendingSecret);
 
@@ -1203,7 +1200,7 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertStringContainsString('code-error', (string) $crawler->filter('#code')->attr('aria-describedby'));
         self::assertSelectorTextContains('#code-error', 'We could not verify the code');
         self::assertStringContainsString($secret, (string) $this->client->getResponse()->getContent());
-        $this->entityManager->refresh($account);
+        $account = $this->reloadAccount($account);
         self::assertSame($pendingSecret, $account->getTotpSecret());
         self::assertFalse($account->isTotpEnabled());
         self::assertNull($account->getLastTotpTimeStep());
@@ -1225,7 +1222,7 @@ final class IdentityBrowserTest extends WebTestCase
         $enabled->setTotpEnabled(true);
         $this->entityManager->flush();
 
-        $this->loginUser($this->client, $enabled);
+        $this->signInForMfaEnrollment($enabled, 'a sufficiently long enabled password');
         $this->client->request('GET', '/account');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Multi-factor authentication is enabled');
@@ -1455,7 +1452,7 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertArrayNotHasKey('_security_main', $this->client->getRequest()->getSession()->all());
         self::assertSame($accountId, $pendingMfa->accountId($this->client->getRequest()->getSession()));
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.notice-error', 'Sign-in unsuccessful Check your email address and password, then try again.');
+        self::assertSelectorTextContains('[data-slot="alert"][role="alert"]', 'Sign-in unsuccessful Check your email address and password, then try again.');
     }
 
     public function testPasswordRecoveryResetInvalidatesExistingAuthenticatedSession(): void
@@ -1582,9 +1579,40 @@ final class IdentityBrowserTest extends WebTestCase
 
         $this->postLogin($account->getEmail(), $password);
         self::assertResponseRedirects();
+        if ($account->isTotpEnabled()) {
+            self::assertResponseRedirects('/signin/mfa');
+            $crawler = $this->client->followRedirect();
+            $csrfToken = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+            self::assertIsString($csrfToken);
+            $encryptedSecret = $account->getTotpSecret();
+            self::assertIsString($encryptedSecret);
+            $secret = $this->service(SecretCipher::class)->decrypt($encryptedSecret);
+            $clock = $this->service(ClockInterface::class);
+            $code = TOTP::createFromSecret($secret, $clock)->at(max(0, $clock->now()->getTimestamp()));
+            $this->resetLimiter('limiter.identity_mfa', (string) $account->getId());
+            $this->client->request('POST', '/signin/mfa', [
+                'code' => $code,
+                '_csrf_token' => $csrfToken,
+            ]);
+            self::assertResponseRedirects();
+        }
         for ($redirect = 0; $redirect < 3 && $this->client->getResponse()->isRedirect(); ++$redirect) {
             $this->client->followRedirect();
         }
+        self::assertResponseIsSuccessful();
+
+        $this->client->request('GET', '/account/mfa');
+        self::assertResponseRedirects('/account/reauthenticate');
+        $crawler = $this->client->followRedirect();
+        $csrfToken = $crawler->filterXPath('//form[.//input[@name="password"]]//input[@name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+
+        $this->client->request('POST', '/account/reauthenticate', [
+            'password' => $password,
+            '_csrf_token' => $csrfToken,
+        ]);
+        self::assertResponseRedirects('/account/mfa');
+        $this->client->followRedirect();
         self::assertResponseIsSuccessful();
     }
 
@@ -1626,6 +1654,17 @@ final class IdentityBrowserTest extends WebTestCase
         $this->entityManager->flush();
 
         return $account;
+    }
+
+    private function reloadAccount(LocalAccount $account): LocalAccount
+    {
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $this->entityManager = $this->service(EntityManagerInterface::class);
+        $persistedAccount = $this->entityManager->find(LocalAccount::class, $accountId);
+        self::assertInstanceOf(LocalAccount::class, $persistedAccount);
+
+        return $persistedAccount;
     }
 
     private function resetLimiter(string $serviceId, string $key): void

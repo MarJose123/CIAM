@@ -445,7 +445,12 @@ final class AccountReauthenticationTest extends WebTestCase
 
         $this->client->request('POST', '/account/mfa/enroll', ['_csrf_token' => $this->csrfToken('mfa_enrollment_start')]);
         self::assertResponseIsSuccessful();
-        self::assertNotNull($account->getTotpSecret());
+        $accountId = $account->getId();
+        self::assertNotNull($accountId);
+        $this->entityManager = $this->service(EntityManagerInterface::class);
+        $persistedAccount = $this->entityManager->find(LocalAccount::class, $accountId);
+        self::assertInstanceOf(LocalAccount::class, $persistedAccount);
+        self::assertNotNull($persistedAccount->getTotpSecret());
 
         $this->client->request('POST', '/account/social/google', ['_csrf_token' => $this->csrfToken('social_link_google')]);
         self::assertResponseRedirects();
@@ -757,7 +762,9 @@ final class AccountReauthenticationTest extends WebTestCase
             $this->client->getRequest()->getSession(),
         ));
 
-        $crawler = $this->client->request('GET', '/account/reauthenticate');
+        $this->client->request('GET', '/account/security');
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        $crawler = $this->client->followRedirect();
         self::assertResponseIsSuccessful();
         $passkey = $crawler->filter('[data-controller="webauthn"]');
         self::assertCount(1, $passkey);
@@ -780,7 +787,7 @@ final class AccountReauthenticationTest extends WebTestCase
             ],
             content: '{"id":"verified-passkey-assertion"}',
         );
-        self::assertResponseRedirects('/account', Response::HTTP_SEE_OTHER);
+        self::assertResponseRedirects('/account/security', Response::HTTP_SEE_OTHER);
         self::assertTrue($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp(
             $account,
             $this->client->getRequest()->getSession(),

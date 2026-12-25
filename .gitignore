@@ -11,7 +11,7 @@
 /vendor/
 /.env
 /.env.prod
-!/.env.example
+!/.env.local.example
 .junie
 .phpunit.cache
 ###< symfony/framework-bundle ###

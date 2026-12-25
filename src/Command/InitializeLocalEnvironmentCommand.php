@@ -56,7 +56,7 @@ final class InitializeLocalEnvironmentCommand extends Command
                 return Command::FAILURE;
             }
 
-            $template = @file_get_contents($this->projectDir.'/.env.example');
+            $template = @file_get_contents($this->projectDir.'/.env.local.example');
 
             if (!is_string($template)) {
                 throw new \RuntimeException();
@@ -108,7 +108,7 @@ final class InitializeLocalEnvironmentCommand extends Command
 
     private function preflight(): ?int
     {
-        $template = $this->projectDir.'/.env.example';
+        $template = $this->projectDir.'/.env.local.example';
 
         if (is_link($template) || !is_file($template) || !is_readable($template)) {
             throw new \RuntimeException();

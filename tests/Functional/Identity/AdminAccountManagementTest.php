@@ -80,7 +80,7 @@ final class AdminAccountManagementTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertStringContainsString($owner->getEmail(), $crawler->html());
             self::assertStringNotContainsString($account->getEmail(), $crawler->html());
-            self::assertSelectorTextContains('[data-slot="alert-title"]', 'Read-only directory');
+            self::assertSelectorTextContains('[data-slot="alert"][role="status"]', 'Read-only directory');
             $this->client->getCookieJar()->clear();
         }
     }
@@ -305,7 +305,7 @@ final class AdminAccountManagementTest extends WebTestCase
 
         $csrfToken = $this->client->getCrawler()->filter('form[action="/admin/accounts/provision"] input[name="_csrf_token"]')->attr('value');
         self::assertIsString($csrfToken);
-        $provisionPassword = 'short';
+        $provisionPassword = 'S3c!7x';
         $this->client->request('POST', '/admin/accounts/provision', [
             '_csrf_token' => $csrfToken,
             'email' => 'invalid-provision-address',
@@ -398,6 +398,7 @@ final class AdminAccountManagementTest extends WebTestCase
         $ownerLimiter = static::getContainer()->get('limiter.identity_owner_lifecycle');
         self::assertInstanceOf(RateLimiterFactoryInterface::class, $ownerLimiter);
         $limiter = $ownerLimiter->create('owner:disable:'.$ownerId);
+        $limiter->reset();
         $limiter->consume(10);
         $this->client->request('POST', sprintf('/admin/accounts/%d/disable', $memberId), [
             '_csrf_token' => $csrfToken,
@@ -414,6 +415,7 @@ final class AdminAccountManagementTest extends WebTestCase
         $ownerIpLimiter = static::getContainer()->get('limiter.identity_owner_lifecycle_ip');
         self::assertInstanceOf(RateLimiterFactoryInterface::class, $ownerIpLimiter);
         $ipLimiter = $ownerIpLimiter->create($this->client->getRequest()->getClientIp() ?? 'unknown');
+        $ipLimiter->reset();
         $ipLimiter->consume(30);
         $this->client->request('POST', sprintf('/admin/accounts/%d/disable', $memberId), [
             '_csrf_token' => $csrfToken,
@@ -639,7 +641,7 @@ final class AdminAccountManagementTest extends WebTestCase
             self::assertStringContainsString($organizationOwner->getEmail(), $crawler->html());
             self::assertStringNotContainsString($outsideOwner->getEmail(), $crawler->html());
             self::assertStringNotContainsString($outsideMember->getEmail(), $crawler->html());
-            self::assertSelectorTextContains('[data-slot="alert-title"]', 'Read-only directory');
+            self::assertSelectorTextContains('[data-slot="alert"][role="status"]', 'Read-only directory');
             $session = $this->client->getRequest()->getSession();
             $reauthentication = $this->service(AccountReauthenticationService::class);
             self::assertTrue($reauthentication->hasFreshSensitiveStepUp($administrator, $session));

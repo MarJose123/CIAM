@@ -50,6 +50,7 @@ use TheNetworg\OAuth2\Client\Provider\AzureResourceOwner;
 final class SocialAuthenticationTest extends WebTestCase
 {
     use AuthenticatedAccountTestLogin;
+    private const PASSWORD = 'a sufficiently long social test password';
 
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
@@ -488,6 +489,7 @@ final class SocialAuthenticationTest extends WebTestCase
         $accountsBefore = $this->entityManager->getRepository(LocalAccount::class)->count([]);
         $identitiesBefore = $this->entityManager->getRepository(SocialIdentity::class)->count([]);
         $this->loginUser($this->client, $currentAccount);
+        $this->completeExplicitPasswordStepUp();
 
         $state = $this->startLink($provider);
         $this->completeCallback($provider, $state);
@@ -508,6 +510,7 @@ final class SocialAuthenticationTest extends WebTestCase
         $subject = 'explicit-link-'.bin2hex(random_bytes(6));
         $this->configureProvider($provider, $this->owner($provider, $subject, $collisionEmail));
         $this->loginUser($this->client, $currentAccount);
+        $this->completeExplicitPasswordStepUp();
 
         $state = $this->startLink($provider);
         $this->completeCallback($provider, $state);
@@ -738,6 +741,21 @@ final class SocialAuthenticationTest extends WebTestCase
         return $this->stateFromResponse();
     }
 
+    private function completeExplicitPasswordStepUp(): void
+    {
+        $this->client->request('GET', '/account/security');
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        $crawler = $this->client->followRedirect();
+        $csrfToken = $crawler->filterXPath('//form[.//input[@name="password"]]//input[@name="_csrf_token"]')->attr('value');
+        self::assertIsString($csrfToken);
+
+        $this->client->request('POST', '/account/reauthenticate', [
+            'password' => self::PASSWORD,
+            '_csrf_token' => $csrfToken,
+        ]);
+        self::assertResponseRedirects('/account/security', Response::HTTP_SEE_OTHER);
+    }
+
     private function stateFromResponse(): string
     {
         $location = $this->client->getResponse()->headers->get('Location');
@@ -765,7 +783,7 @@ final class SocialAuthenticationTest extends WebTestCase
         $account->setWorkflowState(AccountState::Active->value);
         $account->setPasswordHash($this->service(UserPasswordHasherInterface::class)->hashPassword(
             $account,
-            'a sufficiently long social test password',
+            self::PASSWORD,
         ));
         $this->entityManager->persist($account);
         $this->entityManager->flush();

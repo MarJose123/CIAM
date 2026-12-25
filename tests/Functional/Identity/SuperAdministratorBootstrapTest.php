@@ -49,6 +49,9 @@ final class SuperAdministratorBootstrapTest extends WebTestCase
     public function testBootstrapAuditsTheGrantAndSuperadminReceivesOnlyTheMemberDirectoryView(): void
     {
         $account = $this->createAccount(AccountState::Active, 'ROLE_ADMIN');
+        $organizationOwner = $account->getOrganization()->getOwnerAccount();
+        $organizationOwner->markPrimaryEmailVerified(new \DateTimeImmutable());
+        $this->entityManager->flush();
         $command = $this->commandTester();
 
         self::assertSame(Command::SUCCESS, $command->execute(['email' => strtoupper($account->getEmail())]));
@@ -61,7 +64,7 @@ final class SuperAdministratorBootstrapTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString($account->getOrganization()->getOwnerAccount()->getEmail(), (string) $this->client->getResponse()->getContent());
-        self::assertSelectorTextContains('[data-slot="alert-title"]', 'Read-only directory');
+        self::assertSelectorTextContains('[data-slot="alert"][role="status"]', 'Read-only directory');
         self::assertSelectorNotExists('form[action="/admin/accounts/invite"]');
     }
 

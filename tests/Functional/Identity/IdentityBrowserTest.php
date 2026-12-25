@@ -1587,6 +1587,7 @@ final class IdentityBrowserTest extends WebTestCase
             $encryptedSecret = $account->getTotpSecret();
             self::assertIsString($encryptedSecret);
             $secret = $this->service(SecretCipher::class)->decrypt($encryptedSecret);
+            assert($secret !== '');
             $clock = $this->service(ClockInterface::class);
             $code = TOTP::createFromSecret($secret, $clock)->at(max(0, $clock->now()->getTimestamp()));
             $this->resetLimiter('limiter.identity_mfa', (string) $account->getId());

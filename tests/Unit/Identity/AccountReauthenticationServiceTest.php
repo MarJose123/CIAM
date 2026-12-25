@@ -27,6 +27,7 @@ final class AccountReauthenticationServiceTest extends TestCase
             $this->clock,
             $this->passwordHasher,
             $this->webAuthn(),
+            AccountReauthenticationService::SENSITIVE_STEP_UP_SECONDS,
         );
     }
 
@@ -180,7 +181,12 @@ final class AccountReauthenticationServiceTest extends TestCase
             ->method('isPasswordValid')
             ->with($account, 'correct-password')
             ->willReturn(true);
-        $reauthentication = new AccountReauthenticationService($this->clock, $passwordHasher, $this->webAuthn());
+        $reauthentication = new AccountReauthenticationService(
+            $this->clock,
+            $passwordHasher,
+            $this->webAuthn(),
+            AccountReauthenticationService::SENSITIVE_STEP_UP_SECONDS,
+        );
 
         self::assertTrue($reauthentication->completePasswordStepUp($account, 'correct-password', $session));
         self::assertNotSame($oldSessionId, $session->getId());
@@ -192,6 +198,68 @@ final class AccountReauthenticationServiceTest extends TestCase
         self::assertSame($this->clock->now()->getTimestamp(), $state['reauthenticated_at']);
         self::assertSame($this->clock->now()->getTimestamp(), $state['last_activity']);
         self::assertSame($this->clock->now()->getTimestamp(), $state['step_up_at']);
+        self::assertTrue($reauthentication->hasExplicitSensitiveStepUp($account, $session));
+    }
+
+    public function testExplicitSensitiveStepUpExpiresAtTheConfiguredBoundary(): void
+    {
+        $account = $this->account(41, 3);
+        $session = $this->session();
+        $session->start();
+        $passwordHasher = $this->createStub(UserPasswordHasherInterface::class);
+        $passwordHasher->method('isPasswordValid')->willReturn(true);
+        $reauthentication = new AccountReauthenticationService(
+            $this->clock,
+            $passwordHasher,
+            $this->webAuthn(),
+            AccountReauthenticationService::SENSITIVE_STEP_UP_SECONDS,
+        );
+
+        self::assertTrue($reauthentication->completePasswordStepUp($account, 'correct-password', $session));
+        self::assertSame(10800, AccountReauthenticationService::SENSITIVE_STEP_UP_SECONDS);
+
+        $this->clock->modify('+10799 seconds');
+        self::assertTrue($reauthentication->hasExplicitSensitiveStepUp($account, $session));
+
+        $this->clock->modify('+1 second');
+        self::assertFalse($reauthentication->hasExplicitSensitiveStepUp($account, $session));
+    }
+
+    public function testIdleConfirmationDoesNotCreateOrResetAnExplicitStepUp(): void
+    {
+        $account = $this->account(41, 3);
+        $session = $this->session();
+        $session->start();
+        $passwordHasher = $this->createStub(UserPasswordHasherInterface::class);
+        $passwordHasher->method('isPasswordValid')->willReturn(true);
+        $reauthentication = new AccountReauthenticationService(
+            $this->clock,
+            $passwordHasher,
+            $this->webAuthn(),
+            AccountReauthenticationService::SENSITIVE_STEP_UP_SECONDS,
+        );
+        self::assertTrue($reauthentication->bindSuccessfulAuthentication($account, $session));
+
+        $this->clock->modify('+10 minutes');
+        self::assertTrue($reauthentication->completePasswordStepUp(
+            $account,
+            'correct-password',
+            $session,
+            explicitStepUp: false,
+        ));
+        self::assertFalse($reauthentication->hasExplicitSensitiveStepUp($account, $session));
+
+        self::assertTrue($reauthentication->completePasswordStepUp($account, 'correct-password', $session));
+        $stepUpAt = $this->state($session)['step_up_at'];
+        $this->clock->modify('+10 minutes');
+        self::assertTrue($reauthentication->completePasswordStepUp(
+            $account,
+            'correct-password',
+            $session,
+            explicitStepUp: false,
+        ));
+
+        self::assertSame($stepUpAt, $this->state($session)['step_up_at']);
         self::assertTrue($reauthentication->hasExplicitSensitiveStepUp($account, $session));
     }
 
@@ -208,7 +276,12 @@ final class AccountReauthenticationServiceTest extends TestCase
             ->method('verifyAssertion')
             ->with($account, '{"credential":"valid"}')
             ->willReturn(true);
-        $reauthentication = new AccountReauthenticationService($this->clock, $this->passwordHasher, $webAuthn);
+        $reauthentication = new AccountReauthenticationService(
+            $this->clock,
+            $this->passwordHasher,
+            $webAuthn,
+            AccountReauthenticationService::SENSITIVE_STEP_UP_SECONDS,
+        );
 
         self::assertTrue($reauthentication->completeWebAuthnStepUp($account, '{"credential":"valid"}', $session));
         self::assertTrue($reauthentication->hasExplicitSensitiveStepUp($account, $session));
@@ -229,7 +302,12 @@ final class AccountReauthenticationServiceTest extends TestCase
             ->method('isPasswordValid')
             ->with($account, 'wrong-password')
             ->willReturn(false);
-        $reauthentication = new AccountReauthenticationService($this->clock, $passwordHasher, $this->webAuthn());
+        $reauthentication = new AccountReauthenticationService(
+            $this->clock,
+            $passwordHasher,
+            $this->webAuthn(),
+            AccountReauthenticationService::SENSITIVE_STEP_UP_SECONDS,
+        );
 
         self::assertFalse($reauthentication->completePasswordStepUp($account, 'wrong-password', $session));
         self::assertSame($oldSessionId, $session->getId());

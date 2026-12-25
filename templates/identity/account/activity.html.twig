@@ -3,32 +3,26 @@
 {% block title %}Activity History{% endblock %}
 
 {% block account_content %}
-    <div class="mx-auto w-full max-w-3xl space-y-6">
-        <header>
-            <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account</p>
-            <h1 class="text-3xl font-bold tracking-tight text-foreground">Activity History</h1>
-            <p class="mt-2 text-muted-foreground">Recent account security and access changes. This view contains only approved event labels and timestamps.</p>
-        </header>
+    <div class="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
+        {% include 'layout/_page_header.html.twig' with {title: 'Activity History', description: 'Recent account security and access changes. This view contains only approved event labels and timestamps.'} only %}
 
-        <twig:Card role="region" class="gap-0 p-5 sm:p-6" aria-labelledby="activity-history-title">
-            <h2 id="activity-history-title" class="text-xl font-semibold text-foreground">Recent activity</h2>
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="activity-history-title">
+            <h2 id="activity-history-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Recent activity</h2>
             {% if history is not empty %}
                 <ol class="mt-4 divide-y divide-border">
                     {% for item in history %}
-                        <twig:Item as="li" class="flex-col items-start gap-1 rounded-none border-0 px-0 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                        <li class="flex flex-col items-start gap-1 border-b border-border py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                             <p class="font-medium text-foreground">{{ item.label }}</p>
                             <time class="text-sm text-muted-foreground" datetime="{{ item.occurred_at|date('c') }}">{{ item.occurred_at|date('Y-m-d H:i T') }}</time>
-                        </twig:Item>
+                        </li>
                     {% endfor %}
                 </ol>
             {% else %}
-                <twig:Empty class="mt-4 border border-border">
-                    <twig:Empty:Header>
-                        <twig:Empty:Description>No approved account activity is available yet.</twig:Empty:Description>
-                    </twig:Empty:Header>
-                </twig:Empty>
+                <div class="mt-4 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">
+                    <p>No approved account activity is available yet.</p>
+                </div>
             {% endif %}
             <p class="mt-4 text-xs text-muted-foreground">Token values, request payloads, and IP addresses are not displayed.</p>
-        </twig:Card>
+        </section>
     </div>
 {% endblock %}

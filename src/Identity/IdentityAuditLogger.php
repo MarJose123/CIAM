@@ -56,6 +56,7 @@ final readonly class IdentityAuditLogger
         'account.mfa_enrollment_started',
         'account.mfa_enrollment_failed',
         'account.mfa_enabled',
+        'account.mfa_disabled',
         'account.mfa_challenge_failed',
         'account.mfa_challenge_succeeded',
         'account.mfa_recovery_code_used',

@@ -3,47 +3,45 @@
 {% block title %}Sessions{% endblock %}
 
 {% block account_content %}
-    <div class="mx-auto w-full max-w-3xl space-y-6">
-        <header>
-            <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account</p>
-            <h1 class="text-3xl font-bold tracking-tight text-foreground">Sessions</h1>
-            <p class="mt-2 text-muted-foreground">Review browser sessions and sign out devices you no longer use. Country and network labels are approximate.</p>
+    <div class="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
+        <div class="space-y-3">
+            {% include 'layout/_page_header.html.twig' with {title: 'Sessions', description: 'Review browser sessions and sign out devices you no longer use. Country and network labels are approximate.'} only %}
             <p class="mt-2 text-xs text-muted-foreground">This product includes GeoLite Data created by MaxMind, available from <a href="https://www.maxmind.com" rel="noopener noreferrer" class="underline underline-offset-4">https://www.maxmind.com</a>.</p>
-        </header>
+        </div>
 
         {% if error|default(null) %}
-            <twig:Alert variant="destructive">{{ error }}</twig:Alert>
+            <div data-slot="alert" role="alert" aria-atomic="true" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>
         {% endif %}
         {% for message in app.flashes('status') %}
-            <twig:Alert variant="info">{{ message }}</twig:Alert>
+            <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">{{ message }}</div>
         {% endfor %}
 
         {% if sessions|length > 1 and password_step_up_available %}
-            <twig:Card role="region" class="gap-0 p-5 sm:p-6" aria-labelledby="revoke-other-sessions-title">
-                <h2 id="revoke-other-sessions-title" class="text-xl font-semibold text-foreground">Sign out other sessions</h2>
+            <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="revoke-other-sessions-title">
+                <h2 id="revoke-other-sessions-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Sign out other sessions</h2>
                 <p class="mt-2 text-sm text-muted-foreground">This keeps your current device signed in and revokes all other tracked browser sessions. Confirm with your current password.</p>
-                <twig:Form method="post" action="{{ path('account_settings_sessions_revoke_others') }}" class="mt-5 space-y-4">
-                    <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token('account_sessions_revoke_others') }}" />
-                    <twig:Field>
-                        <twig:Field:Label for="sessions-revoke-password">Current password</twig:Field:Label>
-                        <twig:Input id="sessions-revoke-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required />
-                    </twig:Field>
-                    <twig:Button variant="destructive" class="min-h-11" type="submit">Sign out other sessions</twig:Button>
-                </twig:Form>
-            </twig:Card>
+                <form data-slot="form" method="post" action="{{ path('account_settings_sessions_revoke_others') }}" class="mt-5 space-y-4">
+                    <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_sessions_revoke_others') }}">
+                    <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                        <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="sessions-revoke-password">Current password</label>
+                        <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="sessions-revoke-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+                    </div>
+                    <button data-slot="button" data-variant="destructive" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-notice-error-border bg-notice-error-background px-4 py-2 text-sm font-semibold text-notice-error-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Sign out other sessions</button>
+                </form>
+            </section>
         {% endif %}
 
-        <twig:Card role="region" class="gap-0 p-5 sm:p-6" aria-labelledby="active-sessions-title">
-            <h2 id="active-sessions-title" class="text-xl font-semibold text-foreground">Active browser sessions</h2>
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="active-sessions-title">
+            <h2 id="active-sessions-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Active browser sessions</h2>
             {% if sessions is not empty %}
                 <ul class="mt-4 space-y-4">
                     {% for session_view in sessions %}
-                        <twig:Item as="li" variant="outline" class="p-4 sm:p-5">
+                        <li class="rounded-lg border border-border bg-surface p-4 sm:p-5">
                             <div class="flex w-full flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                                 <div class="min-w-0 space-y-2">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <h3 class="font-semibold text-foreground">{{ session_view.session.deviceType|capitalize }} · {{ session_view.session.browser|capitalize }} · {{ session_view.session.platform|capitalize }}</h3>
-                                        {% if session_view.current %}<twig:Badge variant="secondary">This device</twig:Badge>{% endif %}
+                                        {% if session_view.current %}<span data-slot="badge" class="inline-flex min-h-7 items-center rounded-full border border-border bg-surface-muted px-3 text-xs font-medium text-foreground">This device</span>{% endif %}
                                     </div>
                                     <p class="break-words text-sm text-muted-foreground">
                                         {% if session_view.session.countryName %}{{ session_view.session.countryName }}{% if session_view.session.countryCode %} ({{ session_view.session.countryCode }}){% endif %}{% else %}Unknown country{% endif %}
@@ -55,25 +53,25 @@
                                     </dl>
                                 </div>
                                 {% if not session_view.current and password_step_up_available %}
-                                    <twig:Form method="post" action="{{ path('account_settings_session_revoke', {sessionId: session_view.session.id}) }}" class="w-full space-y-3 sm:w-56">
-                                        <twig:Input type="hidden" name="_csrf_token" value="{{ csrf_token('account_session_revoke') }}" />
-                                        <twig:Field>
-                                            <twig:Field:Label for="session-revoke-password-{{ session_view.session.id }}">Current password</twig:Field:Label>
-                                            <twig:Input id="session-revoke-password-{{ session_view.session.id }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required />
-                                        </twig:Field>
-                                        <twig:Button variant="outline" class="min-h-11 w-full" type="submit">Revoke session</twig:Button>
-                                    </twig:Form>
+                                    <form data-slot="form" method="post" action="{{ path('account_settings_session_revoke', {sessionId: session_view.session.id}) }}" class="w-full space-y-3 sm:w-56">
+                                        <input data-slot="input" type="hidden" name="_csrf_token" value="{{ csrf_token('account_session_revoke') }}">
+                                        <div role="group" data-slot="field" data-orientation="vertical" class="group/field flex w-full flex-col gap-2">
+                                            <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="session-revoke-password-{{ session_view.session.id }}">Current password</label>
+                                            <input data-slot="input" class="min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" id="session-revoke-password-{{ session_view.session.id }}" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+                                        </div>
+                                        <button data-slot="button" data-variant="destructive" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Revoke session</button>
+                                    </form>
                                 {% endif %}
                             </div>
-                        </twig:Item>
+                        </li>
                     {% endfor %}
                 </ul>
             {% else %}
-                <twig:Empty class="mt-4 border border-border">No active browser sessions are recorded.</twig:Empty>
+                <p class="mt-4 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No active browser sessions are recorded.</p>
             {% endif %}
             {% if not password_step_up_available %}
-                <twig:Alert variant="info" class="mt-4">Remote revocation requires a current local password. This account does not currently have one.</twig:Alert>
+                <div data-slot="alert" role="status" aria-atomic="true" class="mt-4 rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">Remote revocation requires a current local password. This account does not currently have one.</div>
             {% endif %}
-        </twig:Card>
+        </section>
     </div>
 {% endblock %}

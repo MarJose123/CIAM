@@ -20,7 +20,7 @@ export default class extends Controller {
         this.#pressedOutside = this.#isOutside(event);
     };
 
-    // Listened to here rather than through actions, so that Dialog, Sheet and Drawer all get them.
+    // Listen directly so all native dialogs share these event handlers.
     dialogTargetConnected(dialog) {
         dialog.addEventListener('command', this.#onCommand);
         dialog.addEventListener('cancel', this.#onCancel);

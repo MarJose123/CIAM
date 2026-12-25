@@ -229,6 +229,7 @@ test('enforces account and admin idle boundaries, activity refresh, and tab resu
     await advanceServerClock(page, 1);
     await page.clock.fastForward(1_000);
     await expect(page.getByRole('heading', { name: 'Confirm your identity' })).toBeVisible();
+    await expect(page.locator('#account-sidebar')).toHaveCount(0);
     await expect(page.getByRole('form', { name: 'Confirm your identity' })).toHaveAttribute('data-turbo', 'false');
 
     const requestCountBeforeStepUp = protectedRequests.length;

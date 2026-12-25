@@ -1,0 +1,7 @@
+{%- for attribute, value in attributes -%}
+    {%- if value is same as(true) -%}
+        {{- (' ' ~ attribute|e('html'))|raw -}}
+    {%- elseif value is not same as(false) and value is not same as(null) -%}
+        {{- (' ' ~ attribute|e('html') ~ '="' ~ value|e('html') ~ '"')|raw -}}
+    {%- endif -%}
+{%- endfor -%}

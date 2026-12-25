@@ -22,6 +22,14 @@ final readonly class AccountReauthenticationSubscriber implements EventSubscribe
 {
     private const ACTIVITY_ATTRIBUTE = '_account_reauthentication_activity';
     private const SESSION_ID_ATTRIBUTE = '_account_tracked_session_id';
+    private const EXPLICIT_STEP_UP_ROUTES = [
+        'account_settings_security',
+        'browser_identity_mfa_enrollment',
+        'account_settings_sessions',
+        'account_connected_applications',
+        'browser_identity_mfa_enrollment_start',
+        'browser_identity_social_link_start',
+    ];
 
     public function __construct(
         private AccountReauthenticationService $reauthentication,
@@ -90,6 +98,15 @@ final readonly class AccountReauthenticationSubscriber implements EventSubscribe
         }
 
         if (!$this->reauthentication->isProtectedPath($path) || $this->reauthentication->isExemptPath($path)) {
+            return;
+        }
+
+        if (
+            in_array($request->attributes->get('_route'), self::EXPLICIT_STEP_UP_ROUTES, true)
+            && !$this->reauthentication->hasExplicitSensitiveStepUp($account, $session)
+        ) {
+            $this->requireStepUp($event, explicitStepUp: true);
+
             return;
         }
 
@@ -188,11 +205,15 @@ final readonly class AccountReauthenticationSubscriber implements EventSubscribe
         $this->reauthentication->recordNavigationActivity($account, $request->getSession(), $activity);
     }
 
-    private function requireStepUp(RequestEvent $event): void
+    private function requireStepUp(RequestEvent $event, bool $explicitStepUp = false): void
     {
         $request = $event->getRequest();
         $session = $request->getSession();
         $session->remove(AccountReauthenticationService::RETURN_PATH_KEY);
+        $session->remove(AccountReauthenticationService::EXPLICIT_STEP_UP_KEY);
+        if ($explicitStepUp) {
+            $session->set(AccountReauthenticationService::EXPLICIT_STEP_UP_KEY, true);
+        }
 
         if ($request->isMethod('GET')) {
             $session->set(

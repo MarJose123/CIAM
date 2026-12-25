@@ -3,13 +3,13 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block body %}
-    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
+    <section data-slot="card" data-size="spacious" role="region" class="mx-auto w-full max-w-2xl rounded-xl border border-border bg-surface p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account status</p>
         <h1 id="page-title" class="mb-5 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{{ title }}</h1>
-        <twig:Alert variant="info">
-            <twig:Alert:Title>Link status</twig:Alert:Title>
-            <twig:Alert:Description>{{ message }} Use the link below to return to sign in.</twig:Alert:Description>
-        </twig:Alert>
-        <p class="mb-0 mt-7 text-center text-sm"><twig:Button as="a" variant="link" class="min-h-11 px-0" href="{{ path('browser_identity_signin') }}">Return to sign in</twig:Button></p>
-    </twig:Card>
+        <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">
+            <p data-slot="alert-title" class="font-semibold">Link status</p>
+            <div data-slot="alert-description">{{ message }} Use the link below to return to sign in.</div>
+        </div>
+        <p class="mb-0 mt-7 text-center text-sm"><a class="inline-flex min-h-11 items-center px-0 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('browser_identity_signin') }}">Return to sign in</a></p>
+    </section>
 {% endblock %}

@@ -3,15 +3,15 @@
 {% block title %}Reset your password{% endblock %}
 
 {% block body %}
-    <twig:Card role="region" class="mx-auto w-full max-w-2xl gap-0 p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
+    <section data-slot="card" data-size="spacious" role="region" class="mx-auto w-full max-w-2xl rounded-xl border border-border bg-surface p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account recovery</p>
         <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Set a new password</h1>
         <p class="mb-7 text-muted-foreground">Choose a new password to secure your account. Recovery links can be used only once.</p>
         {% if rate_limited %}
-            <twig:Alert variant="destructive" class="notice notice-error my-5">
-                <twig:Alert:Title>Password reset temporarily unavailable</twig:Alert:Title>
-                <twig:Alert:Description>Too many attempts were made. Wait a few minutes before trying again.</twig:Alert:Description>
-            </twig:Alert>
+            <div data-slot="alert" role="alert" aria-atomic="true" class="my-5 rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">
+                <p data-slot="alert-title" class="font-semibold">Password reset temporarily unavailable</p>
+                <div data-slot="alert-description">Too many attempts were made. Wait a few minutes before trying again.</div>
+            </div>
         {% endif %}
         {% set form_attributes = form.vars.attr|merge({
             method: form.vars.method|lower,
@@ -23,7 +23,7 @@
             novalidate: true,
             'aria-labelledby': 'page-title',
         }) %}
-        <twig:Form {{ ...form_attributes }}>
+        <form data-slot="form"{% include 'identity/_attributes.html.twig' with {attributes: form_attributes} only %}>
             {{ form_errors(form) }}
             {{ form_errors(form._token) }}
             {% set password = form.password.vars %}
@@ -41,14 +41,14 @@
                 required: password.required,
                 'aria-invalid': password.errors|length > 0 ? 'true' : false,
                 'aria-describedby': password_described_by,
-                class: ('min-h-12 rounded-lg bg-background px-4 py-3 pr-14 text-base shadow-xs ' ~ (password.attr.class|default('')))|tailwind_merge,
+                class: ('min-h-12 w-full min-w-0 rounded-lg border border-control-border bg-control-background px-3 py-2 pr-14 text-base text-foreground placeholder:text-control-placeholder hover:border-control-border-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:bg-control-disabled-background disabled:text-control-disabled-foreground aria-invalid:border-notice-error-border aria-invalid:ring-3 aria-invalid:ring-notice-error-border/20 ' ~ (password.attr.class|default('')))|trim,
             }) %}
-            <twig:Field data-invalid="{{ password.errors|length > 0 ? 'true' : 'false' }}">
-                <twig:Field:Label for="{{ password.id }}">{{ password.label }}</twig:Field:Label>
-                <twig:Field:Description id="{{ password.id }}_help">{{ password.help }}</twig:Field:Description>
+            <div role="group" data-slot="field" data-orientation="vertical" data-invalid="{{ password.errors|length > 0 ? 'true' : 'false' }}" class="group/field flex w-full flex-col gap-2">
+                <label data-slot="field-label" class="inline-flex min-h-11 w-full items-center gap-2 text-sm font-medium leading-none text-foreground" for="{{ password.id }}">{{ password.label }}</label>
+                <p data-slot="field-description" id="{{ password.id }}_help" class="text-sm text-muted-foreground">{{ password.help }}</p>
                 <div class="relative">
-                    <twig:Input type="password" {{ ...password_attributes }} />
-                    <twig:Button size="icon" variant="ghost" class="absolute inset-y-0 right-0 min-h-12 min-w-12 rounded-r-lg text-muted-foreground" type="button" data-password-toggle aria-controls="{{ password.id }}" aria-label="Show password" aria-pressed="false">
+                    <input data-slot="input" type="password"{% include 'identity/_attributes.html.twig' with {attributes: password_attributes} only %}>
+                    <button data-slot="button" data-variant="ghost" class="absolute inset-y-0 right-0 inline-flex min-h-12 min-w-12 items-center justify-center rounded-r-lg bg-transparent text-muted-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" data-password-toggle aria-controls="{{ password.id }}" aria-label="Show password" aria-pressed="false">
                         <svg class="size-5" data-password-icon="show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true" focusable="false">
                             <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/>
                             <circle cx="12" cy="12" r="2.5"/>
@@ -58,16 +58,16 @@
                             <circle cx="12" cy="12" r="2.5"/>
                             <path d="m3 3 18 18"/>
                         </svg>
-                    </twig:Button>
+                    </button>
                 </div>
                 {{ form_errors(form.password) }}
-            </twig:Field>
+            </div>
             {% do form.password.setRendered() %}
             {% set token = form._token.vars %}
             {% set token_attributes = token.attr|merge({id: token.id, name: token.full_name, value: token.value, disabled: token.disabled, required: token.required}) %}
-            <twig:Input type="hidden" {{ ...token_attributes }} />
+            <input data-slot="input" type="hidden"{% include 'identity/_attributes.html.twig' with {attributes: token_attributes} only %}>
             {% do form._token.setRendered() %}
-            <twig:Button class="min-h-12 w-full" type="submit">Reset password</twig:Button>
-        </twig:Form>
-    </twig:Card>
+            <button data-slot="button" data-variant="default" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="submit">Reset password</button>
+        </form>
+    </section>
 {% endblock %}

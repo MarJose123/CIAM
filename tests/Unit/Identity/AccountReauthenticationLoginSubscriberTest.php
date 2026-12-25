@@ -37,6 +37,7 @@ final class AccountReauthenticationLoginSubscriberTest extends TestCase
             $clock,
             $this->createStub(UserPasswordHasherInterface::class),
             $this->createStub(WebAuthnAuthentication::class),
+            AccountReauthenticationService::SENSITIVE_STEP_UP_SECONDS,
         );
         $subscriber = new AccountReauthenticationLoginSubscriber($reauthentication);
 

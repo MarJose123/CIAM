@@ -7,11 +7,16 @@ namespace App\Tests\Functional\Identity;
 use App\Entity\LocalAccount;
 use App\Identity\AccountReauthenticationService;
 use App\Identity\AccountState;
+use App\Identity\SocialProviderConfiguration;
 use App\Identity\WebAuthnAuthentication;
 use App\Tests\Support\AuthenticatedAccountTestLogin;
+use App\Tests\Support\FakeOAuth2Provider;
 use App\Tests\Support\OrganizationAccountFixture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
 use Doctrine\ORM\EntityManagerInterface;
+use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
+use KnpU\OAuth2ClientBundle\Client\OAuth2Client;
+use League\OAuth2\Client\Provider\ResourceOwnerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -77,6 +82,20 @@ final class AccountReauthenticationTest extends WebTestCase
         self::assertSame('post', $form->attr('method'));
         self::assertCount(1, $form->filter('input[name="_csrf_token"]'));
         self::assertCount(1, $form->filter('input[name="password"]'));
+    }
+
+    public function testDashboardSkipLinkTargetsMainContentOutsideTheSidebar(): void
+    {
+        $account = $this->createAccount();
+        $this->signIn($account);
+
+        $crawler = $this->client->request('GET', '/account');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('a.skip-link[href="#main-content"]'));
+        self::assertCount(1, $crawler->filter('main#main-content'));
+        self::assertCount(1, $crawler->filter('aside[aria-label="Account sections"]'));
+        self::assertCount(0, $crawler->filter('main#main-content aside'));
     }
 
     public function testTestClockFixtureRequiresAdministratorRole(): void
@@ -364,6 +383,171 @@ final class AccountReauthenticationTest extends WebTestCase
         self::assertResponseRedirects('/account?section=security', 303);
     }
 
+    public function testSensitivePagesRequireExplicitStepUpWhenIdleSessionIsFresh(): void
+    {
+        $account = $this->createAccount();
+        $this->signIn($account);
+
+        foreach ([
+            '/account/security',
+            '/account/mfa',
+            '/account/sessions',
+            '/account/applications',
+        ] as $path) {
+            $this->client->request('GET', $path);
+            self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        }
+
+        $session = $this->client->getRequest()->getSession();
+        self::assertSame('/account/applications', $session->get(AccountReauthenticationService::RETURN_PATH_KEY));
+        self::assertTrue($this->service(AccountReauthenticationService::class)->isFresh($account, $session));
+        self::assertFalse($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp($account, $session));
+
+        $this->client->request('GET', '/account/reauthenticate');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('An identity check is required before you continue.', (string) $this->client->getResponse()->getContent());
+        self::assertCount(1, $this->client->getCrawler()->filterXPath('//form[.//input[@name="password"]]'));
+    }
+
+    public function testExplicitStepUpAllowsSensitivePagesAndPostActionsWithoutPrematureEffects(): void
+    {
+        $account = $this->createAccount();
+        $this->signIn($account);
+        $this->configureGoogleProvider();
+        $mfaCsrfToken = $this->csrfToken('mfa_enrollment_start');
+        $socialCsrfToken = $this->csrfToken('social_link_google');
+
+        $this->client->request('POST', '/account/mfa/enroll', ['_csrf_token' => $mfaCsrfToken]);
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        self::assertNull($account->getTotpSecret());
+
+        $this->client->request('POST', '/account/social/google', ['_csrf_token' => $socialCsrfToken]);
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        self::assertArrayNotHasKey('identity.social_auth_flows', $this->client->getRequest()->getSession()->all());
+
+        $this->submitChallenge(self::PASSWORD, $this->challengeCsrfToken());
+        self::assertResponseRedirects('/account', Response::HTTP_SEE_OTHER);
+        self::assertTrue($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp(
+            $account,
+            $this->client->getRequest()->getSession(),
+        ));
+
+        foreach ([
+            '/account/security',
+            '/account/mfa',
+            '/account/sessions',
+            '/account/applications',
+        ] as $path) {
+            $this->client->request('GET', $path);
+            self::assertResponseIsSuccessful();
+        }
+
+        $this->client->request('POST', '/account/mfa/enroll', ['_csrf_token' => $this->csrfToken('mfa_enrollment_start')]);
+        self::assertResponseIsSuccessful();
+        self::assertNotNull($account->getTotpSecret());
+
+        $this->client->request('POST', '/account/social/google', ['_csrf_token' => $this->csrfToken('social_link_google')]);
+        self::assertResponseRedirects();
+        self::assertArrayHasKey('identity.social_auth_flows', $this->client->getRequest()->getSession()->all());
+    }
+
+    public function testNonRecommendedAccountPageStillRequiresOnlyIdleFreshness(): void
+    {
+        $account = $this->createAccount();
+        $this->signIn($account);
+
+        $this->client->request('GET', '/account/settings');
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->service(AccountReauthenticationService::class)->isFresh(
+            $account,
+            $this->client->getRequest()->getSession(),
+        ));
+        self::assertFalse($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp(
+            $account,
+            $this->client->getRequest()->getSession(),
+        ));
+    }
+
+    public function testExplicitStepUpReturnsToRequestedSafeSensitivePage(): void
+    {
+        $account = $this->createAccount();
+        $this->signIn($account);
+
+        $this->client->request('GET', '/account/security?section=passkeys');
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+
+        $this->submitChallenge(self::PASSWORD, $this->challengeCsrfToken());
+
+        self::assertResponseRedirects('/account/security?section=passkeys', Response::HTTP_SEE_OTHER);
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSame('/account/security?section=passkeys', $this->client->getRequest()->getRequestUri());
+    }
+
+    public function testExpiredExplicitStepUpIsRequiredWhileIdleSessionRemainsFresh(): void
+    {
+        self::assertSame(10800, AccountReauthenticationService::SENSITIVE_STEP_UP_SECONDS);
+        $account = $this->createAccount();
+        $this->signIn($account);
+
+        $this->client->request('GET', '/account/security');
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        $this->submitChallenge(self::PASSWORD, $this->challengeCsrfToken());
+        self::assertTrue($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp(
+            $account,
+            $this->client->getRequest()->getSession(),
+        ));
+
+        $csrfToken = $this->challengeCsrfToken();
+        for ($i = 0; $i < 19; ++$i) {
+            $this->clock->modify('+9 minutes');
+            $this->refreshIdleActivity($csrfToken);
+        }
+        $this->clock->modify('+539 seconds');
+        $this->refreshIdleActivity($csrfToken);
+
+        $this->client->request('GET', '/account/security');
+        self::assertResponseIsSuccessful();
+
+        $this->clock->modify('+1 second');
+        $this->client->request('GET', '/account/security');
+
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        self::assertTrue($this->service(AccountReauthenticationService::class)->isFresh(
+            $account,
+            $this->client->getRequest()->getSession(),
+        ));
+        self::assertFalse($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp(
+            $account,
+            $this->client->getRequest()->getSession(),
+        ));
+    }
+
+    public function testIdleReauthenticationDoesNotGrantOrResetSensitiveStepUp(): void
+    {
+        $account = $this->createAccount();
+        $this->signIn($account);
+
+        $this->client->request('GET', '/account/security');
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        $this->submitChallenge(self::PASSWORD, $this->challengeCsrfToken());
+        $confirmedAt = $this->sessionState()['step_up_at'];
+
+        $this->clock->modify('+10 minutes');
+        $this->client->request('GET', '/account');
+        self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
+        $this->submitChallenge(self::PASSWORD, $this->challengeCsrfToken());
+
+        self::assertResponseRedirects('/account', Response::HTTP_SEE_OTHER);
+        self::assertSame($confirmedAt, $this->sessionState()['step_up_at']);
+        self::assertTrue($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp(
+            $account,
+            $this->client->getRequest()->getSession(),
+        ));
+    }
+
     public function testExpiredProtectedPostIsBlockedAndNeverReplayed(): void
     {
         $account = $this->createAccount();
@@ -380,6 +564,10 @@ final class AccountReauthenticationTest extends WebTestCase
         $this->submitChallenge(self::PASSWORD, $this->challengeCsrfToken());
         self::assertResponseRedirects('/account', 303);
         self::assertSame('Original display name', $account->getDisplayName());
+        self::assertFalse($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp(
+            $account,
+            $this->client->getRequest()->getSession(),
+        ));
     }
 
     public function testAdminAccountRoutesAreAlsoProtected(): void
@@ -765,6 +953,19 @@ final class AccountReauthenticationTest extends WebTestCase
         ]);
     }
 
+    private function refreshIdleActivity(string $csrfToken): void
+    {
+        $origin = $this->client->getRequest()->getSchemeAndHttpHost();
+        $this->client->request('POST', '/account/reauthenticate/activity', [
+            '_csrf_token' => $csrfToken,
+        ], server: [
+            'HTTP_ORIGIN' => $origin,
+            'HTTP_SEC_FETCH_SITE' => 'same-origin',
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NO_CONTENT);
+    }
+
     private function profileCsrfToken(): string
     {
         $request = Request::create('/');
@@ -781,6 +982,46 @@ final class AccountReauthenticationTest extends WebTestCase
         } finally {
             $requestStack->pop();
         }
+    }
+
+    private function csrfToken(string $tokenId): string
+    {
+        $request = Request::create('/');
+        $session = $this->client->getSession();
+        self::assertNotNull($session);
+        $request->setSession($session);
+        $requestStack = $this->service(RequestStack::class);
+        $requestStack->push($request);
+        try {
+            $token = $this->service(CsrfTokenManagerInterface::class)->getToken($tokenId)->getValue();
+            $session->save();
+
+            return $token;
+        } finally {
+            $requestStack->pop();
+        }
+    }
+
+    private function configureGoogleProvider(): void
+    {
+        static::getContainer()->set(SocialProviderConfiguration::class, new SocialProviderConfiguration([
+            'google' => [
+                'enabled' => true,
+                'client_id' => 'test-client-id',
+                'client_secret' => 'test-client-secret',
+            ],
+        ]));
+
+        $client = new OAuth2Client(
+            new FakeOAuth2Provider(
+                $this->createStub(ResourceOwnerInterface::class),
+                'https://identity.example.test/login/social/google/callback',
+            ),
+            $this->service(RequestStack::class),
+        );
+        $registry = $this->createStub(ClientRegistry::class);
+        $registry->method('getClient')->willReturnMap([['google', $client]]);
+        static::getContainer()->set(ClientRegistry::class, $registry);
     }
 
     private function postProfile(string $displayName, string $csrfToken): void

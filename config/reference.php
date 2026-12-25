@@ -1725,32 +1725,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ignore_cookie_domain_errors?: bool|Param, // Render nothing and log a warning, instead of failing, when the authorization cookie of a private stream source cannot be created because the page is served on another domain than the hub // Default: false
  *     },
  * }
- * @psalm-type UxToolkitConfig = array{
- *     components?: array{ // Where "ux:install" installs the Twig components of recipes.
- *         dir?: scalar|Param|null, // The directory TwigComponent loads anonymous components from, relative to the project directory. It must match your configuration: the Twig "default_path" followed by the TwigComponent "anonymous_template_directory". // Default: "templates/components"
- *         subdirectory?: scalar|Param|null, // A subdirectory of "dir" to install the components in. Their names get it as a prefix, which the installer adds to the copied files, e.g. "<twig:ui:Button>" for "ui". // Default: null
- *     },
- *     controllers?: array{ // Where "ux:install" installs the Stimulus controllers of recipes.
- *         dir?: scalar|Param|null, // The directory your Stimulus setup loads controllers from, relative to the project directory. It must match your configuration: an entry of "stimulus.controller_paths" with AssetMapper, the "controllersDir" option with Reprise, or the directory passed to "require.context()" with Webpack Encore. // Default: "assets/controllers"
- *         subdirectory?: scalar|Param|null, // A subdirectory of "dir" to install the controllers in. Their identifiers get it as a prefix, which the installer adds to the copied files, e.g. "ui--dialog" for "ui". // Default: null
- *     },
- *     preview?: bool|array{ // Wires the preview assets of kits into AssetMapper, Tailwind and the importmap.
- *         enabled?: bool|Param, // Resolved at compile time // Default: false
- *         kits?: list<scalar|Param|null>,
- *         importmap_aliases?: array<array<scalar|Param|null>>,
- *     },
- * }
- * @psalm-type TwigComponentConfig = array{
- *     defaults?: array<Param|string|array{ // Default: []
- *         template_directory?: scalar|Param|null, // Default: "components"
- *         name_prefix?: scalar|Param|null, // Default: ""
- *     }>,
- *     anonymous_template_directory?: scalar|Param|null, // Defaults to `components`
- *     profiler?: bool|array{ // Enables the profiler for Twig Component
- *         enabled?: bool|Param, // Default: "%kernel.debug%"
- *         collect_components?: bool|Param, // Collect components instances // Default: true
- *     },
- * }
  * @psalm-type WebpackEncoreConfig = array{
  *     output_path?: scalar|Param|null, // The path where Encore is building the assets - i.e. Encore.setOutputPath()
  *     crossorigin?: false|"anonymous"|"use-credentials"|Param, // crossorigin value when Encore.enableIntegrityHashes() is used, can be false (default), anonymous or use-credentials // Default: false
@@ -1760,11 +1734,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     builds?: array<scalar|Param|null>,
  *     script_attributes?: array<scalar|Param|null>,
  *     link_attributes?: array<scalar|Param|null>,
- * }
- * @psalm-type TalesFromADevTwigExtraTailwindConfig = array{
- *     tailwind_merge?: array{
- *         additional_configuration?: mixed, // Default: []
- *     },
  * }
  * @psalm-type TwigExtraConfig = array{
  *     cache?: bool|array{
@@ -1864,9 +1833,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     ajgarlag_openid_connect_provider?: AjgarlagOpenidConnectProviderConfig,
  *     stimulus?: StimulusConfig,
  *     turbo?: TurboConfig,
- *     twig_component?: TwigComponentConfig,
  *     webpack_encore?: WebpackEncoreConfig,
- *     tales_from_a_dev_twig_extra_tailwind?: TalesFromADevTwigExtraTailwindConfig,
  *     twig_extra?: TwigExtraConfig,
  *     ux_icons?: UxIconsConfig,
  *     "when@dev"?: array{
@@ -1898,10 +1865,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ajgarlag_openid_connect_provider?: AjgarlagOpenidConnectProviderConfig,
  *         stimulus?: StimulusConfig,
  *         turbo?: TurboConfig,
- *         ux_toolkit?: UxToolkitConfig,
- *         twig_component?: TwigComponentConfig,
  *         webpack_encore?: WebpackEncoreConfig,
- *         tales_from_a_dev_twig_extra_tailwind?: TalesFromADevTwigExtraTailwindConfig,
  *         twig_extra?: TwigExtraConfig,
  *         ux_icons?: UxIconsConfig,
  *     },
@@ -1933,9 +1897,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ajgarlag_openid_connect_provider?: AjgarlagOpenidConnectProviderConfig,
  *         stimulus?: StimulusConfig,
  *         turbo?: TurboConfig,
- *         twig_component?: TwigComponentConfig,
  *         webpack_encore?: WebpackEncoreConfig,
- *         tales_from_a_dev_twig_extra_tailwind?: TalesFromADevTwigExtraTailwindConfig,
  *         twig_extra?: TwigExtraConfig,
  *         ux_icons?: UxIconsConfig,
  *     },
@@ -1968,9 +1930,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ajgarlag_openid_connect_provider?: AjgarlagOpenidConnectProviderConfig,
  *         stimulus?: StimulusConfig,
  *         turbo?: TurboConfig,
- *         twig_component?: TwigComponentConfig,
  *         webpack_encore?: WebpackEncoreConfig,
- *         tales_from_a_dev_twig_extra_tailwind?: TalesFromADevTwigExtraTailwindConfig,
  *         twig_extra?: TwigExtraConfig,
  *         ux_icons?: UxIconsConfig,
  *     },

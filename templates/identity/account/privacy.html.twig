@@ -3,47 +3,39 @@
 {% block title %}Privacy{% endblock %}
 
 {% block account_content %}
-    <div class="mx-auto w-full max-w-3xl space-y-6">
-        <header>
-            <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account</p>
-            <h1 class="text-3xl font-bold tracking-tight text-foreground">Privacy</h1>
-            <p class="mt-2 text-muted-foreground">Review the legal consent recorded for this account.</p>
-        </header>
+    <div class="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
+        {% include 'layout/_page_header.html.twig' with {title: 'Privacy', description: 'Review the legal consent recorded for this account.'} only %}
 
-        <twig:Card role="region" class="gap-0 p-5 sm:p-6" aria-labelledby="consent-title">
-            <h2 id="consent-title" class="text-xl font-semibold text-foreground">Recorded consent</h2>
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="consent-title">
+            <h2 id="consent-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Recorded consent</h2>
             {% if consent %}
-                <dl class="mt-5 grid gap-6">
-                    <twig:Item variant="outline" class="flex-col items-start p-4">
+                <dl class="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div class="min-w-0 rounded-lg border border-border bg-surface-muted p-4">
                         <dt class="font-medium text-foreground">Terms of service</dt>
                         <dd class="mt-2 space-y-1 break-words text-sm text-muted-foreground">
                             <p>Policy: {{ consent.termsPolicyIdentifier }}</p>
                             <p>Version: {{ consent.termsPolicyVersion }}</p>
                             <p>Accepted: <time datetime="{{ consent.termsAcceptedAt|date('c') }}">{{ consent.termsAcceptedAt|date('Y-m-d H:i:s T') }}</time></p>
                         </dd>
-                    </twig:Item>
-                    <twig:Item variant="outline" class="flex-col items-start p-4">
+                    </div>
+                    <div class="min-w-0 rounded-lg border border-border bg-surface-muted p-4">
                         <dt class="font-medium text-foreground">Privacy policy</dt>
                         <dd class="mt-2 space-y-1 break-words text-sm text-muted-foreground">
                             <p>Policy: {{ consent.privacyPolicyIdentifier }}</p>
                             <p>Version: {{ consent.privacyPolicyVersion }}</p>
                             <p>Accepted: <time datetime="{{ consent.privacyAcceptedAt|date('c') }}">{{ consent.privacyAcceptedAt|date('Y-m-d H:i:s T') }}</time></p>
                         </dd>
-                    </twig:Item>
+                    </div>
                 </dl>
             {% else %}
-                <twig:Empty class="mt-4 border border-border">
-                    <twig:Empty:Header>
-                        <twig:Empty:Description>No legal consent record is available for this account.</twig:Empty:Description>
-                    </twig:Empty:Header>
-                </twig:Empty>
+                <p class="mt-4 rounded-lg border border-border bg-surface-muted p-6 text-center text-sm text-muted-foreground">No legal consent record is available for this account.</p>
             {% endif %}
             <p class="mt-5 text-sm text-muted-foreground">This page displays the account’s stored record only; it does not change consent or policy settings.</p>
-        </twig:Card>
+        </section>
 
-        <twig:Card role="region" class="gap-0 p-5 sm:p-6" aria-labelledby="geoip-privacy-title">
-            <h2 id="geoip-privacy-title" class="text-xl font-semibold text-foreground">Approximate network information</h2>
+        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="geoip-privacy-title">
+            <h2 id="geoip-privacy-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Approximate network information</h2>
             <p class="mt-2 text-sm text-muted-foreground">When country rules are active or session history records a sign-in, the connecting IP address may be sent to ipquery.io, then IPinfo if needed. If external lookups are unavailable, the configured local MaxMind GeoLite2 database may be used. Only approximate country and network labels are retained; raw IP addresses, city-level locations, and coordinates are not stored in session history.</p>
-        </twig:Card>
+        </section>
     </div>
 {% endblock %}

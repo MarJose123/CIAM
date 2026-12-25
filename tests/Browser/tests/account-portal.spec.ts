@@ -129,6 +129,18 @@ test('serves active account routes and reflects selection in accessible navigati
         { name: 'Connected applications', href: '/account/applications', route: '/account/applications', heading: 'Connected applications' },
     ];
     await expect(navigation.getByRole('link')).toHaveCount(sections.length);
+    const groups = [
+        { name: 'Profile & preferences', links: ['Profile', 'Settings'] },
+        { name: 'Sign-in & security', links: ['Multi-factor authentication', 'Security', 'Sessions'] },
+        { name: 'Privacy & access', links: ['Privacy', 'Activity History', 'Connected applications'] },
+    ];
+    for (const group of groups) {
+        const groupNavigation = navigation.getByRole('group', { name: group.name });
+        await expect(groupNavigation.getByRole('link')).toHaveCount(group.links.length);
+        for (const link of group.links) {
+            await expect(groupNavigation.getByRole('link', { name: link, exact: true })).toBeVisible();
+        }
+    }
 
     for (const section of sections) {
         const response = await page.goto(section.route);
@@ -136,6 +148,12 @@ test('serves active account routes and reflects selection in accessible navigati
         await expect(page.getByRole('heading', { name: section.heading, exact: true })).toBeVisible();
         await expect(navigation.getByRole('link', { name: section.name, exact: true })).toHaveAttribute('href', section.href);
         await expect(navigation.getByRole('link', { name: section.name, exact: true })).toHaveAttribute('aria-current', 'page');
+        const accountContent = page.getByRole('region', { name: 'Account page content' });
+        if (section.route === '/account') {
+            await expect(accountContent.getByText('Account settings', { exact: true })).toBeVisible();
+        } else {
+            await expect(accountContent.getByText('Account', { exact: true })).toHaveCount(0);
+        }
     }
 
     const closeAccount = navigation.getByRole('button', { name: /Close account/i });

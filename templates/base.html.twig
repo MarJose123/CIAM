@@ -25,35 +25,13 @@
         data-account-idle-reauth-timeout-value="600"
     {% endif %}
 >
-    <a class="skip-link absolute left-4 top-4 z-50 -translate-y-[200%] rounded-lg bg-card px-4 py-3 font-semibold text-card-foreground shadow-lg ring-1 ring-border transition-transform focus:translate-y-0" href="#main-content">Skip to main content</a>
-    <main id="main-content" class="mx-auto my-6 w-full max-w-6xl flex-1 px-4 py-4 sm:my-10 sm:px-6 lg:px-8 {% block main_layout %}{% endblock %}">
-        {% for message in app.flashes('success') %}
-            <twig:Alert variant="success" data-flash="success" class="my-4 mx-auto max-w-2xl">
-                <twig:Alert:Title>Success</twig:Alert:Title>
-                <twig:Alert:Description>{{ message }}</twig:Alert:Description>
-            </twig:Alert>
-        {% endfor %}
-        {% for message in app.flashes('status') %}
-            <twig:Alert variant="info" data-flash="status" class="my-4">
-                <twig:Alert:Title>Status update</twig:Alert:Title>
-                <twig:Alert:Description>{{ message }}</twig:Alert:Description>
-            </twig:Alert>
-        {% endfor %}
-        {% for message in app.flashes('error') %}
-            <twig:Alert variant="destructive" data-flash="error" class="notice notice-error my-4">
-                <twig:Alert:Title>Action could not be completed</twig:Alert:Title>
-                <twig:Alert:Description>{{ message }}</twig:Alert:Description>
-            </twig:Alert>
-        {% endfor %}
-        {% for message in app.flashes('info') %}
-            <twig:Alert variant="info" data-flash="info" class="my-4">
-                <twig:Alert:Title>Information</twig:Alert:Title>
-                <twig:Alert:Description>{{ message }}</twig:Alert:Description>
-            </twig:Alert>
-        {% endfor %}
-        {% block body %}{% endblock %}
-    </main>
-    <footer class="mx-auto w-full max-w-6xl px-4 pb-6 text-center text-xs text-muted-foreground sm:px-6 lg:px-8">Secure access to your identity-provider account.</footer>
+    <a class="skip-link absolute left-4 top-4 z-50 -translate-y-[200%] rounded-lg bg-surface px-4 py-3 font-semibold text-surface-foreground shadow-lg ring-1 ring-border transition-transform focus:translate-y-0" href="#main-content">Skip to main content</a>
+    {% block main_content %}
+        <main id="main-content" tabindex="-1" class="mx-auto my-6 w-full max-w-content flex-1 px-4 py-4 sm:my-10 sm:px-6 lg:px-8 {% block main_layout %}{% endblock %}">
+            {% block flash_notices %}{% include 'layout/_flash_notices.html.twig' %}{% endblock %}
+            {% block body %}{% endblock %}
+        </main>
+    {% endblock %}
     {% block javascripts %}{{ encore_entry_script_tags('app') }}{% endblock %}
 </body>
 </html>

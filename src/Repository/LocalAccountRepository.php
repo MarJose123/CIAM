@@ -8,6 +8,7 @@ use App\Entity\LocalAccount;
 use App\Entity\Organization;
 use App\Identity\AccountState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** @extends ServiceEntityRepository<LocalAccount> */
@@ -82,15 +83,51 @@ final class LocalAccountRepository extends ServiceEntityRepository
     public function findMembersOfOwner(LocalAccount $owner): array
     {
         /** @var list<LocalAccount> $accounts */
-        $accounts = $this->createQueryBuilder('account')
-            ->innerJoin('account.organization', 'organization')
-            ->where('organization.ownerAccount = :owner')
-            ->setParameter('owner', $owner)
+        $accounts = $this->createOwnerMembersQuery($owner, '')
             ->orderBy('account.id', 'ASC')
             ->getQuery()
             ->getResult();
 
         return $accounts;
+    }
+
+    public function countMembersOfOwner(LocalAccount $owner, string $search = ''): int
+    {
+        return (int) $this->createOwnerMembersQuery($owner, $search)
+            ->select('COUNT(account.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** @return list<LocalAccount> */
+    public function searchMembersOfOwner(LocalAccount $owner, string $search, int $limit, int $offset): array
+    {
+        /** @var list<LocalAccount> $accounts */
+        $accounts = $this->createOwnerMembersQuery($owner, $search)
+            ->orderBy('account.id', 'ASC')
+            ->setFirstResult($offset)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        return $accounts;
+    }
+
+    private function createOwnerMembersQuery(LocalAccount $owner, string $search): QueryBuilder
+    {
+        $queryBuilder = $this->createQueryBuilder('account')
+            ->innerJoin('account.organization', 'organization')
+            ->where('organization.ownerAccount = :owner')
+            ->setParameter('owner', $owner);
+
+        if ($search !== '') {
+            $pattern = '%'.strtr(mb_strtolower($search), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $queryBuilder
+                ->andWhere("(LOWER(COALESCE(account.displayName, '')) LIKE :search ESCAPE '!' OR LOWER(CONCAT(COALESCE(account.givenName, ''), ' ', COALESCE(account.familyName, ''))) LIKE :search ESCAPE '!' OR LOWER(account.email) LIKE :search ESCAPE '!')")
+                ->setParameter('search', $pattern);
+        }
+
+        return $queryBuilder;
     }
 
     public function findMemberOfOwnerById(LocalAccount $owner, int $accountId): ?LocalAccount

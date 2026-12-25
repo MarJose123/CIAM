@@ -14,14 +14,16 @@ final readonly class AccountReauthenticationService
 {
     public const SESSION_KEY = '_account_reauthentication';
     public const RETURN_PATH_KEY = '_account_reauthentication_return_path';
+    public const EXPLICIT_STEP_UP_KEY = '_account_reauthentication_explicit_step_up';
     public const IDLE_TIMEOUT_SECONDS = 600;
-    public const SENSITIVE_STEP_UP_SECONDS = 300;
+    public const SENSITIVE_STEP_UP_SECONDS = 10800;
     public const MAX_PASSWORD_LENGTH = 1024;
 
     public function __construct(
         private ClockInterface $clock,
         private UserPasswordHasherInterface $passwordHasher,
         private WebAuthnAuthentication $webAuthn,
+        private int $sensitiveStepUpSeconds,
     ) {
     }
 
@@ -77,7 +79,7 @@ final readonly class AccountReauthenticationService
 
         $elapsed = $this->clock->now()->getTimestamp() - $state['reauthenticated_at'];
 
-        return $elapsed >= 0 && $elapsed < self::SENSITIVE_STEP_UP_SECONDS;
+        return $elapsed >= 0 && $elapsed < $this->sensitiveStepUpSeconds;
     }
 
     public function hasExplicitSensitiveStepUp(LocalAccount $account, SessionInterface $session): bool
@@ -90,7 +92,7 @@ final readonly class AccountReauthenticationService
 
         $elapsed = $this->clock->now()->getTimestamp() - $timestamp;
 
-        return $elapsed >= 0 && $elapsed < self::SENSITIVE_STEP_UP_SECONDS;
+        return $elapsed >= 0 && $elapsed < $this->sensitiveStepUpSeconds;
     }
 
     public function remainingIdleSeconds(LocalAccount $account, SessionInterface $session): int
@@ -167,40 +169,54 @@ final readonly class AccountReauthenticationService
         LocalAccount $account,
         string $password,
         SessionInterface $session,
+        bool $explicitStepUp = true,
     ): bool {
-        if (
-            !$this->supportsPasswordStepUp($account)
-            || $password === ''
-            || strlen($password) > self::MAX_PASSWORD_LENGTH
-            || !$this->passwordHasher->isPasswordValid($account, $password)
-            || !$session->migrate(true)
-        ) {
+        if (!$this->isCurrentPasswordValid($account, $password)) {
             return false;
         }
 
-        return $this->bindSession($account, $session, $this->clock->now()->getTimestamp(), explicitStepUp: true);
+        $previousState = $explicitStepUp ? null : $this->boundState($account, $session);
+        if (!$session->migrate(true)) {
+            return false;
+        }
+
+        $timestamp = $this->clock->now()->getTimestamp();
+        $stepUpAt = $explicitStepUp ? $timestamp : ($previousState['step_up_at'] ?? null);
+
+        return $this->bindSession($account, $session, $timestamp, is_int($stepUpAt) ? $stepUpAt : null);
+    }
+
+    public function isCurrentPasswordValid(LocalAccount $account, string $password): bool
+    {
+        return $this->supportsPasswordStepUp($account)
+            && $password !== ''
+            && strlen($password) <= self::MAX_PASSWORD_LENGTH
+            && $this->passwordHasher->isPasswordValid($account, $password);
     }
 
     public function completeWebAuthnStepUp(
         LocalAccount $account,
         string $credentialJson,
         SessionInterface $session,
+        bool $explicitStepUp = true,
     ): bool {
         if (
             !$this->supportsWebAuthnStepUp($account)
             || strlen($credentialJson) > 32768
             || !$this->webAuthn->verifyAssertion($account, $credentialJson)
-            || !$session->migrate(true)
         ) {
             return false;
         }
 
-        return $this->bindSession(
-            $account,
-            $session,
-            $this->clock->now()->getTimestamp(),
-            explicitStepUp: true,
-        );
+        $previousState = $explicitStepUp ? null : $this->boundState($account, $session);
+        if (!$session->migrate(true)) {
+            return false;
+        }
+
+        $timestamp = $this->clock->now()->getTimestamp();
+        $stepUpAt = $explicitStepUp ? $timestamp : ($previousState['step_up_at'] ?? null);
+
+        return $this->bindSession($account, $session, $timestamp, is_int($stepUpAt) ? $stepUpAt : null);
     }
 
     public function safeReturnPath(?string $targetPath): string
@@ -259,9 +275,8 @@ final readonly class AccountReauthenticationService
         LocalAccount $account,
         SessionInterface $session,
         int $timestamp,
-        bool $explicitStepUp = false,
-    ): bool
-    {
+        ?int $stepUpAt = null,
+    ): bool {
         $accountId = $account->getId();
         if ($accountId === null) {
             return false;
@@ -273,8 +288,8 @@ final readonly class AccountReauthenticationService
             'reauthenticated_at' => $timestamp,
             'last_activity' => $timestamp,
         ];
-        if ($explicitStepUp) {
-            $state['step_up_at'] = $timestamp;
+        if ($stepUpAt !== null) {
+            $state['step_up_at'] = $stepUpAt;
         }
 
         $session->set(self::SESSION_KEY, $state);

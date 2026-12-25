@@ -1,9 +1,0 @@
-<p
-    data-slot="field-description"
-    {{ attributes.defaults({
-        class: 'text-start text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5 [[data-slot=field-label]+&]:-mt-1 last:mt-0 [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary'|tailwind_classes,
-    }) }}
->
-    {##- The helper text describing the field. -#}
-    {%- block content %}{% endblock -%}
-</p>

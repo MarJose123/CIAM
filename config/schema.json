@@ -10678,25 +10678,6 @@
                 },
                 "additionalProperties": false
             },
-            "tales_from_a_dev_twig_extra_tailwind": {
-                "$ref": "#/$defs/types/object_null_or_true",
-                "properties": {
-                    "tailwind_merge": {
-                        "$ref": "#/$defs/types/object_null_or_true",
-                        "properties": {
-                            "additional_configuration": {
-                                "$ref": "#/$defs/types/variable",
-                                "default": []
-                            }
-                        },
-                        "additionalProperties": false,
-                        "default": {
-                            "additional_configuration": []
-                        }
-                    }
-                },
-                "additionalProperties": false
-            },
             "turbo": {
                 "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
@@ -10999,71 +10980,6 @@
                     },
                     "^path$": {
                         "$ref": "#/$defs/types/variable"
-                    }
-                },
-                "additionalProperties": false
-            },
-            "twig_component": {
-                "$ref": "#/$defs/types/object_null_or_true",
-                "properties": {
-                    "defaults": {
-                        "$ref": "#/$defs/types/object_null_or_true",
-                        "additionalProperties": {
-                            "anyOf": [
-                                {
-                                    "$ref": "#/$defs/types/object_null_or_true",
-                                    "properties": {
-                                        "template_directory": {
-                                            "$ref": "#/$defs/types/scalar",
-                                            "default": "components"
-                                        },
-                                        "name_prefix": {
-                                            "$ref": "#/$defs/types/scalar",
-                                            "default": ""
-                                        }
-                                    },
-                                    "additionalProperties": false
-                                },
-                                {
-                                    "type": [
-                                        "string"
-                                    ]
-                                }
-                            ]
-                        }
-                    },
-                    "anonymous_template_directory": {
-                        "$ref": "#/$defs/types/scalar",
-                        "description": "Defaults to `components`"
-                    },
-                    "profiler": {
-                        "anyOf": [
-                            {
-                                "$ref": "#/$defs/types/object_null",
-                                "properties": {
-                                    "enabled": {
-                                        "$ref": "#/$defs/types/boolean",
-                                        "default": "%kernel.debug%"
-                                    },
-                                    "collect_components": {
-                                        "$ref": "#/$defs/types/boolean",
-                                        "default": true,
-                                        "description": "Collect components instances"
-                                    }
-                                },
-                                "additionalProperties": false
-                            },
-                            {
-                                "type": [
-                                    "boolean"
-                                ]
-                            }
-                        ],
-                        "default": {
-                            "enabled": "%kernel.debug%",
-                            "collect_components": true
-                        },
-                        "description": "Enables the profiler for Twig Component"
                     }
                 },
                 "additionalProperties": false
@@ -11617,126 +11533,6 @@
                         "$ref": "#/$defs/types/boolean",
                         "default": false,
                         "description": "Ignore error when an icon is not found.\nSet to 'true' to fail silently."
-                    }
-                },
-                "additionalProperties": false
-            },
-            "ux_toolkit": {
-                "$ref": "#/$defs/types/object_null_or_true",
-                "properties": {
-                    "components": {
-                        "$ref": "#/$defs/types/object_null_or_true",
-                        "properties": {
-                            "dir": {
-                                "$ref": "#/$defs/types/scalar",
-                                "default": "templates/components",
-                                "description": "The directory TwigComponent loads anonymous components from, relative to the project directory. It must match your configuration: the Twig \"default_path\" followed by the TwigComponent \"anonymous_template_directory\".",
-                                "examples": [
-                                    "templates/ui"
-                                ]
-                            },
-                            "subdirectory": {
-                                "$ref": "#/$defs/types/scalar",
-                                "default": null,
-                                "description": "A subdirectory of \"dir\" to install the components in. Their names get it as a prefix, which the installer adds to the copied files, e.g. \"<twig:ui:Button>\" for \"ui\".",
-                                "examples": [
-                                    "ui"
-                                ]
-                            }
-                        },
-                        "additionalProperties": false,
-                        "default": {
-                            "dir": "templates/components",
-                            "subdirectory": null
-                        },
-                        "description": "Where \"ux:install\" installs the Twig components of recipes."
-                    },
-                    "controllers": {
-                        "$ref": "#/$defs/types/object_null_or_true",
-                        "properties": {
-                            "dir": {
-                                "$ref": "#/$defs/types/scalar",
-                                "default": "assets/controllers",
-                                "description": "The directory your Stimulus setup loads controllers from, relative to the project directory. It must match your configuration: an entry of \"stimulus.controller_paths\" with AssetMapper, the \"controllersDir\" option with Reprise, or the directory passed to \"require.context()\" with Webpack Encore.",
-                                "examples": [
-                                    "assets/js/controllers"
-                                ]
-                            },
-                            "subdirectory": {
-                                "$ref": "#/$defs/types/scalar",
-                                "default": null,
-                                "description": "A subdirectory of \"dir\" to install the controllers in. Their identifiers get it as a prefix, which the installer adds to the copied files, e.g. \"ui--dialog\" for \"ui\".",
-                                "examples": [
-                                    "ui"
-                                ]
-                            }
-                        },
-                        "additionalProperties": false,
-                        "default": {
-                            "dir": "assets/controllers",
-                            "subdirectory": null
-                        },
-                        "description": "Where \"ux:install\" installs the Stimulus controllers of recipes."
-                    },
-                    "preview": {
-                        "anyOf": [
-                            {
-                                "$ref": "#/$defs/types/object_null",
-                                "properties": {
-                                    "enabled": {
-                                        "$ref": "#/$defs/types/boolean",
-                                        "default": false
-                                    },
-                                    "kits": {
-                                        "anyOf": [
-                                            {
-                                                "$ref": "#/$defs/types/array_null_or_true",
-                                                "items": {
-                                                    "$ref": "#/$defs/types/scalar"
-                                                }
-                                            },
-                                            {
-                                                "$ref": "#/$defs/types/object_null_or_true",
-                                                "additionalProperties": {
-                                                    "$ref": "#/$defs/types/scalar"
-                                                }
-                                            }
-                                        ],
-                                        "description": "The kits to preview: names of kits shipped with the Toolkit, or directories of external kits, absolute or relative to the project directory. Defaults to every kit shipped with the Toolkit."
-                                    },
-                                    "importmap_aliases": {
-                                        "$ref": "#/$defs/types/object_null_or_true",
-                                        "additionalProperties": {
-                                            "$ref": "#/$defs/types/object_null_or_true",
-                                            "additionalProperties": {
-                                                "$ref": "#/$defs/types/scalar"
-                                            }
-                                        },
-                                        "description": "Per previewed kit, the importmap entries to use in place of the importmap packages it declares, to preview it with another version of a package than the application requires. The scripts of the kit import the entry instead of the package, and its Tailwind entry reads the files of the entry.",
-                                        "examples": [
-                                            {
-                                                "flowbite-4": {
-                                                    "flowbite": "flowbite-4",
-                                                    "flowbite/dist/flowbite.min.css": "flowbite-4/dist/flowbite.css"
-                                                }
-                                            }
-                                        ]
-                                    }
-                                },
-                                "additionalProperties": false
-                            },
-                            {
-                                "type": [
-                                    "boolean"
-                                ]
-                            }
-                        ],
-                        "default": {
-                            "enabled": false,
-                            "kits": [],
-                            "importmap_aliases": []
-                        },
-                        "description": "Wires the preview assets of kits into AssetMapper, Tailwind and the importmap."
                     }
                 },
                 "additionalProperties": false
@@ -14300,17 +14096,11 @@
         "stimulus": {
             "$ref": "#/$defs/nodes/stimulus"
         },
-        "tales_from_a_dev_twig_extra_tailwind": {
-            "$ref": "#/$defs/nodes/tales_from_a_dev_twig_extra_tailwind"
-        },
         "turbo": {
             "$ref": "#/$defs/nodes/turbo"
         },
         "twig": {
             "$ref": "#/$defs/nodes/twig"
-        },
-        "twig_component": {
-            "$ref": "#/$defs/nodes/twig_component"
         },
         "twig_extra": {
             "$ref": "#/$defs/nodes/twig_extra"
@@ -14396,17 +14186,11 @@
                 "stimulus": {
                     "$ref": "#/$defs/nodes/stimulus"
                 },
-                "tales_from_a_dev_twig_extra_tailwind": {
-                    "$ref": "#/$defs/nodes/tales_from_a_dev_twig_extra_tailwind"
-                },
                 "turbo": {
                     "$ref": "#/$defs/nodes/turbo"
                 },
                 "twig": {
                     "$ref": "#/$defs/nodes/twig"
-                },
-                "twig_component": {
-                    "$ref": "#/$defs/nodes/twig_component"
                 },
                 "twig_extra": {
                     "$ref": "#/$defs/nodes/twig_extra"
@@ -14419,9 +14203,6 @@
                 },
                 "ux_icons": {
                     "$ref": "#/$defs/nodes/ux_icons"
-                },
-                "ux_toolkit": {
-                    "$ref": "#/$defs/nodes/ux_toolkit"
                 },
                 "validation": {
                     "$ref": "#/$defs/nodes/validation"
@@ -14498,17 +14279,11 @@
                 "stimulus": {
                     "$ref": "#/$defs/nodes/stimulus"
                 },
-                "tales_from_a_dev_twig_extra_tailwind": {
-                    "$ref": "#/$defs/nodes/tales_from_a_dev_twig_extra_tailwind"
-                },
                 "turbo": {
                     "$ref": "#/$defs/nodes/turbo"
                 },
                 "twig": {
                     "$ref": "#/$defs/nodes/twig"
-                },
-                "twig_component": {
-                    "$ref": "#/$defs/nodes/twig_component"
                 },
                 "twig_extra": {
                     "$ref": "#/$defs/nodes/twig_extra"
@@ -14593,17 +14368,11 @@
                 "stimulus": {
                     "$ref": "#/$defs/nodes/stimulus"
                 },
-                "tales_from_a_dev_twig_extra_tailwind": {
-                    "$ref": "#/$defs/nodes/tales_from_a_dev_twig_extra_tailwind"
-                },
                 "turbo": {
                     "$ref": "#/$defs/nodes/turbo"
                 },
                 "twig": {
                     "$ref": "#/$defs/nodes/twig"
-                },
-                "twig_component": {
-                    "$ref": "#/$defs/nodes/twig_component"
                 },
                 "twig_extra": {
                     "$ref": "#/$defs/nodes/twig_extra"

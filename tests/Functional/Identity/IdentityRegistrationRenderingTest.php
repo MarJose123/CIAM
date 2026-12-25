@@ -6,6 +6,12 @@ namespace App\Tests\Functional\Identity;
 
 use App\Identity\LegalPolicyConfiguration;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 
 final class IdentityRegistrationRenderingTest extends WebTestCase
@@ -23,8 +29,8 @@ final class IdentityRegistrationRenderingTest extends WebTestCase
         self::assertSelectorExists('input[data-slot="input"]#form_password[type="password"]');
         self::assertSelectorExists('p[data-slot="field-description"]#form_password_help');
         self::assertSelectorExists('button[data-password-toggle][aria-controls="form_password"]');
-        self::assertSelectorExists('div[data-slot="card"][role="region"][aria-labelledby="page-title"]');
-        self::assertSelectorExists('div[data-slot="card"] form[data-slot="form"]');
+        self::assertSelectorExists('section[data-slot="card"][role="region"][aria-labelledby="page-title"]');
+        self::assertSelectorExists('section[data-slot="card"] form[data-slot="form"]');
         self::assertSelectorExists('div[data-slot="field"][data-orientation="horizontal"] > div[data-slot="checkbox"].mt-1 > input#form_policy_acknowledged[type="checkbox"]');
         self::assertStringNotContainsString('mt-1', (string) $client->getCrawler()->filter('#form_policy_acknowledged')->attr('class'));
         self::assertSelectorExists('.policy-acknowledgement-text label[data-slot="label"][for="form_policy_acknowledged"]');
@@ -49,7 +55,7 @@ final class IdentityRegistrationRenderingTest extends WebTestCase
         self::assertSelectorExists('form button[type="submit"][disabled]');
     }
 
-    public function testRecoveryRequestRendersToolkitFieldsAndCsrfInput(): void
+    public function testRecoveryRequestRendersPlainTwigFieldsAndCsrfInput(): void
     {
         $client = static::createClient();
         $client->request('GET', '/recovery');
@@ -73,7 +79,7 @@ final class IdentityRegistrationRenderingTest extends WebTestCase
         self::assertSelectorTextContains('div[data-slot="field"]', 'Enter a valid email address.');
     }
 
-    public function testRegistrationErrorsRenderInsideToolkitFields(): void
+    public function testRegistrationErrorsRenderInsidePlainTwigFields(): void
     {
         $client = static::createClient();
         $crawler = $client->request('GET', '/register');
@@ -143,5 +149,38 @@ final class IdentityRegistrationRenderingTest extends WebTestCase
         self::assertSelectorTextSame('[data-slot="alert-title"]', 'Review this form');
         self::assertSelectorExists('[data-slot="alert-description"] ul li');
         self::assertSelectorTextContains('[data-slot="alert-description"]', 'extra fields');
+    }
+
+    public function testSharedFormThemeAssociatesHelpAndErrorsAndSupportsButtonVariants(): void
+    {
+        static::createClient();
+        $form = static::getContainer()->get('form.factory')
+            ->createNamedBuilder('form', FormType::class, null, ['csrf_protection' => false])
+            ->add('email', EmailType::class, [
+                'help' => 'Enter your email address.',
+                'attr' => ['aria-describedby' => 'email-format-help', 'aria-invalid' => 'true'],
+            ])
+            ->add('valid', TextType::class, ['attr' => ['aria-invalid' => 'true']])
+            ->add('primary', SubmitType::class, ['label' => 'Primary', 'attr' => ['data-variant' => 'primary']])
+            ->add('secondary', SubmitType::class, ['label' => 'Secondary', 'attr' => ['data-variant' => 'secondary', 'data-size' => 'sm']])
+            ->add('destructive', SubmitType::class, ['label' => 'Destructive', 'attr' => ['data-variant' => 'destructive']])
+            ->add('ghost', SubmitType::class, ['label' => 'Ghost', 'attr' => ['data-variant' => 'ghost']])
+            ->getForm();
+        $form->get('email')->addError(new FormError('The email address is invalid.'));
+
+        $html = static::getContainer()->get('twig')->createTemplate(
+            '{{ form_row(form.email) }}{{ form_row(form.valid) }}{{ form_widget(form.primary) }}{{ form_widget(form.secondary) }}{{ form_widget(form.destructive) }}{{ form_widget(form.ghost) }}'
+        )->render(['form' => $form->createView()]);
+        $crawler = new Crawler($html);
+
+        self::assertSame('email-format-help form_email_help form_email_error1', $crawler->filter('#form_email')->attr('aria-describedby'));
+        self::assertSame('true', $crawler->filter('#form_email')->attr('aria-invalid'));
+        self::assertCount(0, $crawler->filter('#form_valid[aria-invalid]'));
+        self::assertCount(0, $crawler->filter('[aria-describedby="false"]'));
+        foreach (['primary', 'secondary', 'destructive', 'ghost'] as $variant) {
+            self::assertSame($variant, $crawler->filter(sprintf('button[data-variant="%s"]', $variant))->attr('data-variant'));
+        }
+        self::assertSame('sm', $crawler->filter('button[data-variant="secondary"]')->attr('data-size'));
+        self::assertStringNotContainsString('w-full', $crawler->filter('button[data-variant="secondary"]')->attr('class'));
     }
 }

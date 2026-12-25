@@ -103,6 +103,31 @@ final readonly class TotpMfaService
         });
     }
 
+    public function disable(LocalAccount $account): bool
+    {
+        if ($account->getId() === null) {
+            return false;
+        }
+
+        return $this->entityManager->wrapInTransaction(function () use ($account): bool {
+            if (
+                !$account->isTotpEnabled()
+                && $account->getTotpSecret() === null
+                && $account->getLastTotpTimeStep() === null
+            ) {
+                return false;
+            }
+
+            $account->setTotpEnabled(false);
+            $account->setTotpSecret(null);
+            $account->setLastTotpTimeStep(null);
+            $this->recoveryCodes->deleteForAccount($account);
+            $this->audit->record('account.mfa_disabled', $account);
+
+            return true;
+        });
+    }
+
     public function verifyChallenge(LocalAccount $account, string $code): bool
     {
         if (!$this->consumeAttempt($account)) {

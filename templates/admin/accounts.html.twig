@@ -1,77 +1,87 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout/dashboard.html.twig' %}
 
 {% block title %}Organization accounts{% endblock %}
 
-{% block body %}
+{% block dashboard_content %}
     <div class="mx-auto w-full max-w-6xl space-y-6">
         <header class="space-y-3">
             <p class="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ organization.name }}</p>
             <h1 id="page-title" class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Organization accounts</h1>
             <p class="text-muted-foreground">Invite, provision, and manage accounts in your organization.</p>
             <nav aria-label="Organization management" class="flex flex-wrap gap-3">
-                <twig:Button as="a" variant="outline" class="min-h-11" href="{{ path('admin_accounts_retention_index') }}">Audit retention</twig:Button>
-                <twig:Button as="a" variant="outline" class="min-h-11" href="{{ path('account_organization_transfers') }}">Transfer ownership</twig:Button>
+                <a class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground no-underline hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('admin_accounts_retention_index') }}">Audit retention</a>
+                <a class="inline-flex min-h-11 items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground no-underline hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('account_organization_transfers') }}">Transfer ownership</a>
             </nav>
         </header>
 
-        {% if error %}<div id="form-error" role="alert" aria-live="assertive" class="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">{{ error }}</div>{% endif %}
         {% if not consent_retention_configured %}
-            <twig:Alert variant="info">
-                <twig:Alert:Title>Account deletion unavailable</twig:Alert:Title>
-                <twig:Alert:Description>Configure the legal-consent retention period before deleting organization accounts.</twig:Alert:Description>
-            </twig:Alert>
+            <div data-slot="alert" role="status" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">
+                <p class="font-semibold">Account deletion unavailable</p>
+                <p class="mt-1">Configure the legal-consent retention period before deleting organization accounts.</p>
+            </div>
         {% endif %}
 
         <div class="grid gap-6 lg:grid-cols-2">
-            <twig:Card role="region" aria-labelledby="invite-title" class="gap-0 p-5 sm:p-6">
+            <section data-slot="card" role="region" aria-labelledby="invite-title" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6">
                 <h2 id="invite-title" class="text-xl font-semibold text-foreground">Invite an account</h2>
                 <p class="mt-1 text-sm text-muted-foreground">An invitation link will be delivered if the address can be used.</p>
-                <form method="post" action="{{ path('admin_accounts_invite') }}" class="mt-5 space-y-4">
+                <form method="post" action="{{ path('admin_accounts_invite') }}" class="mt-5 space-y-4"{% if error and error_form == 'invite' %} aria-describedby="invite-error"{% endif %}>
+                    {% if error and error_form == 'invite' %}<div id="invite-error" data-slot="alert" role="alert" aria-live="assertive" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>{% endif %}
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_account_invite') }}">
+                    <input type="hidden" name="_search" value="{{ search_query }}">
+                    <input type="hidden" name="_page" value="{{ page }}">
                     <div class="space-y-2">
                         <label for="invite-email" class="text-sm font-medium">Email address</label>
-                        <twig:Input id="invite-email" name="email" type="email" autocomplete="email" maxlength="254" required class="min-h-11" aria-describedby="invite-email-help" />
+                        <input id="invite-email" name="email" type="email" autocomplete="email" maxlength="254" required value="{{ form_values.invite_email|default('') }}" class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground" aria-describedby="invite-email-help{% if field_errors.invite_email|default(null) %} invite-email-error{% endif %}"{% if field_errors.invite_email|default(null) %} aria-invalid="true"{% endif %}>
                         <p id="invite-email-help" class="text-sm text-muted-foreground">The recipient completes registration from the invitation.</p>
+                        {% if field_errors.invite_email|default(null) %}<p id="invite-email-error" class="text-sm text-notice-error-foreground">{{ field_errors.invite_email }}</p>{% endif %}
                     </div>
                     <div class="space-y-2">
                         <label for="invite-current-password" class="text-sm font-medium">Your current password</label>
-                        <twig:Input id="invite-current-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-11" />
+                        <input id="invite-current-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if current_password_invalid and error_form == 'invite' %} aria-invalid="true" aria-describedby="invite-error"{% endif %}>
                     </div>
-                    <twig:Button type="submit" class="min-h-11">Send invitation</twig:Button>
+                    <button data-slot="button" data-variant="default" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Send invitation</button>
                 </form>
-            </twig:Card>
+            </section>
 
-            <twig:Card role="region" aria-labelledby="provision-title" class="gap-0 p-5 sm:p-6">
+            <section data-slot="card" role="region" aria-labelledby="provision-title" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6">
                 <h2 id="provision-title" class="text-xl font-semibold text-foreground">Provision an account</h2>
                 <p class="mt-1 text-sm text-muted-foreground">Create an account for a person you have verified directly.</p>
-                <form method="post" action="{{ path('admin_accounts_provision') }}" class="mt-5 space-y-4">
+                <form method="post" action="{{ path('admin_accounts_provision') }}" class="mt-5 space-y-4"{% if error and error_form == 'provision' %} aria-describedby="provision-error"{% endif %}>
+                    {% if error and error_form == 'provision' %}<div id="provision-error" data-slot="alert" role="alert" aria-live="assertive" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>{% endif %}
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_account_provision') }}">
+                    <input type="hidden" name="_search" value="{{ search_query }}">
+                    <input type="hidden" name="_page" value="{{ page }}">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="space-y-2">
                             <label for="provision-given-name" class="text-sm font-medium">Given name</label>
-                            <twig:Input id="provision-given-name" name="given_name" autocomplete="given-name" maxlength="120" required class="min-h-11" />
+                            <input id="provision-given-name" name="given_name" autocomplete="given-name" maxlength="120" required value="{{ form_values.provision_given_name|default('') }}" class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if field_errors.provision_given_name|default(null) %} aria-describedby="provision-given-name-error" aria-invalid="true"{% endif %}>
+                            {% if field_errors.provision_given_name|default(null) %}<p id="provision-given-name-error" class="text-sm text-notice-error-foreground">{{ field_errors.provision_given_name }}</p>{% endif %}
                         </div>
                         <div class="space-y-2">
                             <label for="provision-family-name" class="text-sm font-medium">Family name</label>
-                            <twig:Input id="provision-family-name" name="family_name" autocomplete="family-name" maxlength="120" required class="min-h-11" />
+                            <input id="provision-family-name" name="family_name" autocomplete="family-name" maxlength="120" required value="{{ form_values.provision_family_name|default('') }}" class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if field_errors.provision_family_name|default(null) %} aria-describedby="provision-family-name-error" aria-invalid="true"{% endif %}>
+                            {% if field_errors.provision_family_name|default(null) %}<p id="provision-family-name-error" class="text-sm text-notice-error-foreground">{{ field_errors.provision_family_name }}</p>{% endif %}
                         </div>
                     </div>
                     <div class="space-y-2">
                         <label for="provision-email" class="text-sm font-medium">Email address</label>
-                        <twig:Input id="provision-email" name="email" type="email" autocomplete="email" maxlength="254" required class="min-h-11" />
+                        <input id="provision-email" name="email" type="email" autocomplete="email" maxlength="254" required value="{{ form_values.provision_email|default('') }}" class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if field_errors.provision_email|default(null) %} aria-describedby="provision-email-error" aria-invalid="true"{% endif %}>
+                        {% if field_errors.provision_email|default(null) %}<p id="provision-email-error" class="text-sm text-notice-error-foreground">{{ field_errors.provision_email }}</p>{% endif %}
                     </div>
                     <div class="space-y-2">
                         <label for="provision-password" class="text-sm font-medium">Initial password</label>
-                        <twig:Input id="provision-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required class="min-h-11" aria-describedby="provision-password-help" />
+                        <input id="provision-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground" aria-describedby="provision-password-help{% if field_errors.provision_password|default(null) %} provision-password-error{% endif %}"{% if field_errors.provision_password|default(null) %} aria-invalid="true"{% endif %}>
                         <p id="provision-password-help" class="text-sm text-muted-foreground">Use at least 12 characters. Share it securely and ask the account holder to change it.</p>
+                        {% if field_errors.provision_password|default(null) %}<p id="provision-password-error" class="text-sm text-notice-error-foreground">{{ field_errors.provision_password }}</p>{% endif %}
                     </div>
                     <div class="space-y-2">
                         <label for="provision-current-password" class="text-sm font-medium">Your current password</label>
-                        <twig:Input id="provision-current-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-11" />
+                        <input id="provision-current-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if current_password_invalid and error_form == 'provision' %} aria-invalid="true" aria-describedby="provision-error"{% endif %}>
                     </div>
-                    <twig:Button type="submit" class="min-h-11">Create account</twig:Button>
+                    <button data-slot="button" data-variant="default" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Create account</button>
                 </form>
-            </twig:Card>
+            </section>
         </div>
 
         <section aria-labelledby="members-title" class="space-y-4">
@@ -79,13 +89,36 @@
                 <h2 id="members-title" class="text-2xl font-semibold text-foreground">Organization members</h2>
                 <p class="mt-1 text-sm text-muted-foreground">Lifecycle changes require your current password and are limited to this organization.</p>
             </div>
+            <form role="search" method="get" action="{{ path('admin_accounts_index') }}" class="flex flex-wrap items-end gap-3">
+                <div class="min-w-60 flex-1 space-y-2">
+                    <label for="member-search" class="text-sm font-medium">Search organization accounts</label>
+                    <input id="member-search" name="q" type="search" maxlength="120" value="{{ search_query }}" class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring">
+                </div>
+                <button data-slot="button" data-variant="secondary" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Search</button>
+                {% if search_query %}<a class="inline-flex min-h-12 items-center px-2 text-sm font-medium text-foreground underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('admin_accounts_index') }}">Clear search</a>{% endif %}
+            </form>
+            <p id="member-result-count" aria-live="polite" aria-atomic="true" class="text-sm text-muted-foreground">
+                {{ account_count }} {{ account_count == 1 ? 'account' : 'accounts' }}{% if search_query %} matching “{{ search_query }}”{% endif %}
+            </p>
+            {% if error and error_form in ['account-email', 'account-state', 'account-delete'] and not error_account_visible %}
+                <div data-slot="alert" role="alert" aria-live="assertive" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">The action for organization account {{ error_account_id }} could not be completed. {{ error }}</div>
+            {% endif %}
             {% if accounts is empty %}
-                <p class="rounded-lg border border-border p-4 text-sm text-muted-foreground">No organization accounts are available.</p>
+                {% if search_query %}
+                    <p class="rounded-lg border border-border p-4 text-sm text-muted-foreground">No organization accounts match your search.</p>
+                {% else %}
+                    <p class="rounded-lg border border-border p-4 text-sm text-muted-foreground">No organization accounts are available.</p>
+                {% endif %}
             {% else %}
                 <div class="grid gap-4">
                     {% for account in accounts %}
                         {% set is_active = account.workflowState == 'active' %}
-                        <article class="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6" aria-labelledby="account-{{ account.id }}-name">
+                        {% set accountEmailError = error and error_form == 'account-email' and error_account_id == account.id %}
+                        {% set accountEmailFieldError = error_account_id == account.id ? field_errors.account_email|default(null) : null %}
+                        {% set accountStateError = error and error_form == 'account-state' and error_account_id == account.id %}
+                        {% set accountDeleteError = error and error_form == 'account-delete' and error_account_id == account.id %}
+                        {% set accountDeleteConfirmationError = error_account_id == account.id ? field_errors.delete_confirmation|default(null) : null %}
+                        <article data-slot="card" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="account-{{ account.id }}-name">
                             <div class="flex flex-wrap items-start justify-between gap-3">
                                 <div class="min-w-0">
                                     <h3 id="account-{{ account.id }}-name" class="break-words text-lg font-semibold">{{ account.displayName|default('Name not provided') }}{% if account.id == owner.id %} <span class="text-sm font-normal text-muted-foreground">(you)</span>{% endif %}</h3>
@@ -98,18 +131,22 @@
                             {% if account.id != owner.id %}
                                 <div class="mt-5 grid gap-4 border-t border-border pt-5 md:grid-cols-2">
                                     {% if is_active %}
-                                        <form method="post" action="{{ path('admin_accounts_update_email', {id: account.id}) }}" class="space-y-3">
+                                        <form method="post" action="{{ path('admin_accounts_update_email', {id: account.id}) }}" class="space-y-3"{% if accountEmailError %} aria-describedby="account-{{ account.id }}-email-error"{% endif %}>
                                             <h4 class="font-medium">Change email address</h4>
+                                            {% if accountEmailError %}<div id="account-{{ account.id }}-email-error" data-slot="alert" role="alert" aria-live="assertive" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>{% endif %}
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_account_email_' ~ account.id) }}">
+                                            <input type="hidden" name="_search" value="{{ search_query }}">
+                                            <input type="hidden" name="_page" value="{{ page }}">
                                             <div class="space-y-2">
                                                 <label for="account-{{ account.id }}-email" class="text-sm font-medium">New email address</label>
-                                                <twig:Input id="account-{{ account.id }}-email" name="email" type="email" autocomplete="email" maxlength="254" required class="min-h-11" />
+                                                <input id="account-{{ account.id }}-email" name="email" type="email" autocomplete="email" maxlength="254" required{% if accountEmailError or accountEmailFieldError %} value="{{ form_values.account_email|default('') }}"{% endif %}{% if accountEmailFieldError %} aria-describedby="account-{{ account.id }}-email-field-error" aria-invalid="true"{% endif %} class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground">
+                                                {% if accountEmailFieldError %}<p id="account-{{ account.id }}-email-field-error" class="text-sm text-notice-error-foreground">{{ accountEmailFieldError }}</p>{% endif %}
                                             </div>
                                             <div class="space-y-2">
                                                 <label for="account-{{ account.id }}-email-password" class="text-sm font-medium">Your current password</label>
-                                                <twig:Input id="account-{{ account.id }}-email-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-11" />
+                                                <input id="account-{{ account.id }}-email-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if current_password_invalid and accountEmailError %} aria-invalid="true" aria-describedby="account-{{ account.id }}-email-error"{% endif %}>
                                             </div>
-                                            <twig:Button type="submit" variant="outline" class="min-h-11">Request email change</twig:Button>
+                                            <button data-slot="button" data-variant="secondary" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Request email change</button>
                                         </form>
                                     {% else %}
                                         <p class="text-sm text-muted-foreground">Email changes are available only for active accounts.</p>
@@ -117,32 +154,39 @@
 
                                     <div class="space-y-3">
                                         <h4 class="font-medium">Account status</h4>
-                                        <form method="post" action="{{ path(is_active ? 'admin_accounts_disable' : 'admin_accounts_activate', {id: account.id}) }}" class="space-y-3">
+                                        <form method="post" action="{{ path(is_active ? 'admin_accounts_disable' : 'admin_accounts_activate', {id: account.id}) }}" class="space-y-3"{% if accountStateError %} aria-describedby="account-{{ account.id }}-state-error"{% endif %}>
+                                            {% if accountStateError %}<div id="account-{{ account.id }}-state-error" data-slot="alert" role="alert" aria-live="assertive" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>{% endif %}
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_account_' ~ (is_active ? 'disable' : 'activate') ~ '_' ~ account.id) }}">
+                                            <input type="hidden" name="_search" value="{{ search_query }}">
+                                            <input type="hidden" name="_page" value="{{ page }}">
                                             <div class="space-y-2">
                                                 <label for="account-{{ account.id }}-state-password" class="text-sm font-medium">Your current password</label>
-                                                <twig:Input id="account-{{ account.id }}-state-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-11" />
+                                                <input id="account-{{ account.id }}-state-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if current_password_invalid and accountStateError %} aria-invalid="true" aria-describedby="account-{{ account.id }}-state-error"{% endif %}>
                                             </div>
-                                            <twig:Button type="submit" variant="outline" class="min-h-11">{{ is_active ? 'Disable account' : 'Activate account' }}</twig:Button>
+                                            <button data-slot="button" data-variant="secondary" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{{ is_active ? 'Disable account' : 'Activate account' }}</button>
                                         </form>
                                     </div>
 
-                                    <form method="post" action="{{ path('admin_accounts_delete', {id: account.id}) }}" class="space-y-3 rounded-lg border border-destructive/40 p-4 md:col-span-2">
+                                    <form method="post" action="{{ path('admin_accounts_delete', {id: account.id}) }}" class="space-y-3 rounded-lg border border-destructive/40 p-4 md:col-span-2"{% if accountDeleteError %} aria-describedby="account-{{ account.id }}-delete-error"{% endif %}>
                                         <h4 class="font-medium text-destructive">Delete account</h4>
+                                        {% if accountDeleteError %}<div id="account-{{ account.id }}-delete-error" data-slot="alert" role="alert" aria-live="assertive" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>{% endif %}
                                         {% if consent_retention_configured %}
                                             <p class="text-sm text-muted-foreground">The account will be removed; its legal-consent evidence will be retained according to the configured policy.</p>
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_account_delete_' ~ account.id) }}">
+                                            <input type="hidden" name="_search" value="{{ search_query }}">
+                                            <input type="hidden" name="_page" value="{{ page }}">
                                             <div class="grid gap-3 sm:grid-cols-3">
                                                 <div class="space-y-2">
                                                     <label for="account-{{ account.id }}-delete-confirmation" class="text-sm font-medium">Type DELETE to confirm</label>
-                                                    <twig:Input id="account-{{ account.id }}-delete-confirmation" name="confirmation" autocomplete="off" required class="min-h-11" />
+                                                    <input id="account-{{ account.id }}-delete-confirmation" name="confirmation" autocomplete="off" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if accountDeleteConfirmationError %} aria-describedby="account-{{ account.id }}-delete-confirmation-error" aria-invalid="true"{% endif %}>
+                                                    {% if accountDeleteConfirmationError %}<p id="account-{{ account.id }}-delete-confirmation-error" class="text-sm text-notice-error-foreground">{{ accountDeleteConfirmationError }}</p>{% endif %}
                                                 </div>
                                                 <div class="space-y-2 sm:col-span-2">
                                                     <label for="account-{{ account.id }}-delete-password" class="text-sm font-medium">Your current password</label>
-                                                    <twig:Input id="account-{{ account.id }}-delete-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-11" />
+                                                    <input id="account-{{ account.id }}-delete-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required class="min-h-12 w-full rounded-md border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-control-disabled-background disabled:text-control-disabled-foreground"{% if current_password_invalid and accountDeleteError %} aria-invalid="true" aria-describedby="account-{{ account.id }}-delete-error"{% endif %}>
                                                 </div>
                                             </div>
-                                            <twig:Button type="submit" variant="destructive" class="min-h-11">Delete account</twig:Button>
+                                            <button data-slot="button" data-variant="destructive" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-md bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Delete account</button>
                                         {% else %}
                                             <p class="text-sm text-muted-foreground">Deletion is unavailable until legal-consent retention is configured.</p>
                                         {% endif %}
@@ -152,6 +196,27 @@
                         </article>
                     {% endfor %}
                 </div>
+            {% endif %}
+            {% if page_count > 1 %}
+                <nav aria-label="Organization members pages">
+                    <ul class="flex flex-wrap items-center gap-2">
+                        {% if page > 1 %}
+                            <li><a class="inline-flex min-h-11 items-center rounded-md border border-border-strong px-3 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label="Previous page" href="{{ path('admin_accounts_index', {q: search_query, page: page - 1}) }}">Previous</a></li>
+                        {% endif %}
+                        {% for page_number in page_numbers %}
+                            <li>
+                                {% if page_number == page %}
+                                    <span aria-label="Page {{ page_number }}" aria-current="page" class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground">{{ page_number }}</span>
+                                {% else %}
+                                    <a class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border-strong px-3 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label="Page {{ page_number }}" href="{{ path('admin_accounts_index', {q: search_query, page: page_number}) }}">{{ page_number }}</a>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                        {% if page < page_count %}
+                            <li><a class="inline-flex min-h-11 items-center rounded-md border border-border-strong px-3 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label="Next page" href="{{ path('admin_accounts_index', {q: search_query, page: page + 1}) }}">Next</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
             {% endif %}
         </section>
     </div>

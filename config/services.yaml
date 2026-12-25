@@ -30,6 +30,7 @@ parameters:
     social_provider_empty: ''
     social_provider_disabled: '0'
     social_provider_placeholder_secret: 'social-auth-disabled-placeholder'
+    account_sensitive_step_up_seconds: 10800
 
 services:
     # default configuration for services in *this* file
@@ -66,6 +67,10 @@ services:
         arguments:
             $keysJson: '%env(default:account_session_hmac_keys_empty:ACCOUNT_SESSION_HMAC_KEYS)%'
             $activeVersion: '%env(default:account_session_hmac_active_version_empty:ACCOUNT_SESSION_HMAC_ACTIVE_VERSION)%'
+
+    App\Identity\AccountReauthenticationService:
+        arguments:
+            $sensitiveStepUpSeconds: '%account_sensitive_step_up_seconds%'
 
     App\Identity\WebAuthnService:
         arguments:

@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Identity;
 
 use App\Entity\AccountLegalConsent;
 use App\Entity\IdentityAuditEvent;
+use App\Entity\IdentityRecoveryCode;
 use App\Entity\LocalAccount;
 use App\Identity\AccountRecoveryService;
 use App\Identity\AccountSessionService;
@@ -15,6 +16,7 @@ use App\Identity\LegalPolicy;
 use App\Identity\LegalPolicyConfiguration;
 use App\Identity\SecretCipher;
 use App\Identity\TokenPurpose;
+use App\Identity\TotpMfaService;
 use App\Message\DeliverIdentityEmail;
 use App\Message\RequestPasswordRecovery;
 use App\MessageHandler\RequestPasswordRecoveryHandler;
@@ -23,10 +25,13 @@ use App\Tests\Support\AuthenticatedAccountTestLogin;
 use App\Tests\Support\OrganizationAccountFixture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
 use Doctrine\ORM\EntityManagerInterface;
+use Endroid\QrCode\QrCode;
+use Endroid\QrCode\Writer\SvgWriter;
 use OTPHP\TOTP;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -1030,6 +1035,35 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertNull($account->getTotpSecret());
     }
 
+    public function testGetOnMfaEnrollmentConfirmRedirectsWithoutChangingEnrollmentState(): void
+    {
+        $account = $this->createActiveAccount(
+            sprintf('browser-enrollment-confirm-get-%s@example.test', bin2hex(random_bytes(6))),
+            null,
+        );
+        $this->loginUser($this->client, $account);
+        $this->service(TotpMfaService::class)->beginEnrollment($account);
+        $pendingSecret = $account->getTotpSecret();
+        self::assertNotNull($pendingSecret);
+        $lastTotpTimeStep = $account->getLastTotpTimeStep();
+        $securityVersion = $account->getSecurityVersion();
+        $enrollmentAuditCount = $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'eventType' => 'account.mfa_enrollment_started',
+        ]);
+
+        $this->client->request('GET', '/account/mfa/confirm');
+
+        self::assertResponseRedirects('/account/mfa');
+        $this->entityManager->refresh($account);
+        self::assertSame($pendingSecret, $account->getTotpSecret());
+        self::assertFalse($account->isTotpEnabled());
+        self::assertSame($lastTotpTimeStep, $account->getLastTotpTimeStep());
+        self::assertSame($securityVersion, $account->getSecurityVersion());
+        self::assertSame($enrollmentAuditCount, $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'eventType' => 'account.mfa_enrollment_started',
+        ]));
+    }
+
     public function testMfaEnrollmentConfirmsCodeAndDisplaysRecoveryCodesOnlyOnce(): void
     {
         $password = 'a sufficiently long enrollment password';
@@ -1051,15 +1085,49 @@ final class IdentityBrowserTest extends WebTestCase
         $secret = $crawler->filter('#mfa-manual-secret code')->text();
         $uri = $crawler->filter('#mfa-provisioning-uri code')->text();
         self::assertStringStartsWith('otpauth://totp/', $uri);
+        self::assertCount(1, $crawler->filter('#mfa-enrollment-qr-code'));
+        $qrCodeDataUri = $crawler->filter('#mfa-enrollment-qr-code')->attr('src');
+        self::assertIsString($qrCodeDataUri);
+        self::assertSame((new SvgWriter())->write(new QrCode($uri))->getDataUri(), $qrCodeDataUri);
+        self::assertSame(
+            'QR code for adding this account to an authenticator app',
+            $crawler->filter('#mfa-enrollment-qr-code')->attr('alt'),
+        );
         if ($secret === '') {
             self::fail('The enrollment page did not expose a manual secret.');
         }
         $confirmToken = $crawler->filter('form[action="/account/mfa/confirm"] input[name="_csrf_token"]')->attr('value');
         self::assertIsString($confirmToken);
+        self::assertSelectorExists('form[action="/account/mfa/confirm"][aria-labelledby="mfa-enrollment-confirm-title"][aria-describedby="mfa-enrollment-confirm-description"]');
+        self::assertSelectorExists('form[action="/account/mfa/confirm"] h2#mfa-enrollment-confirm-title');
+        self::assertSelectorNotExists('dialog#mfa-enrollment-confirm-dialog');
+        self::assertSelectorNotExists('button[data-dialog-target="trigger"][aria-controls="mfa-enrollment-confirm-dialog"]');
+        self::assertSelectorNotExists('form[action="/account/mfa/confirm"] button[type="button"]');
+        self::assertSelectorExists('label[for="code"]');
+        self::assertSelectorNotExists('input[name="current_password"]');
+        self::assertStringNotContainsString('account password', strtolower((string) $this->client->getResponse()->getContent()));
 
         $clock = $this->service(ClockInterface::class);
         $code = TOTP::createFromSecret($secret, $clock)->at(max(0, $clock->now()->getTimestamp()));
+        $pendingSecret = $account->getTotpSecret();
+        self::assertIsString($pendingSecret);
         $this->resetLimiter('limiter.identity_mfa', (string) $account->getId());
+
+        $this->client->request('POST', '/account/mfa/confirm', [
+            'code' => $code,
+            '_csrf_token' => 'invalid',
+        ]);
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        $this->entityManager->refresh($account);
+        self::assertSame($pendingSecret, $account->getTotpSecret());
+        self::assertFalse($account->isTotpEnabled());
+        self::assertNull($account->getLastTotpTimeStep());
+        self::assertSame(0, $this->entityManager->getRepository(IdentityRecoveryCode::class)->count(['account' => $account]));
+        self::assertSame(0, $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'account' => $account,
+            'eventType' => 'account.mfa_enabled',
+        ]));
+
         $crawler = $this->client->request('POST', '/account/mfa/confirm', [
             'code' => $code,
             '_csrf_token' => $confirmToken,
@@ -1069,6 +1137,19 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         self::assertSelectorTextContains('[role="status"]', 'Store these recovery codes securely');
         self::assertSelectorCount(10, 'ul[aria-label="One-time recovery codes"] li code');
+        $displayedRecoveryCodes = $crawler->filter('ul[aria-label="One-time recovery codes"] li code')
+            ->each(static fn (Crawler $code): string => $code->text());
+        $downloadLink = $crawler->filter('a[download]');
+        self::assertCount(1, $downloadLink);
+        self::assertSame('mfa-recovery-codes.txt', $downloadLink->attr('download'));
+        $downloadUri = $downloadLink->attr('href');
+        self::assertIsString($downloadUri);
+        $downloadDataUriPrefix = 'data:text/plain;charset=utf-8,';
+        self::assertStringStartsWith($downloadDataUriPrefix, $downloadUri);
+        self::assertSame(
+            $displayedRecoveryCodes,
+            explode("\n", rawurldecode(substr($downloadUri, strlen($downloadDataUriPrefix)))),
+        );
         $firstRecoveryCode = $crawler->filter('ul[aria-label="One-time recovery codes"] li code')->first()->text();
         $accountId = $account->getId();
         self::assertNotNull($accountId);
@@ -1110,6 +1191,8 @@ final class IdentityBrowserTest extends WebTestCase
         $clock = $this->service(ClockInterface::class);
         $validCode = TOTP::createFromSecret($secret, $clock)->at(max(0, $clock->now()->getTimestamp()));
         $invalidCode = $validCode === '000000' ? '000001' : '000000';
+        $pendingSecret = $account->getTotpSecret();
+        self::assertIsString($pendingSecret);
 
         $crawler = $this->client->request('POST', '/account/mfa/confirm', [
             'code' => $invalidCode,
@@ -1120,7 +1203,15 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertStringContainsString('code-error', (string) $crawler->filter('#code')->attr('aria-describedby'));
         self::assertSelectorTextContains('#code-error', 'We could not verify the code');
         self::assertStringContainsString($secret, (string) $this->client->getResponse()->getContent());
+        $this->entityManager->refresh($account);
+        self::assertSame($pendingSecret, $account->getTotpSecret());
         self::assertFalse($account->isTotpEnabled());
+        self::assertNull($account->getLastTotpTimeStep());
+        self::assertSame(0, $this->entityManager->getRepository(IdentityRecoveryCode::class)->count(['account' => $account]));
+        self::assertSame(0, $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
+            'account' => $account,
+            'eventType' => 'account.mfa_enabled',
+        ]));
     }
 
     public function testMfaEnabledAccountsCanViewStatusButCannotEnrollWhileDisabledAccountsAreDenied(): void
@@ -1145,6 +1236,9 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSelectorNotExists('input[name="form[display_name]"]');
         self::assertSelectorNotExists('form[action="/account/mfa/enroll"]');
         self::assertSelectorNotExists('form[action="/account/mfa/confirm"]');
+        self::assertSelectorNotExists('#mfa-enrollment-qr-code, #mfa-provisioning-uri, #mfa-manual-secret');
+        self::assertStringNotContainsString($secret, (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('otpauth://', (string) $this->client->getResponse()->getContent());
 
         $this->client->request('POST', '/account/mfa/enroll', ['_csrf_token' => 'invalid']);
         self::assertResponseStatusCodeSame(403);

@@ -43,7 +43,9 @@ final readonly class AccountReauthenticationController
     #[IsGranted('ROLE_USER')]
     public function challenge(#[CurrentUser] LocalAccount $account, Request $request): Response
     {
-        $required = !$this->reauthentication->isFresh($account, $request->getSession());
+        $session = $request->getSession();
+        $required = !$this->reauthentication->isFresh($account, $session)
+            || !$this->reauthentication->hasExplicitSensitiveStepUp($account, $session);
         $available = $this->reauthentication->supportsPasswordStepUp($account)
             || $this->reauthentication->supportsWebAuthnStepUp($account);
         $unavailable = !$available;
@@ -99,12 +101,14 @@ final readonly class AccountReauthenticationController
             );
         }
 
+        $session = $request->getSession();
+        $explicitStepUp = $session->get(AccountReauthenticationService::EXPLICIT_STEP_UP_KEY) === true;
         $password = $request->request->get('password');
         if (
             !is_string($password)
             || $password === ''
             || strlen($password) > AccountReauthenticationService::MAX_PASSWORD_LENGTH
-            || !$this->reauthentication->completePasswordStepUp($account, $password, $request->getSession())
+            || !$this->reauthentication->completePasswordStepUp($account, $password, $session, $explicitStepUp)
         ) {
             return $this->challengeResponse(
                 $account,
@@ -114,7 +118,7 @@ final readonly class AccountReauthenticationController
             );
         }
 
-        $session = $request->getSession();
+        $session->remove(AccountReauthenticationService::EXPLICIT_STEP_UP_KEY);
         $targetPath = $session->get(AccountReauthenticationService::RETURN_PATH_KEY);
         $session->remove(AccountReauthenticationService::RETURN_PATH_KEY);
 
@@ -199,11 +203,13 @@ final readonly class AccountReauthenticationController
             return $this->jsonResponse(['error' => 'Too many attempts. Please wait before trying again.'], Response::HTTP_TOO_MANY_REQUESTS);
         }
 
-        if (!$this->reauthentication->completeWebAuthnStepUp($account, $content, $request->getSession())) {
+        $session = $request->getSession();
+        $explicitStepUp = $session->get(AccountReauthenticationService::EXPLICIT_STEP_UP_KEY) === true;
+        if (!$this->reauthentication->completeWebAuthnStepUp($account, $content, $session, $explicitStepUp)) {
             return $this->jsonResponse(['error' => 'Passkey verification failed. Please try again.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $session = $request->getSession();
+        $session->remove(AccountReauthenticationService::EXPLICIT_STEP_UP_KEY);
         $targetPath = $session->get(AccountReauthenticationService::RETURN_PATH_KEY);
         $session->remove(AccountReauthenticationService::RETURN_PATH_KEY);
 

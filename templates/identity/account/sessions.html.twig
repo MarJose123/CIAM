@@ -11,7 +11,7 @@
         {% include 'identity/account/_error_notice.html.twig' with {error: error|default(null)} only %}
 
         {% if sessions|length > 1 and password_step_up_available %}
-            <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="revoke-other-sessions-title">
+            <section id="sign-out-other-sessions" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="revoke-other-sessions-title">
                 <h2 id="revoke-other-sessions-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Sign out other sessions</h2>
                 <p class="mt-2 text-sm text-muted-foreground">This keeps your current device signed in and revokes all other tracked browser sessions. Confirm with your current password.</p>
                 <form data-slot="form" method="post" action="{{ path('account_settings_sessions_revoke_others') }}" class="mt-5 space-y-4">
@@ -22,7 +22,7 @@
             </section>
         {% endif %}
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="active-sessions-title">
+        <section id="active-sessions" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="active-sessions-title">
             <h2 id="active-sessions-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Active browser sessions</h2>
             {% if sessions is not empty %}
                 <ul class="mt-4 space-y-4">

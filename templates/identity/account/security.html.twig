@@ -11,7 +11,7 @@
             <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">Password enrollment and sensitive owner actions can use a passkey step-up. If you have not enrolled a passkey, use verified account recovery to set a local password.</div>
         {% endif %}
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="password-title">
+        <section id="change-password" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="password-title">
             <h2 id="password-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Change password</h2>
             {% if password_step_up_available or password_enrollment_available %}
                 <p class="mt-2 text-sm text-muted-foreground">{% if password_step_up_available %}Enter your current password to confirm this change.{% else %}Confirm your identity with a passkey at <a class="underline" href="{{ path('account_reauthentication') }}">the step-up page</a> before setting a password.{% endif %} Your new password must be at least 12 characters.</p>
@@ -35,7 +35,7 @@
             {% endif %}
         </section>
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="ip-rules-title">
+        <section id="ip-rules" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="ip-rules-title">
             <h2 id="ip-rules-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">IP address rules</h2>
             <p class="mt-2 text-sm text-muted-foreground">Add an IP address or CIDR network. Deny rules always block a match; when any allow rule exists, only matching networks can sign in.</p>
             {% if password_step_up_available %}
@@ -88,7 +88,7 @@
             {% endif %}
         </section>
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="country-rules-title">
+        <section id="country-rules" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="country-rules-title">
             <h2 id="country-rules-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Country rules</h2>
             <p class="mt-2 text-sm text-muted-foreground">Use a two-letter ISO country code, such as US or CA. Deny rules always block a matching country. Allow rules take effect only while the country allowlist is enabled.</p>
             <div data-slot="alert" role="status" aria-atomic="true" class="mt-4 rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">
@@ -169,7 +169,7 @@
             {% endif %}
         </section>
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="app-passwords-title">
+        <section id="app-passwords" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="app-passwords-title">
             <h2 id="app-passwords-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">App passwords</h2>
             <p class="mt-2 text-sm text-muted-foreground">Create a separate password for an app that cannot use your regular sign-in. Each app password is limited to HTTPS GET /api/identity/me to read this account’s profile; it cannot access other API operations. The full value is shown only once.</p>
             {% if issued_app_password %}
@@ -216,7 +216,7 @@
             {% endif %}
         </section>
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="passkeys-title">
+        <section id="passkeys" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="passkeys-title">
             <h2 id="passkeys-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Passkeys</h2>
             <p class="mt-2 text-sm text-muted-foreground">Passkeys let you verify your identity with a device or security key instead of a one-time code.</p>
             {% if webauthn_registration_available %}
@@ -269,7 +269,7 @@
             {% endif %}
         </section>
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="device-signins-title">
+        <section id="device-signins" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="device-signins-title">
             <h2 id="device-signins-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Device sign-ins</h2>
             <p class="mt-2 text-sm text-muted-foreground">Recent browser sessions and approximate network details. Raw IP addresses and browser strings are not retained.</p>
             {% if tracked_sessions is not empty %}

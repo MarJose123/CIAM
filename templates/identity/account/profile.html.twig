@@ -7,7 +7,7 @@
 
         {% include 'identity/account/_error_notice.html.twig' with {error: error|default(null)} only %}
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="profile-details-title">
+        <section id="profile-details" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="profile-details-title">
             <h2 id="profile-details-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Profile details</h2>
             <dl class="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
@@ -19,10 +19,10 @@
                     <dd class="mt-1 break-all text-foreground">{{ account.email }}</dd>
                 </div>
             </dl>
-            <p class="mt-4"><a data-slot="button" data-variant="secondary" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto" href="{{ path('browser_identity_account') }}">Edit display name</a></p>
+            <p class="mt-4"><a data-slot="button" data-variant="secondary" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto" href="{{ path('browser_identity_profile_edit') }}">Edit display name</a></p>
         </section>
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="profile-photo-title">
+        <section id="profile-photo" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="profile-photo-title">
             <h2 id="profile-photo-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Profile photo</h2>
             <p class="mt-2 text-sm text-muted-foreground">Photos are visible only to you in your account portal. Images are validated and re-encoded before private storage.</p>
             {% if account.profilePhotoKey is not empty and account.shouldShowProfilePhoto() %}
@@ -56,7 +56,7 @@
             {% endif %}
         </section>
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="contact-details-title">
+        <section id="contact-details" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="contact-details-title">
             <h2 id="contact-details-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Contact details</h2>
             <p class="mt-2 text-sm text-muted-foreground">Your current verified email remains available for sign-in and recovery until a new address is verified.</p>
             {% if account.pendingEmail is not empty %}

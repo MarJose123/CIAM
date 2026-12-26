@@ -84,14 +84,38 @@ final class AccountReauthenticationTest extends WebTestCase
         self::assertCount(1, $form->filter('input[name="password"]'));
     }
 
-    public function testDashboardSkipLinkTargetsMainContentOutsideTheSidebar(): void
+    public function testAccountPagesUseTheManageAccountDocumentTitle(): void
     {
         $account = $this->createAccount();
         $this->signIn($account);
 
-        $crawler = $this->client->request('GET', '/account');
+        foreach (['/account/profile', '/account/profile/edit', '/account/reauthenticate', '/account/organization/transfers'] as $path) {
+            $this->client->request('GET', $path);
+
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextSame('title', 'Manage your account settings | CIAM');
+        }
+    }
+
+    public function testAccountIndexRedirectsToProfile(): void
+    {
+        $account = $this->createAccount();
+        $this->signIn($account);
+
+        $this->client->request('GET', '/account');
+
+        self::assertResponseRedirects('/account/profile', Response::HTTP_FOUND);
+    }
+
+    public function testProfileDashboardSkipLinkTargetsMainContentOutsideTheSidebar(): void
+    {
+        $account = $this->createAccount();
+        $this->signIn($account);
+
+        $crawler = $this->client->request('GET', '/account/profile');
 
         self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Profile');
         self::assertCount(1, $crawler->filter('a.skip-link[href="#main-content"]'));
         self::assertCount(1, $crawler->filter('main#main-content'));
         self::assertCount(1, $crawler->filter('aside[aria-label="Account sections"]'));
@@ -114,7 +138,7 @@ final class AccountReauthenticationTest extends WebTestCase
     {
         $account = $this->createAccount(roles: ['ROLE_ADMIN']);
         $this->signIn($account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseIsSuccessful();
 
         $this->client->request('GET', '/_test/clock');
@@ -187,7 +211,7 @@ final class AccountReauthenticationTest extends WebTestCase
         self::assertSame($this->clock->now()->getTimestamp(), $state['reauthenticated_at'] ?? null);
         self::assertSame($this->clock->now()->getTimestamp(), $state['last_activity'] ?? null);
 
-        $this->client->request('GET', '/account', server: [
+        $this->client->request('GET', '/account/profile', server: [
             'HTTP_ACCEPT' => 'text/html, application/xhtml+xml',
             'HTTP_SEC_FETCH_SITE' => 'same-origin',
             'HTTP_SEC_FETCH_MODE' => 'cors',
@@ -199,7 +223,7 @@ final class AccountReauthenticationTest extends WebTestCase
 
         $initialActivity = $this->sessionState()['last_activity'];
         $this->clock->modify('+30 seconds');
-        $this->client->request('GET', '/account', server: [
+        $this->client->request('GET', '/account/profile', server: [
             'HTTP_ACCEPT' => 'text/html, application/xhtml+xml',
             'HTTP_SEC_FETCH_SITE' => 'same-origin',
             'HTTP_SEC_FETCH_MODE' => 'cors',
@@ -214,20 +238,20 @@ final class AccountReauthenticationTest extends WebTestCase
     {
         $account = $this->createAccount();
         $this->signIn($account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseIsSuccessful();
         $initialActivity = $this->sessionState()['last_activity'];
         $this->clock->modify('+30 seconds');
 
-        $this->client->request('GET', '/account', server: ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+        $this->client->request('GET', '/account/profile', server: ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
         self::assertResponseIsSuccessful();
         self::assertSame($initialActivity, $this->sessionState()['last_activity']);
 
-        $this->client->request('GET', '/account', server: ['HTTP_SEC_FETCH_DEST' => 'iframe']);
+        $this->client->request('GET', '/account/profile', server: ['HTTP_SEC_FETCH_DEST' => 'iframe']);
         self::assertResponseIsSuccessful();
         self::assertSame($initialActivity, $this->sessionState()['last_activity']);
 
-        $this->client->request('GET', '/account', server: [
+        $this->client->request('GET', '/account/profile', server: [
             'HTTP_SEC_FETCH_MODE' => 'cors',
             'HTTP_SEC_FETCH_DEST' => 'empty',
             'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
@@ -235,7 +259,7 @@ final class AccountReauthenticationTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame($initialActivity, $this->sessionState()['last_activity']);
 
-        $this->client->request('GET', '/account', server: [
+        $this->client->request('GET', '/account/profile', server: [
             'HTTP_SEC_FETCH_SITE' => null,
             'HTTP_SEC_FETCH_MODE' => null,
             'HTTP_SEC_FETCH_DEST' => null,
@@ -243,7 +267,7 @@ final class AccountReauthenticationTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame($initialActivity, $this->sessionState()['last_activity']);
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseIsSuccessful();
         self::assertSame($this->clock->now()->getTimestamp(), $this->sessionState()['last_activity']);
     }
@@ -255,7 +279,7 @@ final class AccountReauthenticationTest extends WebTestCase
         $authenticatedAt = $this->clock->now()->getTimestamp();
         $this->clock->modify('+9 minutes 59 seconds');
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
 
         self::assertResponseIsSuccessful();
         self::assertSame($this->clock->now()->getTimestamp(), $this->sessionState()['last_activity']);
@@ -269,7 +293,7 @@ final class AccountReauthenticationTest extends WebTestCase
         $authenticatedAt = $this->clock->now()->getTimestamp();
         $this->clock->modify('+10 minutes');
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
 
         self::assertResponseRedirects('/account/reauthenticate', 303);
         self::assertSame($authenticatedAt, $this->sessionState()['last_activity']);
@@ -286,7 +310,7 @@ final class AccountReauthenticationTest extends WebTestCase
 
         $this->postProfile('Updated before the idle boundary', $csrfToken);
 
-        self::assertResponseRedirects('/account', 302);
+        self::assertResponseRedirects('/account/profile/edit', Response::HTTP_SEE_OTHER);
         self::assertSame('Updated before the idle boundary', $account->getDisplayName());
         self::assertSame($this->clock->now()->getTimestamp(), $this->sessionState()['last_activity']);
     }
@@ -341,7 +365,7 @@ final class AccountReauthenticationTest extends WebTestCase
     {
         $account = $this->createAccount();
         $this->signIn($account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         $initialActivity = $this->sessionState()['last_activity'];
         $this->clock->modify('+30 seconds');
 
@@ -358,11 +382,11 @@ final class AccountReauthenticationTest extends WebTestCase
     {
         $account = $this->createAccount();
         $this->signIn($account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseIsSuccessful();
 
         $this->clock->modify('+9 minutes 59 seconds');
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
 
         self::assertResponseIsSuccessful();
     }
@@ -371,7 +395,7 @@ final class AccountReauthenticationTest extends WebTestCase
     {
         $account = $this->createAccount();
         $this->signIn($account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         $this->clock->modify('+10 minutes');
 
         $this->client->request('GET', '/account?section=security');
@@ -406,7 +430,7 @@ final class AccountReauthenticationTest extends WebTestCase
         $this->client->request('GET', '/account/reauthenticate');
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('An identity check is required before you continue.', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString("Since you're trying to perform a sensitive operation, we need re-verification to let you proceed.", (string) $this->client->getResponse()->getContent());
         self::assertCount(1, $this->client->getCrawler()->filterXPath('//form[.//input[@name="password"]]'));
     }
 
@@ -542,11 +566,11 @@ final class AccountReauthenticationTest extends WebTestCase
         self::assertIsInt($confirmedAt);
 
         $this->clock->modify('+10 minutes');
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
         $this->submitChallenge(self::PASSWORD, $this->challengeCsrfToken());
 
-        self::assertResponseRedirects('/account', Response::HTTP_SEE_OTHER);
+        self::assertResponseRedirects('/account/profile', Response::HTTP_SEE_OTHER);
         self::assertSame($confirmedAt, $this->sessionState()['step_up_at'] ?? null);
         self::assertTrue($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp(
             $account,
@@ -560,7 +584,7 @@ final class AccountReauthenticationTest extends WebTestCase
         $account->setDisplayName('Original display name');
         $this->entityManager->flush();
         $this->signIn($account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         $this->clock->modify('+10 minutes');
 
         $this->client->request('POST', '/account', ['form' => ['display_name' => 'Must not be replayed']]);
@@ -609,7 +633,7 @@ final class AccountReauthenticationTest extends WebTestCase
     {
         $account = $this->createAccount();
         $this->signIn($account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         $initialActivity = $this->sessionState()['last_activity'];
         $csrfToken = $this->challengeCsrfToken();
         $this->clock->modify('+5 minutes');
@@ -639,14 +663,14 @@ final class AccountReauthenticationTest extends WebTestCase
     {
         $account = $this->createAccount();
         $this->signIn($account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         $this->clock->modify('+9 minutes 59 seconds');
 
         $this->client->request('GET', '/account/reauthenticate/status');
         self::assertResponseIsSuccessful();
 
         $this->clock->modify('+1 second');
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
 
         self::assertResponseRedirects('/account/reauthenticate', 303);
     }
@@ -658,9 +682,9 @@ final class AccountReauthenticationTest extends WebTestCase
         self::assertNotNull($accountId);
         $this->resetLimiter('limiter.identity_mfa', (string) $accountId);
         $this->signIn($account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         $this->clock->modify('+10 minutes');
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
 
         $this->client->request('POST', '/account/reauthenticate', [
             'password' => self::PASSWORD,
@@ -702,9 +726,9 @@ final class AccountReauthenticationTest extends WebTestCase
     {
         $account = $this->createAccount(password: null);
         $this->signIn($account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         $this->clock->modify('+10 minutes');
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseRedirects('/account/reauthenticate', 303);
 
         $this->client->request('GET', '/account/reauthenticate');
@@ -824,7 +848,7 @@ final class AccountReauthenticationTest extends WebTestCase
     {
         $account = $this->createAccount();
         $this->signIn($account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         $session = $this->client->getSession();
         self::assertNotNull($session);
         $state = $session->get(AccountReauthenticationService::SESSION_KEY);
@@ -833,7 +857,7 @@ final class AccountReauthenticationTest extends WebTestCase
         $session->set(AccountReauthenticationService::SESSION_KEY, $state);
         $session->save();
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseRedirects('/account/reauthenticate', 303);
         $csrfToken = $this->challengeCsrfToken();
         $sessionBeforeStepUp = $this->client->getSession();
@@ -841,7 +865,7 @@ final class AccountReauthenticationTest extends WebTestCase
         $oldSessionId = $sessionBeforeStepUp->getId();
         $this->submitChallenge(self::PASSWORD, $csrfToken);
 
-        self::assertResponseRedirects('/account', 303);
+        self::assertResponseRedirects('/account/profile', 303);
         $sessionAfterStepUp = $this->client->getSession();
         self::assertNotNull($sessionAfterStepUp);
         self::assertNotSame($oldSessionId, $sessionAfterStepUp->getId());
@@ -864,7 +888,7 @@ final class AccountReauthenticationTest extends WebTestCase
         $session->remove(AccountReauthenticationService::SESSION_KEY);
         $session->save();
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
 
         self::assertResponseRedirects('/account/reauthenticate', 303);
         self::assertArrayNotHasKey(AccountReauthenticationService::SESSION_KEY, $this->client->getRequest()->getSession()->all());
@@ -888,7 +912,7 @@ final class AccountReauthenticationTest extends WebTestCase
         $session->set(AccountReauthenticationService::SESSION_KEY, $corruptState);
         $session->save();
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
 
         self::assertResponseRedirects('/account/reauthenticate', 303);
         self::assertSame($corruptState, $this->client->getRequest()->getSession()->get(AccountReauthenticationService::SESSION_KEY));

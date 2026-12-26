@@ -6,7 +6,7 @@
     <meta name="referrer" content="no-referrer">
     <meta name="color-scheme" content="light">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    <title>{% block title %}Centralized Identity{% endblock %}</title>
+    <title>{% if app.request.pathInfo == '/account' or app.request.pathInfo starts with '/account/' %}Manage your account settings | CIAM{% else %}{% block title %}Centralized Identity{% endblock %}{% endif %}</title>
     {% block stylesheets %}{{ encore_entry_link_tags('app') }}{% endblock %}
 </head>
 {% set idle_reauth_path = app.request.pathInfo %}

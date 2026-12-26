@@ -1,20 +1,37 @@
 {% set account_display_name = app.user.displayName|default('')|trim %}
 {% set sidebar_label = context == 'account' ? 'Account sections' : 'Admin sections' %}
-{% set home_route = context == 'account' ? 'browser_identity_account' : 'admin_accounts_index' %}
+{% set home_route = context == 'account' ? 'account_settings_profile' : 'admin_accounts_index' %}
 
 {% if context == 'account' %}
     {% set groups = [
         {label: 'Profile & preferences', items: [
-            {label: 'Profile', href: path('account_settings_profile'), icon: 'profile', active: currentRoute in ['browser_identity_account', 'account_settings_profile', 'account_settings_email_change', 'account_settings_email_verify']},
+            {label: 'Profile', href: path('account_settings_profile'), icon: 'profile', active: currentRoute in ['browser_identity_profile_edit', 'account_settings_profile', 'account_settings_email_change', 'account_settings_email_verify'], sections: currentRoute == 'account_settings_profile' ? [
+                {id: 'profile-details', label: 'Profile details'},
+                {id: 'profile-photo', label: 'Profile photo'},
+                {id: 'contact-details', label: 'Contact details'},
+            ] : []},
             {label: 'Settings', href: path('account_settings_preferences'), icon: 'settings', active: currentRoute == 'account_settings_preferences'},
         ]},
         {label: 'Sign-in & security', items: [
             {label: 'Multi-factor authentication', href: path('browser_identity_mfa_enrollment'), icon: 'security', active: currentRoute in ['browser_identity_mfa_enrollment', 'browser_identity_mfa_enrollment_start', 'browser_identity_mfa_enrollment_confirm']},
-            {label: 'Security', href: path('account_settings_security'), icon: 'lock', active: currentRoute == 'account_settings_security'},
-            {label: 'Sessions', href: path('account_settings_sessions'), icon: 'sessions', active: currentRoute in ['account_settings_sessions', 'account_settings_session_revoke', 'account_settings_sessions_revoke_others']},
+            {label: 'Security', href: path('account_settings_security'), icon: 'lock', active: currentRoute == 'account_settings_security', sections: currentRoute == 'account_settings_security' ? [
+                {id: 'change-password', label: 'Change password'},
+                {id: 'ip-rules', label: 'IP address rules'},
+                {id: 'country-rules', label: 'Country rules'},
+                {id: 'app-passwords', label: 'App passwords'},
+                {id: 'passkeys', label: 'Passkeys'},
+                {id: 'device-signins', label: 'Device sign-ins'},
+            ] : []},
+            {label: 'Sessions', href: path('account_settings_sessions'), icon: 'sessions', active: currentRoute in ['account_settings_sessions', 'account_settings_session_revoke', 'account_settings_sessions_revoke_others'], sections: currentRoute == 'account_settings_sessions' ? [
+                {id: 'sign-out-other-sessions', label: 'Sign out other sessions', condition: show_other_sessions},
+                {id: 'active-sessions', label: 'Active browser sessions'},
+            ] : []},
         ]},
         {label: 'Privacy & access', items: [
-            {label: 'Privacy', href: path('account_settings_privacy'), icon: 'privacy', active: currentRoute == 'account_settings_privacy'},
+            {label: 'Privacy', href: path('account_settings_privacy'), icon: 'privacy', active: currentRoute == 'account_settings_privacy', sections: currentRoute == 'account_settings_privacy' ? [
+                {id: 'recorded-consent', label: 'Recorded consent'},
+                {id: 'network-information', label: 'Approximate network information'},
+            ] : []},
             {label: 'Activity History', href: path('account_settings_activity'), icon: 'activity', active: currentRoute == 'account_settings_activity'},
             {label: 'Connected applications', href: path('account_connected_applications'), icon: 'applications', active: currentRoute in ['account_connected_applications', 'account_connected_application_revoke']},
         ]},
@@ -105,6 +122,17 @@
                                         </svg>
                                         <span data-sidebar-label>{{ item.label }}</span>
                                     </a>
+                                    {% if item.active and item.sections is defined and item.sections is not empty %}
+                                        <ul data-sidebar-label class="ms-5 mt-1 space-y-1 border-s border-sidebar-border ps-3">
+                                            {% for section in item.sections %}
+                                                {% if section.condition is not defined or section.condition %}
+                                                    <li>
+                                                        <a href="#{{ section.id }}" data-section-navigation-link aria-label="{{ section.label }}" class="flex min-h-11 items-center rounded-md px-3 text-xs font-medium text-muted-foreground no-underline hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=location]:bg-sidebar-accent aria-[current=location]:font-semibold aria-[current=location]:text-sidebar-accent-foreground">{{ section.label }}</a>
+                                                    </li>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
                                 </li>
                             {% endfor %}
                         </ul>

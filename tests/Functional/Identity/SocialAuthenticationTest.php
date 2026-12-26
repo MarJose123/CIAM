@@ -734,7 +734,7 @@ final class SocialAuthenticationTest extends WebTestCase
 
     private function startLink(SocialProvider $provider): string
     {
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/profile/edit');
         $form = $crawler->filter(sprintf('form[action="/account/social/%s"]', $provider->value))->form();
         $this->client->submit($form);
 

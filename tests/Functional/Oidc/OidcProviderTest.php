@@ -1222,7 +1222,7 @@ final class OidcProviderTest extends WebTestCase
 
     private function signIn(): void
     {
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseRedirects();
         $crawler = $this->client->followRedirect();
         $form = $crawler->filter('form')->form([

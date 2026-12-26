@@ -7,11 +7,16 @@
     {% set dashboard_title = block('title')|striptags|trim %}
     {% set dashboard_title = dashboard_title is not empty ? dashboard_title : 'Dashboard' %}
     {% set dashboard_route = app.request.attributes.get('_route')|default('') %}
+    {% set show_other_sessions = dashboard_context == 'account'
+        and dashboard_route == 'account_settings_sessions'
+        and sessions|default([])|length > 1
+        and password_step_up_available|default(false)
+    %}
 
     <div
         id="account-sidebar"
         data-slot="sidebar-provider"
-        data-controller="sidebar"
+        data-controller="sidebar{% if dashboard_context == 'account' %} section-navigation{% endif %}"
         data-sidebar-cookie-name-value="{{ dashboard_context == 'account' ? 'account-sidebar:state' : 'admin-sidebar:state' }}"
         data-sidebar-cookie-max-age-value="604800"
         data-sidebar-default-open-value="true"
@@ -25,6 +30,7 @@
             {% include 'layout/_dashboard_sidebar.html.twig' with {
                 context: dashboard_context,
                 currentRoute: dashboard_route,
+                show_other_sessions: show_other_sessions,
             } only %}
         </div>
 
@@ -41,7 +47,7 @@
                 currentRoute: dashboard_route,
                 currentTitle: dashboard_title,
             } only %}
-            <div class="min-w-0 flex-1 bg-surface-muted/60 p-4 sm:p-6 lg:p-8 md:min-h-0 md:overflow-y-auto">
+            <div {% if dashboard_context == 'account' %}data-section-navigation-scroll-root{% endif %} class="min-w-0 flex-1 bg-surface-muted/60 p-4 sm:p-6 lg:p-8 md:min-h-0 md:overflow-y-auto">
                 {% include 'layout/_flash_notices.html.twig' %}
                 <section class="mx-auto w-full max-w-content" {% if dashboard_context == 'account' %}aria-label="Account page content"{% else %}aria-label="Admin page content"{% endif %}>
                     {% block dashboard_content %}{% endblock %}

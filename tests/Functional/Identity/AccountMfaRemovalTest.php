@@ -69,7 +69,7 @@ final class AccountMfaRemovalTest extends WebTestCase
         $this->loginUser($this->client, $account);
         $this->establishExplicitStepUp($account);
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('a[href="/account/mfa"]');
 
@@ -152,7 +152,7 @@ final class AccountMfaRemovalTest extends WebTestCase
         $csrfToken = $crawler->filter('form[action="/account/mfa/remove"] input[name="_csrf_token"]')->attr('value');
         self::assertIsString($csrfToken);
         $this->clock->modify('+'.(AccountReauthenticationService::SENSITIVE_STEP_UP_SECONDS + 1).' seconds');
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
         $crawler = $this->client->followRedirect();
         $reauthCsrfToken = $crawler->filterXPath('//form[.//input[@name="password"]]//input[@name="_csrf_token"]')->attr('value');
@@ -162,7 +162,7 @@ final class AccountMfaRemovalTest extends WebTestCase
             'password' => self::PASSWORD,
             '_csrf_token' => $reauthCsrfToken,
         ]);
-        self::assertResponseRedirects('/account', Response::HTTP_SEE_OTHER);
+        self::assertResponseRedirects('/account/profile', Response::HTTP_SEE_OTHER);
         $this->client->followRedirect();
         $reauthentication = $this->service(AccountReauthenticationService::class);
         $session = $this->client->getRequest()->getSession();
@@ -244,7 +244,7 @@ final class AccountMfaRemovalTest extends WebTestCase
         $account->setPasswordHash(null);
         $this->entityManager->flush();
         $this->loginUser($this->client, $account);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseIsSuccessful();
 
         $this->client->request('POST', '/account/mfa/remove', [

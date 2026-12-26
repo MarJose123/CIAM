@@ -214,11 +214,14 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertResponseRedirects('/account');
 
         $this->client->followRedirect();
+        self::assertResponseRedirects('/account/profile');
+
+        $this->client->followRedirect();
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('button[aria-label="Open account menu"]');
         self::assertSelectorNotExists('nav[aria-label="Main navigation"]');
-        self::assertSelectorTextContains('main', 'Your account');
+        self::assertSelectorTextSame('h1', 'Profile');
     }
 
     public function testRegistrationReturnsServiceUnavailableWithoutConfiguredPolicies(): void
@@ -866,7 +869,7 @@ final class IdentityBrowserTest extends WebTestCase
         $this->resetLimiter('limiter.identity_authentication', hash('sha256', $email));
         $this->postLogin($account->getEmail(), $password);
         self::assertResponseRedirects('/');
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseIsSuccessful();
     }
 
@@ -1010,7 +1013,7 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertSame($successfulAuditsBefore + 1, $this->entityManager->getRepository(IdentityAuditEvent::class)->count([
             'eventType' => 'account.authentication_succeeded',
         ]));
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseIsSuccessful();
 
         $serializedSession = serialize($this->client->getRequest()->getSession()->all());
@@ -1077,7 +1080,7 @@ final class IdentityBrowserTest extends WebTestCase
         ]);
 
         self::assertResponseRedirects('/');
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseIsSuccessful();
     }
 
@@ -1136,7 +1139,7 @@ final class IdentityBrowserTest extends WebTestCase
         );
         $this->signInForMfaEnrollment($account, $password);
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertSelectorExists('a[href="/account/mfa"]');
         $crawler = $this->client->request('GET', '/account/mfa');
         $startToken = $crawler->filter('form[action="/account/mfa/enroll"] input[name="_csrf_token"]')->attr('value');
@@ -1291,7 +1294,7 @@ final class IdentityBrowserTest extends WebTestCase
         $this->entityManager->flush();
 
         $this->signInForMfaEnrollment($enabled, 'a sufficiently long enabled password');
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile/edit');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Multi-factor authentication is enabled');
         $this->client->request('GET', '/account/mfa');
@@ -1335,7 +1338,7 @@ final class IdentityBrowserTest extends WebTestCase
         $this->entityManager->flush();
         $this->loginUser($this->client, $account);
 
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/profile/edit');
 
         self::assertResponseIsSuccessful();
         self::assertSame(
@@ -1364,7 +1367,7 @@ final class IdentityBrowserTest extends WebTestCase
         self::assertNotNull($otherAccountId);
         $this->loginUser($this->client, $account);
 
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/profile/edit');
         $csrfToken = $crawler->filter('input[name="form[_token]"]')->attr('value');
         $newDisplayName = str_repeat('n', 120);
         self::assertIsString($csrfToken);
@@ -1375,7 +1378,7 @@ final class IdentityBrowserTest extends WebTestCase
             ],
         ]);
 
-        self::assertResponseRedirects('/account');
+        self::assertResponseRedirects('/account/profile/edit', Response::HTTP_SEE_OTHER);
         $this->client->followRedirect();
         self::assertSelectorTextContains('[role="status"]', 'Your display name has been updated.');
         $this->entityManager->clear();
@@ -1402,7 +1405,7 @@ final class IdentityBrowserTest extends WebTestCase
             ['', 'Enter a display name.'],
             [str_repeat('x', 121), 'Display name must be 120 characters or fewer.'],
         ] as [$invalidDisplayName, $expectedMessage]) {
-            $crawler = $this->client->request('GET', '/account');
+            $crawler = $this->client->request('GET', '/account/profile/edit');
             $form = $crawler->selectButton('Save display name')->form([
                 'form[display_name]' => $invalidDisplayName,
             ]);
@@ -1536,7 +1539,7 @@ final class IdentityBrowserTest extends WebTestCase
         $this->postLogin($email, $password);
         self::assertResponseRedirects('/');
         $this->client->followRedirect();
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/profile');
         self::assertResponseIsSuccessful();
 
         $this->entityManager = $this->service(EntityManagerInterface::class);

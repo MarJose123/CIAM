@@ -337,9 +337,17 @@ final class IdentityBrowserController extends AbstractController
         return $this->renderBrowserForm('identity/recovery_reset.html.twig', $form, $rateLimited);
     }
 
-    #[Route('/account', name: 'browser_identity_account', methods: ['GET', 'POST'])]
+    #[Route('/account', name: 'browser_identity_account', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
-    public function account(Request $request, #[CurrentUser] LocalAccount $account): Response
+    public function account(): Response
+    {
+        return $this->redirectToRoute('account_settings_profile');
+    }
+
+    #[Route('/account', name: 'browser_identity_account_update', methods: ['POST'])]
+    #[Route('/account/profile/edit', name: 'browser_identity_profile_edit', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function editProfile(Request $request, #[CurrentUser] LocalAccount $account): Response
     {
         $form = $this->profileForm($account->getDisplayName() ?? '');
         $form->handleRequest($request);
@@ -348,7 +356,7 @@ final class IdentityBrowserController extends AbstractController
             $this->lifecycle->updateProfile($account, $this->stringField($form, 'display_name'));
             $this->addFlash('status', 'Your display name has been updated.');
 
-            return $this->redirectToRoute('browser_identity_account');
+            return $this->redirectToRoute('browser_identity_profile_edit', [], Response::HTTP_SEE_OTHER);
         }
 
         $identities = $this->socialIdentities->findForAccount($account);
@@ -625,7 +633,10 @@ final class IdentityBrowserController extends AbstractController
     {
         return $this->createFormBuilder(
             ['display_name' => $displayName],
-            ['csrf_token_id' => 'identity_profile'],
+            [
+                'csrf_token_id' => 'identity_profile',
+                'action' => $this->generateUrl('browser_identity_account_update'),
+            ],
         )
             ->add('display_name', TextType::class, [
                 'label' => 'Display name',

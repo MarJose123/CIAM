@@ -20,7 +20,7 @@
         <nav aria-label="Breadcrumb" class="min-w-0">
             <ol data-slot="breadcrumb-list" class="flex min-w-0 items-center gap-2 text-sm">
                 <li class="shrink-0">
-                    <a href="{{ path(context == 'account' ? 'browser_identity_account' : 'admin_accounts_index') }}" class="text-muted-foreground no-underline hover:text-foreground">
+                    <a href="{{ path(context == 'account' ? 'account_settings_profile' : 'admin_accounts_index') }}" class="text-muted-foreground no-underline hover:text-foreground">
                         {{ context == 'account' ? 'Account' : 'Organization accounts' }}
                     </a>
                 </li>

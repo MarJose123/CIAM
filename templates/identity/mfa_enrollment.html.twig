@@ -54,7 +54,7 @@
                 {% endfor %}
             </ul>
             <p class="mb-0 mt-7 text-center text-sm"><a class="inline-flex min-h-11 items-center px-0 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="data:text/plain;charset=utf-8,{{ recovery_codes|join("\n")|url_encode }}" download="mfa-recovery-codes.txt">Download recovery codes</a></p>
-            <p class="mb-0 mt-7 text-center text-sm"><a class="inline-flex min-h-11 items-center px-0 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('browser_identity_account') }}">Return to your account</a></p>
+            <p class="mb-0 mt-7 text-center text-sm"><a class="inline-flex min-h-11 items-center px-0 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="{{ path('account_settings_profile') }}">Return to your account</a></p>
         {% elseif enrollment is not null and not mfa_enabled %}
             <div data-slot="alert" role="status" aria-atomic="true" class="my-4 rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">
                 <div class="mb-4 flex flex-col items-center gap-3">

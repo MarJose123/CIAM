@@ -5,7 +5,7 @@
 {% block account_content %}
         {% include 'layout/_page_header.html.twig' with {title: 'Privacy', description: 'Review the legal consent recorded for this account.'} only %}
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="consent-title">
+        <section id="recorded-consent" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="consent-title">
             <h2 id="consent-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Recorded consent</h2>
             {% if consent %}
                 <dl class="mt-5 grid gap-4 sm:grid-cols-2">
@@ -32,7 +32,7 @@
             <p class="mt-5 text-sm text-muted-foreground">This page displays the account’s stored record only; it does not change consent or policy settings.</p>
         </section>
 
-        <section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="geoip-privacy-title">
+        <section id="network-information" data-section-navigation-section data-slot="card" role="region" class="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7" aria-labelledby="geoip-privacy-title">
             <h2 id="geoip-privacy-title" class="text-lg font-semibold tracking-tight text-foreground sm:text-xl">Approximate network information</h2>
             <p class="mt-2 text-sm text-muted-foreground">When country rules are active or session history records a sign-in, the connecting IP address may be sent to ipquery.io, then IPinfo if needed. If external lookups are unavailable, the configured local MaxMind GeoLite2 database may be used. Only approximate country and network labels are retained; raw IP addresses, city-level locations, and coordinates are not stored in session history.</p>
         </section>

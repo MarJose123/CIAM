@@ -7,6 +7,10 @@ type BrowserDiagnostics = {
     failedRequests: string[];
 };
 
+type SectionNavigationTestWindow = Window & {
+    sectionNavigationObserverRoots?: string[];
+};
+
 const diagnostics = new WeakMap<Page, BrowserDiagnostics>();
 const helpDocuments = [
     ['User Guide', 'ACCOUNT_PORTAL_HELP_USER_GUIDE_URL'],
@@ -110,8 +114,35 @@ async function signIn(page: Page): Promise<void> {
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByRole('textbox', { name: 'Password' }).fill(password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/account$/);
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await expect(page).toHaveURL(/\/account\/profile$/);
+    await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
+}
+
+async function completeAccountReauthentication(page: Page): Promise<void> {
+    const password = process.env.BROWSER_TEST_ADMIN_PASSWORD;
+    if (!password) {
+        throw new Error('The isolated browser test account is not configured.');
+    }
+
+    await expect(page.getByRole('heading', { name: 'Verify your identity' })).toBeVisible();
+    const response = page.waitForResponse((candidate) =>
+        new URL(candidate.url()).pathname === '/account/reauthenticate'
+        && candidate.request().method() === 'POST'
+        && candidate.status() === 303,
+    );
+    await page.getByLabel('Enter your password').fill(password);
+    await page.getByRole('button', { name: 'Verify and continue' }).click();
+    await response;
+}
+
+async function navigateAccountPage(page: Page, path: string): Promise<void> {
+    await page.goto(path);
+    if (new URL(page.url()).pathname === '/account/reauthenticate') {
+        await completeAccountReauthentication(page);
+    }
+
+    const escapedPath = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await expect(page).toHaveURL(new RegExp(`${escapedPath}$`));
 }
 
 test('serves active account routes and reflects selection in accessible navigation', async ({ page }) => {
@@ -119,7 +150,7 @@ test('serves active account routes and reflects selection in accessible navigati
 
     const navigation = page.getByRole('navigation', { name: 'Account sections' });
     const sections = [
-        { name: 'Profile', href: '/account/profile', route: '/account', heading: 'Your account' },
+        { name: 'Profile', href: '/account/profile', route: '/account/profile', heading: 'Profile' },
         { name: 'Multi-factor authentication', href: '/account/mfa', route: '/account/mfa', heading: 'Set up multi-factor authentication' },
         { name: 'Settings', href: '/account/settings', route: '/account/settings', heading: 'Settings' },
         { name: 'Privacy', href: '/account/privacy', route: '/account/privacy', heading: 'Privacy' },
@@ -128,7 +159,7 @@ test('serves active account routes and reflects selection in accessible navigati
         { name: 'Activity History', href: '/account/activity', route: '/account/activity', heading: 'Activity History' },
         { name: 'Connected applications', href: '/account/applications', route: '/account/applications', heading: 'Connected applications' },
     ];
-    await expect(navigation.getByRole('link')).toHaveCount(sections.length);
+    await expect(navigation.locator('[role="group"] > ul > li > a')).toHaveCount(sections.length);
     const groups = [
         { name: 'Profile & preferences', links: ['Profile', 'Settings'] },
         { name: 'Sign-in & security', links: ['Multi-factor authentication', 'Security', 'Sessions'] },
@@ -136,15 +167,14 @@ test('serves active account routes and reflects selection in accessible navigati
     ];
     for (const group of groups) {
         const groupNavigation = navigation.getByRole('group', { name: group.name });
-        await expect(groupNavigation.getByRole('link')).toHaveCount(group.links.length);
+        await expect(groupNavigation.locator(':scope > ul > li > a')).toHaveCount(group.links.length);
         for (const link of group.links) {
             await expect(groupNavigation.getByRole('link', { name: link, exact: true })).toBeVisible();
         }
     }
 
     for (const section of sections) {
-        const response = await page.goto(section.route);
-        expect(response?.status()).toBe(200);
+        await navigateAccountPage(page, section.route);
         await expect(page.getByRole('heading', { name: section.heading, exact: true })).toBeVisible();
         await expect(navigation.getByRole('link', { name: section.name, exact: true })).toHaveAttribute('href', section.href);
         await expect(navigation.getByRole('link', { name: section.name, exact: true })).toHaveAttribute('aria-current', 'page');
@@ -168,10 +198,12 @@ test('navigates between the live sections from the section navigation', async ({
     const navigation = page.getByRole('navigation', { name: 'Account sections' });
     const mfaLink = navigation.getByRole('link', { name: 'Multi-factor authentication' });
     const mfaResponse = page.waitForResponse((response) =>
-        new URL(response.url()).pathname === '/account/mfa' && response.status() === 200,
+        new URL(response.url()).pathname === '/account/mfa' && response.status() === 303,
     );
     await mfaLink.click();
     await mfaResponse;
+    await expect(page).toHaveURL(/\/account\/reauthenticate$/);
+    await completeAccountReauthentication(page);
     await expect(page).toHaveURL(/\/account\/mfa$/);
     await expect(page.getByRole('heading', { name: 'Set up multi-factor authentication' })).toBeVisible();
     await expect(mfaLink).toHaveAttribute('aria-current', 'page');
@@ -179,16 +211,118 @@ test('navigates between the live sections from the section navigation', async ({
     const profileResponse = page.waitForResponse((response) =>
         new URL(response.url()).pathname === '/account/profile' && response.status() === 200,
     );
-    await navigation.getByRole('link', { name: 'Profile' }).click();
+    await navigation.getByRole('link', { name: 'Profile', exact: true }).click();
     await profileResponse;
     await expect(page).toHaveURL(/\/account\/profile$/);
     await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
-    await expect(navigation.getByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
+    await expect(navigation.getByRole('link', { name: 'Profile', exact: true })).toHaveAttribute('aria-current', 'page');
+});
+
+test('renders nested links only for the account page sections that exist', async ({ page }) => {
+    await signIn(page);
+
+    const navigation = page.getByRole('navigation', { name: 'Account sections' });
+    const pages = [
+        { path: '/account/profile', parent: 'Profile', expectedSections: ['profile-details', 'profile-photo', 'contact-details'] },
+        { path: '/account/privacy', parent: 'Privacy', expectedSections: ['recorded-consent', 'network-information'] },
+        { path: '/account/security', parent: 'Security', expectedSections: ['change-password', 'ip-rules', 'country-rules', 'app-passwords', 'passkeys', 'device-signins'] },
+        { path: '/account/sessions', parent: 'Sessions', expectedSections: null },
+        { path: '/account/settings', parent: 'Settings', expectedSections: [] },
+        { path: '/account/activity', parent: 'Activity History', expectedSections: [] },
+    ];
+
+    for (const accountPage of pages) {
+        await navigateAccountPage(page, accountPage.path);
+
+        const contentSections = await page.locator('[data-section-navigation-section]').evaluateAll((sections) =>
+            sections.map((section) => section.id),
+        );
+        const linkedSections = await navigation.locator('[data-section-navigation-link]').evaluateAll((links) =>
+            links.map((link) => new URL((link as HTMLAnchorElement).href).hash.slice(1)),
+        );
+        expect(linkedSections).toEqual(contentSections);
+        if (accountPage.expectedSections) {
+            expect(contentSections).toEqual(accountPage.expectedSections);
+        }
+        if ('/account/sessions' === accountPage.path) {
+            expect(contentSections).toContain('active-sessions');
+            const showOtherSessions = contentSections.includes('sign-out-other-sessions');
+            expect(showOtherSessions).toBe(linkedSections.includes('sign-out-other-sessions'));
+            const signOutOtherSessionsLink = navigation.getByRole('link', { name: 'Sign out other sessions', exact: true });
+            if (showOtherSessions) {
+                await expect(signOutOtherSessionsLink).toBeVisible();
+            } else {
+                await expect(signOutOtherSessionsLink).toHaveCount(0);
+            }
+        }
+
+        await expect(navigation.getByRole('link', { name: accountPage.parent, exact: true })).toHaveAttribute('aria-current', 'page');
+    }
+});
+
+test('activates nested fragment links with the keyboard and tracks desktop and mobile scroll roots', async ({ page }) => {
+    await page.addInitScript(() => {
+        const roots: string[] = [];
+        (window as SectionNavigationTestWindow).sectionNavigationObserverRoots = roots;
+        const NativeObserver = window.IntersectionObserver;
+        window.IntersectionObserver = class extends NativeObserver {
+            constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+                roots.push(options?.root ? 'inner' : 'viewport');
+                super(callback, options);
+            }
+        };
+    });
+    await signIn(page);
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await page.goto('/account/profile');
+
+    const navigation = page.getByRole('navigation', { name: 'Account sections' });
+    const profilePhotoLink = navigation.getByRole('link', { name: 'Profile photo', exact: true });
+    await profilePhotoLink.focus();
+    await expect(profilePhotoLink).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/account\/profile#profile-photo$/);
+    await expect(profilePhotoLink).toHaveAttribute('aria-current', 'location');
+    await expect(navigation.getByRole('link', { name: 'Profile', exact: true })).toHaveAttribute('aria-current', 'page');
+
+    await navigateAccountPage(page, '/account/security');
+    await expect.poll(async () => page.evaluate(() => {
+        const roots = (window as SectionNavigationTestWindow).sectionNavigationObserverRoots ?? [];
+
+        return roots[roots.length - 1];
+    })).toBe('inner');
+
+    const securityNavigation = page.getByRole('navigation', { name: 'Account sections' });
+    const passkeysLink = securityNavigation.getByRole('link', { name: 'Passkeys', exact: true });
+    const deviceSigninsLink = page.locator('[data-section-navigation-link][href="#device-signins"]');
+    await page.locator('#passkeys').evaluate((section) => section.scrollIntoView({ block: 'start' }));
+    await expect(passkeysLink).toHaveAttribute('aria-current', 'location');
+    await expect.poll(() => page.locator('[data-section-navigation-scroll-root]').evaluate((root) => root.scrollTop)).toBeGreaterThan(0);
+
+    await page.setViewportSize({ width: 375, height: 700 });
+    await expect.poll(async () => page.evaluate(() => {
+        const roots = (window as SectionNavigationTestWindow).sectionNavigationObserverRoots ?? [];
+
+        return roots[roots.length - 1];
+    })).toBe('viewport');
+    await page.locator('#device-signins').evaluate((section) => section.scrollIntoView({ block: 'start' }));
+    await expect(deviceSigninsLink).toHaveAttribute('aria-current', 'location');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await expect.poll(async () => page.evaluate(() => {
+        const roots = (window as SectionNavigationTestWindow).sectionNavigationObserverRoots ?? [];
+
+        return roots[roots.length - 1];
+    })).toBe('inner');
+    await page.locator('#device-signins').evaluate((section) => section.scrollIntoView({ block: 'start' }));
+    await expect(deviceSigninsLink).toHaveAttribute('aria-current', 'location');
+    await expect.poll(() => page.locator('[data-section-navigation-scroll-root]').evaluate((root) => root.scrollTop)).toBeGreaterThan(0);
 });
 
 test('renders the account shell landmarks and keeps sidebar identity private', async ({ page }) => {
     await signIn(page);
-    await page.goto('/account');
+    await page.goto('/account/profile');
 
     const sidebar = page.getByRole('complementary', { name: 'Account sections' });
     const navigation = sidebar.getByRole('navigation', { name: 'Account sections' });
@@ -202,18 +336,18 @@ test('renders the account shell landmarks and keeps sidebar identity private', a
     await expect(sidebar).toBeVisible();
     await expect(sidebar.locator('[data-slot="sidebar-rail"]')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Toggle account navigation' })).toHaveCount(1);
-    await expect(sidebar.getByRole('link', { name: 'Identity account' })).toHaveAttribute('href', '/account');
+    await expect(sidebar.getByRole('link', { name: 'Identity account' })).toHaveAttribute('href', '/account/profile');
     await expect(sidebar.getByText('Secure account portal', { exact: true })).toBeVisible();
     await expect(navigation.getByRole('link', { name: 'Profile' }).locator('svg')).toBeVisible();
     await expect(sidebar.getByRole('button', { name: 'Close account unavailable' })).toBeDisabled();
     await expect(sidebarFooter.getByText('Browser Test User', { exact: true })).toBeVisible();
     await expect(sidebarFooter).not.toContainText(adminEmail);
-    await expect(breadcrumb.getByRole('link', { name: 'Account', exact: true })).toHaveAttribute('href', '/account');
+    await expect(breadcrumb.getByRole('link', { name: 'Account', exact: true })).toHaveAttribute('href', '/account/profile');
     await expect(breadcrumb.locator('[data-slot="breadcrumb-list"]')).toBeVisible();
-    await expect(breadcrumb.getByText('Your account', { exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(breadcrumb.getByText('Profile', { exact: true })).toHaveAttribute('aria-current', 'page');
     const accountContent = page.getByRole('region', { name: 'Account page content' });
     await expect(accountContent).toBeVisible();
-    await expect(accountContent.getByRole('heading', { name: 'Your account', exact: true })).toBeVisible();
+    await expect(accountContent.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
 });
 
 test('opens the avatar Sheet by pointer and keyboard, and omits unavailable account details', async ({ page }) => {
@@ -370,7 +504,7 @@ test('keeps profile controls labeled and shows the expired email-verification st
 
 test('renders an XSS-shaped display name as escaped text in the avatar Sheet', async ({ page }) => {
     await signIn(page);
-    await page.goto('/account');
+    await page.goto('/account/profile/edit');
 
     const profileForm = page.getByRole('form', { name: 'Profile' });
     const displayName = '<script>alert(1)</script><img src=x onerror=alert(1)>';
@@ -390,13 +524,13 @@ test('renders an XSS-shaped display name as escaped text in the avatar Sheet', a
         new URL(response.url()).pathname === '/account' && response.request().method() === 'POST',
     );
     const updateGet = page.waitForResponse((response) =>
-        new URL(response.url()).pathname === '/account' && response.request().method() === 'GET',
+        new URL(response.url()).pathname === '/account/profile/edit' && response.request().method() === 'GET',
     );
     await profileForm.getByRole('button', { name: 'Save display name' }).click();
-    expect((await updateResponse).status()).toBe(302);
+    expect((await updateResponse).status()).toBe(303);
     expect((await updateGet).status()).toBe(200);
     await page.reload();
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/\/account\/profile\/edit$/);
     await expect(profileForm.getByRole('textbox', { name: 'Display name' })).toHaveValue(displayName);
 
     const trigger = page.getByRole('button', { name: 'Open account menu' });
@@ -415,10 +549,10 @@ test('renders an XSS-shaped display name as escaped text in the avatar Sheet', a
         new URL(response.url()).pathname === '/account' && response.request().method() === 'POST',
     );
     const resetGet = page.waitForResponse((response) =>
-        new URL(response.url()).pathname === '/account' && response.request().method() === 'GET',
+        new URL(response.url()).pathname === '/account/profile/edit' && response.request().method() === 'GET',
     );
     await profileForm.getByRole('button', { name: 'Save display name' }).click();
-    expect((await resetResponse).status()).toBe(302);
+    expect((await resetResponse).status()).toBe(303);
     expect((await resetGet).status()).toBe(200);
     await page.reload();
     await expect(profileForm.getByRole('textbox', { name: 'Display name' })).toHaveValue('Browser Test User');

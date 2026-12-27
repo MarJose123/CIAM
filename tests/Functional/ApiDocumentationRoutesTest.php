@@ -43,6 +43,48 @@ final class ApiDocumentationRoutesTest extends WebTestCase
             $paths = $document['paths'] ?? null;
             self::assertIsArray($paths);
             self::assertArrayHasKey('/api/identity/signup', $paths);
+            $scopeRegistryPath = $paths['/.well-known/ciam-scope-registry.json'] ?? null;
+            self::assertIsArray($scopeRegistryPath);
+            $scopeRegistryGet = $scopeRegistryPath['get'] ?? null;
+            self::assertIsArray($scopeRegistryGet);
+            $scopeRegistryResponses = $scopeRegistryGet['responses'] ?? null;
+            self::assertIsArray($scopeRegistryResponses);
+            self::assertArrayHasKey('200', $scopeRegistryResponses);
+            self::assertArrayHasKey('304', $scopeRegistryResponses);
+            $scopeRegistryResponse = $scopeRegistryResponses['200'] ?? null;
+            self::assertIsArray($scopeRegistryResponse);
+            $scopeRegistryContent = $scopeRegistryResponse['content'] ?? null;
+            self::assertIsArray($scopeRegistryContent);
+            self::assertArrayHasKey('application/json', $scopeRegistryContent);
+            $scopeRegistryJson = $scopeRegistryContent['application/json'] ?? null;
+            self::assertIsArray($scopeRegistryJson);
+            $scopeRegistryJsonSchema = $scopeRegistryJson['schema'] ?? null;
+            self::assertIsArray($scopeRegistryJsonSchema);
+            self::assertSame(['version', 'applications'], $scopeRegistryJsonSchema['required'] ?? null);
+            $scopeRegistryProperties = $scopeRegistryJsonSchema['properties'] ?? null;
+            self::assertIsArray($scopeRegistryProperties);
+            $scopeRegistryApplications = $scopeRegistryProperties['applications'] ?? null;
+            self::assertIsArray($scopeRegistryApplications);
+            self::assertSame('array', $scopeRegistryApplications['type'] ?? null);
+            $scopeRegistryApplication = $scopeRegistryApplications['items'] ?? null;
+            self::assertIsArray($scopeRegistryApplication);
+            self::assertSame(
+                ['app_key', 'display_name', 'audience', 'scopes'],
+                $scopeRegistryApplication['required'] ?? null,
+            );
+            $scopeRegistryApplicationProperties = $scopeRegistryApplication['properties'] ?? null;
+            self::assertIsArray($scopeRegistryApplicationProperties);
+            self::assertArrayHasKey('app_key', $scopeRegistryApplicationProperties);
+            self::assertArrayHasKey('display_name', $scopeRegistryApplicationProperties);
+            self::assertArrayHasKey('audience', $scopeRegistryApplicationProperties);
+            $scopeRegistryScopes = $scopeRegistryApplicationProperties['scopes'] ?? null;
+            self::assertIsArray($scopeRegistryScopes);
+            $scopeRegistryScope = $scopeRegistryScopes['additionalProperties'] ?? null;
+            self::assertIsArray($scopeRegistryScope);
+            self::assertSame(
+                ['action', 'operation_ids', 'description'],
+                $scopeRegistryScope['required'] ?? null,
+            );
             $signupPath = $paths['/api/identity/signup'] ?? null;
             self::assertIsArray($signupPath);
             $signup = $signupPath['post'] ?? null;
@@ -105,18 +147,66 @@ final class ApiDocumentationRoutesTest extends WebTestCase
             self::assertIsArray($badRequestResponse);
             self::assertSame('Invalid authorization request.', $badRequestResponse['description'] ?? null);
             self::assertArrayHasKey('/token', $paths);
+            $tokenPath = $paths['/token'] ?? null;
+            self::assertIsArray($tokenPath);
+            $tokenPost = $tokenPath['post'] ?? null;
+            self::assertIsArray($tokenPost);
+            $tokenDescription = $tokenPost['description'] ?? null;
+            self::assertIsString($tokenDescription);
+            self::assertStringContainsString('client_secret_basic', $tokenDescription);
+            self::assertStringNotContainsString('client_secret_post', $tokenDescription);
+            $tokenResponses = $tokenPost['responses'] ?? null;
+            self::assertIsArray($tokenResponses);
+            self::assertArrayHasKey('429', $tokenResponses);
+            self::assertArrayHasKey('503', $tokenResponses);
+            $tokenRateLimitedResponse = $tokenResponses['429'] ?? null;
+            self::assertIsArray($tokenRateLimitedResponse);
+            $tokenRateLimitHeaders = $tokenRateLimitedResponse['headers'] ?? null;
+            self::assertIsArray($tokenRateLimitHeaders);
+            self::assertArrayHasKey('Retry-After', $tokenRateLimitHeaders);
+            self::assertArrayHasKey('Cache-Control', $tokenRateLimitHeaders);
+            self::assertArrayHasKey('Pragma', $tokenRateLimitHeaders);
             self::assertArrayHasKey('/revoke', $paths);
             $revokePath = $paths['/revoke'];
             self::assertIsArray($revokePath);
-            self::assertArrayHasKey('post', $revokePath);
+            $revokePost = $revokePath['post'] ?? null;
+            self::assertIsArray($revokePost);
+            $revokeResponses = $revokePost['responses'] ?? null;
+            self::assertIsArray($revokeResponses);
+            self::assertArrayHasKey('429', $revokeResponses);
+            self::assertArrayHasKey('503', $revokeResponses);
+            $revokeRateLimitedResponse = $revokeResponses['429'] ?? null;
+            self::assertIsArray($revokeRateLimitedResponse);
+            $revokeRateLimitHeaders = $revokeRateLimitedResponse['headers'] ?? null;
+            self::assertIsArray($revokeRateLimitHeaders);
+            self::assertArrayHasKey('Retry-After', $revokeRateLimitHeaders);
+            self::assertArrayHasKey('Cache-Control', $revokeRateLimitHeaders);
+            self::assertArrayHasKey('Pragma', $revokeRateLimitHeaders);
             self::assertArrayNotHasKey('/device-code', $paths);
 
-            $availableScopes = $kernel->getContainer()->getParameter('app.oidc.available_scopes');
+            $container = $kernel->getContainer();
+            $availableScopes = $container->getParameter('app.oidc.available_scopes');
             self::assertIsArray($availableScopes);
+            $openApiScopes = $container->getParameter('app.oidc.openapi_scopes');
+            self::assertIsArray($openApiScopes);
+            self::assertSame(
+                'Authenticate the end user and share a stable subject identifier.',
+                $openApiScopes['openid'] ?? null,
+            );
+            $openApiApiScopes = $container->getParameter('app.oidc.openapi_api_scopes');
+            self::assertIsArray($openApiApiScopes);
+            self::assertSame('Read users.', $openApiApiScopes['appA.users.READ'] ?? null);
             $components = $document['components'] ?? null;
             self::assertIsArray($components);
             $schemas = $components['schemas'] ?? null;
             self::assertIsArray($schemas);
+            $userInfoSchema = $schemas['UserInfo'] ?? null;
+            self::assertIsArray($userInfoSchema);
+            $userInfoProperties = $userInfoSchema['properties'] ?? null;
+            self::assertIsArray($userInfoProperties);
+            foreach (['sub', 'name', 'email', 'given_name', 'family_name'] as $claim) {
+                self::assertArrayHasKey($claim, $userInfoProperties);
+            }
             $signupSchema = $schemas['SignupRequest'] ?? null;
             self::assertIsArray($signupSchema);
             $signupProperties = $signupSchema['properties'] ?? null;

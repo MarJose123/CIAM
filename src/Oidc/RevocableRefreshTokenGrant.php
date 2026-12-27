@@ -4,10 +4,36 @@ declare(strict_types=1);
 
 namespace App\Oidc;
 
+use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;
+use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
+use Psr\Http\Message\ServerRequestInterface;
 
 final class RevocableRefreshTokenGrant extends RefreshTokenGrant
 {
+    public function __construct(
+        RefreshTokenRepositoryInterface $refreshTokenRepository,
+        private readonly RefreshTokenReplayGuard $replayGuard,
+    ) {
+        parent::__construct($refreshTokenRepository);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function validateOldRefreshToken(ServerRequestInterface $request, string $clientId): array
+    {
+        $refreshToken = parent::validateOldRefreshToken($request, $clientId);
+        $refreshTokenId = $refreshToken['refresh_token_id'] ?? null;
+        if (!is_string($refreshTokenId) || $refreshTokenId === '') {
+            throw OAuthServerException::invalidRefreshToken('Token has been revoked.');
+        }
+
+        $this->replayGuard->claimActiveToken($refreshTokenId);
+
+        return $refreshToken;
+    }
+
     /**
      * @return array{client_id: non-empty-string, refresh_token_id: non-empty-string, access_token_id: non-empty-string}|null
      */

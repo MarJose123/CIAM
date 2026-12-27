@@ -1,0 +1,10 @@
+services:
+    # This environment is only for the isolated local performance sandbox.
+    league.oauth2_server.password_hasher:
+        class: Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher
+        arguments:
+            $cost: 4
+    resource_server_credential.password_hasher:
+        class: Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher
+        arguments:
+            $cost: 4

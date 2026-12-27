@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Oidc;
 
+use App\Entity\RegisteredOidcClient;
 use League\Bundle\OAuth2ServerBundle\Controller\AuthorizationController as LeagueAuthorizationController;
 use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Model\ClientInterface;
@@ -102,6 +103,17 @@ final readonly class BrandedAuthorizationController
             return null;
         }
 
+        if ($client instanceof RegisteredOidcClient && $client->isPkceRequired()) {
+            $codeChallenge = $query['code_challenge'] ?? null;
+            $codeChallengeMethod = $query['code_challenge_method'] ?? null;
+            if (!is_string($codeChallenge)
+                || preg_match('/\A[A-Za-z0-9_-]{43}\z/', $codeChallenge) !== 1
+                || $codeChallengeMethod !== 'S256'
+            ) {
+                return 'invalid_request';
+            }
+        }
+
         $redirectUri = $query['redirect_uri'] ?? null;
         $registeredUris = array_map(strval(...), $client->getRedirectUris());
         if (
@@ -119,8 +131,10 @@ final readonly class BrandedAuthorizationController
             return 'invalid_request';
         } elseif ($scope === '') {
             return 'invalid_scope';
+        } elseif (preg_match('/\A[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*\z/D', $scope) !== 1) {
+            return 'invalid_scope';
         } else {
-            $requestedScopes = array_map(trim(...), explode(',', $scope));
+            $requestedScopes = array_values(array_unique(explode(' ', $scope)));
         }
 
         foreach ($requestedScopes as $requestedScope) {

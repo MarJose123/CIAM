@@ -358,7 +358,7 @@ final class AccountSettingsController extends AbstractController
         ]);
     }
 
-    #[Route('/account/applications', name: 'account_connected_applications', methods: ['GET'])]
+    #[Route('/account/connected-applications', name: 'account_connected_applications', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function connectedApplications(#[CurrentUser] LocalAccount $account): Response
     {

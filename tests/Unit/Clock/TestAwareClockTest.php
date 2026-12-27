@@ -37,6 +37,19 @@ final class TestAwareClockTest extends TestCase
         self::assertSame($mockClock->now()->getTimestamp(), $clock->now()->getTimestamp());
     }
 
+    public function testResumeUsesWallTimeWhenNoStateFileIsConfigured(): void
+    {
+        $mockClock = new MockClock('2000-01-01 00:00:00 UTC');
+        $clock = new TestAwareClock($mockClock);
+        $anotherClock = new TestAwareClock($mockClock);
+
+        $resumed = $clock->resume()->getTimestamp();
+
+        self::assertGreaterThanOrEqual(time() - 1, $resumed);
+        self::assertLessThanOrEqual(time() + 1, $resumed);
+        self::assertSame($resumed, $anotherClock->now()->getTimestamp());
+    }
+
     public function testFreezeAdvanceAndResumePersistAcrossClockInstances(): void
     {
         $firstRequestClock = $this->sharedClock();

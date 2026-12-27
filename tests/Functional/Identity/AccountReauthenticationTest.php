@@ -416,14 +416,14 @@ final class AccountReauthenticationTest extends WebTestCase
             '/account/security',
             '/account/mfa',
             '/account/sessions',
-            '/account/applications',
+            '/account/connected-applications',
         ] as $path) {
             $this->client->request('GET', $path);
             self::assertResponseRedirects('/account/reauthenticate', Response::HTTP_SEE_OTHER);
         }
 
         $session = $this->client->getRequest()->getSession();
-        self::assertSame('/account/applications', $session->get(AccountReauthenticationService::RETURN_PATH_KEY));
+        self::assertSame('/account/connected-applications', $session->get(AccountReauthenticationService::RETURN_PATH_KEY));
         self::assertTrue($this->service(AccountReauthenticationService::class)->isFresh($account, $session));
         self::assertFalse($this->service(AccountReauthenticationService::class)->hasExplicitSensitiveStepUp($account, $session));
 
@@ -461,7 +461,7 @@ final class AccountReauthenticationTest extends WebTestCase
             '/account/security',
             '/account/mfa',
             '/account/sessions',
-            '/account/applications',
+            '/account/connected-applications',
         ] as $path) {
             $this->client->request('GET', $path);
             self::assertResponseIsSuccessful();

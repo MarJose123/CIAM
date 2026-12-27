@@ -92,6 +92,7 @@ when@test:
                 limit: '%env(int:default:identity_authentication_ip_limit_default:BROWSER_TEST_AUTHENTICATION_IP_LIMIT)%'
             identity_audit_failures:
                 interval: '1 hour'
+        trusted_hosts: '^(?:localhost|127\.0\.0\.1|identity\.example\.test|spoofed\.example\.test)$'
 
 when@prod:
     framework:

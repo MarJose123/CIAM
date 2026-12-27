@@ -39,4 +39,13 @@ final class OidcConsentGrantRepository extends ServiceEntityRepository
 
         return $grants;
     }
+
+    /** @return list<OidcConsentGrant> */
+    public function findForClient(RegisteredOidcClient $client): array
+    {
+        /** @var list<OidcConsentGrant> $grants */
+        $grants = $this->findBy(['client' => $client]);
+
+        return $grants;
+    }
 }

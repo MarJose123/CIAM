@@ -13,6 +13,7 @@ parameters:
     env(ACCOUNT_PORTAL_HELP_DEVELOPER_GUIDE_URL): ''
     env(ACCOUNT_PORTAL_HELP_FAQS_URL): ''
     env(ACCOUNT_PORTAL_HELP_SECURITY_BEST_PRACTICES_URL): ''
+    oidc_oauth_rate_limit_max_unique_ips_default: 10000
     env(ACCOUNT_PORTAL_HELP_CONTACT_US_URL): ''
     account_session_hmac_keys_empty: ''
     account_session_hmac_active_version_empty: ''
@@ -22,7 +23,6 @@ parameters:
     geoip_asn_database_default: '%kernel.project_dir%/storage/app/private/geoip/GeoLite2-ASN.mmdb'
     identity.from_email: 'no-reply@example.invalid'
     oidc_previous_public_keys_default: '[]'
-    oidc_api_audience_default: 'urn:centralized-identity:api'
     oidc_cors_origins_default: '[]'
     identity_legal_policy_empty: ''
     legal_consent_retention_empty: ''
@@ -42,6 +42,44 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+
+    App\EventSubscriber\OidcOAuthEndpointRateLimitSubscriber:
+        arguments:
+            $rateLimiter: '@App\Oidc\AtomicRedisOAuthEndpointRateLimiter'
+
+    App\Oidc\AtomicRedisOAuthEndpointRateLimiter:
+        arguments:
+            $redisConnectionProvider: '@App\Oidc\OidcRedisConnectionProviderInterface'
+            $limits: { token: 60, revoke: 60 }
+            $keySecret: '%kernel.secret%'
+            $logger: '@logger'
+            $windowSeconds: 60
+            $maxUniqueIpsPerWindow: '%env(int:default:oidc_oauth_rate_limit_max_unique_ips_default:OIDC_OAUTH_RATE_LIMIT_MAX_UNIQUE_IPS)%'
+
+    # Production/default resource-server secret hashes use the standard bcrypt cost.
+    resource_server_credential.password_hasher:
+        class: Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher
+        arguments:
+            $cost: 13
+
+    App\Command\OperatorTerminalInterface: '@App\Command\NativeOperatorTerminal'
+    App\Repository\ResourceServerCredentialLookupInterface: '@App\Repository\ResourceServerCredentialRepository'
+    App\Identity\PerformanceSandboxOutputWriterInterface: '@App\Identity\NativePerformanceSandboxOutputWriter'
+
+    ajgarlag.openid_connect_provider.openid_connect.response:
+        class: App\Oidc\CanonicalIssuerIdTokenResponse
+        arguments:
+            $identityProvider: '@ajgarlag.openid_connect_provider.repository.identity_provider'
+            $claimExtractor: '@ajgarlag.openid_connect_provider.openid_connect.claim_extractor'
+            $eventDispatcher: '@event_dispatcher'
+            $requestStack: '@request_stack'
+            $identityPublicBaseUrl: '%env(IDENTITY_PUBLIC_BASE_URL)%'
+
+    ajgarlag.openid_connect_provider.grant.id_token:
+        class: App\Oidc\DisabledIdTokenGrant
+        arguments:
+            $unused: null
+            $accessTokenTTL: null
 
     geoip.http_client:
         class: Symfony\Contracts\HttpClient\HttpClientInterface
@@ -81,6 +119,53 @@ services:
         arguments:
             $previousPublicKeysJson: '%env(default:oidc_previous_public_keys_default:OIDC_PREVIOUS_PUBLIC_KEYS)%'
 
+    App\Oidc\IssuerAwareAccessTokenRepository:
+        arguments:
+            $identityPublicBaseUrl: '%env(IDENTITY_PUBLIC_BASE_URL)%'
+            $publicKey: '%env(resolve:OAUTH_PUBLIC_KEY)%'
+
+    App\Oidc\OidcAccessTokenVerifier:
+        arguments:
+            $publicKey: '%env(resolve:OAUTH_PUBLIC_KEY)%'
+            $previousPublicKeysJson: '%env(default:oidc_previous_public_keys_default:OIDC_PREVIOUS_PUBLIC_KEYS)%'
+            $identityPublicBaseUrl: '%env(IDENTITY_PUBLIC_BASE_URL)%'
+
+    App\Oidc\OidcAccessTokenStateValidator:
+        arguments:
+            $identityPublicBaseUrl: '%env(IDENTITY_PUBLIC_BASE_URL)%'
+
+    app.oidc.resource_server_public_key:
+        class: League\OAuth2\Server\CryptKey
+        arguments:
+            - '%env(resolve:OAUTH_PUBLIC_KEY)%'
+            - null
+            - false
+
+    league.oauth2_server.resource_server:
+        class: League\OAuth2\Server\ResourceServer
+        arguments:
+            - '@League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface'
+            - '@app.oidc.resource_server_public_key'
+            - '@App\Oidc\CiamBearerTokenValidator'
+
+    App\Oidc\OidcRedisConnectionFactory:
+        arguments:
+            $messengerDsn: '%env(default:optional_empty:MESSENGER_TRANSPORT_DSN)%'
+            $passwordFile: '%env(default:optional_empty:REDIS_PASSWORD_FILE)%'
+
+    App\Oidc\OidcRedisConnectionProviderInterface: '@App\Oidc\OidcRedisConnectionFactory'
+
+    app.oidc.introspection_redis:
+        class: Redis
+        factory: ['@App\Oidc\OidcRedisConnectionFactory', 'create']
+
+    App\Oidc\RedisIntrospectionConcurrencyGate:
+        arguments:
+            $redisConnectionFactory: '@App\Oidc\OidcRedisConnectionFactory'
+
+    App\Oidc\IntrospectionConcurrencyGateInterface:
+        alias: App\Oidc\RedisIntrospectionConcurrencyGate
+
     App\Oidc\OidcCorsSubscriber:
         arguments:
             $allowedOriginsJson: '%env(default:oidc_cors_origins_default:OIDC_CORS_ORIGINS)%'
@@ -89,19 +174,21 @@ services:
         alias: App\Oidc\LocalAccountUserConverter
     League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface:
         alias: App\Oidc\IssuerAwareAccessTokenRepository
-    App\Oidc\IssuerAwareAccessTokenRepository:
-        arguments:
-            $apiAudience: '%env(default:oidc_api_audience_default:OIDC_API_AUDIENCE)%'
-
     App\Oidc\EnforcingScopeRepository:
         decorates: league.oauth2_server.repository.scope
         arguments:
             $inner: '@App\Oidc\EnforcingScopeRepository.inner'
-            $availableScopes: '%app.oidc.available_scopes%'
+
+    App\Oidc\CiamScopeRegistry:
+        arguments:
+            $catalog: '%app.oidc.scope_registry%'
+            $identityPublicBaseUrl: '%env(IDENTITY_PUBLIC_BASE_URL)%'
+            $scopePolicySnapshotSync: '@App\Identity\ScopePolicySnapshotSyncService'
 
     App\Oidc\DiscoveryMetadataSubscriber:
         arguments:
             $availableScopes: '%app.oidc.available_scopes%'
+            $identityPublicBaseUrl: '%env(IDENTITY_PUBLIC_BASE_URL)%'
 
     App\Oidc\BrandedAuthorizationController:
         decorates: league.oauth2_server.controller.authorization
@@ -113,7 +200,6 @@ services:
     App\Controller\OidcTokenRevocationController:
         arguments:
             $refreshTokenGrant: '@league.oauth2_server.grant.refresh_token'
-            $httpMessageFactory: '@league.oauth2_server.factory.psr_http'
 
     App\Identity\SocialProviderConfiguration:
         arguments:
@@ -159,3 +245,22 @@ services:
             $sender: '%env(default:identity.from_email:IDENTITY_FROM_EMAIL)%'
             $publicBaseUrl: '%env(IDENTITY_PUBLIC_BASE_URL)%'
             $environment: '%kernel.environment%'
+
+when@test:
+    services:
+        app.oidc.introspection_redis:
+            class: App\Tests\Support\OidcOAuthEndpointRateLimiterRedis
+
+        App\Oidc\OidcRedisConnectionProviderInterface: '@app.oidc.introspection_redis'
+
+        App\Oidc\AtomicRedisOAuthEndpointRateLimiter:
+            arguments:
+                $redisConnectionProvider: '@App\Oidc\OidcRedisConnectionProviderInterface'
+                $limits: { token: 10000, revoke: 10000 }
+                $keySecret: '%kernel.secret%'
+                $logger: '@logger'
+                $windowSeconds: 60
+                $maxUniqueIpsPerWindow: '%env(int:default:oidc_oauth_rate_limit_max_unique_ips_default:OIDC_OAUTH_RATE_LIMIT_MAX_UNIQUE_IPS)%'
+
+        App\Oidc\IntrospectionConcurrencyGateInterface:
+            alias: App\Oidc\InMemoryIntrospectionConcurrencyGate

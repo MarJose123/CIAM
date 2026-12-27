@@ -51,15 +51,21 @@ class OidcConsentGrant
     }
 
     /** @param list<string> $scopes */
-    public function mergeScopes(array $scopes): void
+    public function mergeScopes(array $scopes): bool
     {
+        $changed = false;
         foreach ($scopes as $scope) {
             if (!in_array($scope, $this->scopes, true)) {
                 $this->scopes[] = $scope;
+                $changed = true;
             }
         }
 
-        $this->updatedAt = new \DateTimeImmutable();
+        if ($changed) {
+            $this->updatedAt = new \DateTimeImmutable();
+        }
+
+        return $changed;
     }
 
     /** @return list<string> */

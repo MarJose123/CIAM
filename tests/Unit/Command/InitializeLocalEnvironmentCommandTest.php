@@ -24,9 +24,9 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
             throw new \RuntimeException('Unable to create test directory.');
         }
 
-        $example = file_get_contents(dirname(__DIR__, 3).'/.env.local.example');
+        $example = file_get_contents(dirname(__DIR__, 3).'/.env.dev.example');
 
-        if (!is_string($example) || file_put_contents($this->projectDir.'/.env.local.example', $example) === false) {
+        if (!is_string($example) || file_put_contents($this->projectDir.'/.env.dev.example', $example) === false) {
             throw new \RuntimeException('Unable to copy the environment template.');
         }
     }
@@ -46,9 +46,9 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
         self::assertSame(0, $tester->getStatusCode());
         self::assertSame($productionEnvironment, file_get_contents($this->projectDir.'/.env.prod'));
 
-        $environmentContents = file_get_contents($this->projectDir.'/.env');
+        $environmentContents = file_get_contents($this->projectDir.'/.env.dev');
         self::assertIsString($environmentContents);
-        $values = (new Dotenv())->parse($environmentContents, '.env');
+        $values = (new Dotenv())->parse($environmentContents, '.env.dev');
 
         self::assertSame('dev', $values['APP_ENV'] ?? null);
         self::assertSame('5433', $values['POSTGRES_HOST_PORT'] ?? null);
@@ -88,10 +88,11 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
             self::assertStringNotContainsString($secret, $tester->getDisplay());
         }
 
-        self::assertTrue(is_readable($this->projectDir.'/.env'));
+        self::assertTrue(is_readable($this->projectDir.'/.env.dev'));
+        self::assertFileDoesNotExist($this->projectDir.'/.env');
         self::assertTrue(is_readable($privatePath));
         self::assertTrue(is_readable($publicPath));
-        self::assertSame(0600, fileperms($this->projectDir.'/.env') & 0777);
+        self::assertSame(0600, fileperms($this->projectDir.'/.env.dev') & 0777);
         self::assertSame(0700, fileperms($this->projectDir.'/docker/local/keys') & 0777);
         self::assertSame(0600, fileperms($privatePath) & 0777);
         self::assertSame(0644, fileperms($publicPath) & 0777);
@@ -100,13 +101,14 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
     public function testDecliningOverwriteLeavesExistingEnvironmentFileUntouched(): void
     {
         $existing = 'EXISTING_LOCAL_ENVIRONMENT=keep-me'.PHP_EOL;
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env', $existing));
+        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $existing));
 
         $tester = $this->runCommand(inputs: ['no']);
 
         self::assertSame(1, $tester->getStatusCode());
-        self::assertStringContainsString('Existing local targets already exist and were not overwritten: .env', $tester->getDisplay());
-        self::assertSame($existing, file_get_contents($this->projectDir.'/.env'));
+        self::assertStringContainsString('Existing local targets already exist and were not overwritten:', $tester->getDisplay());
+        self::assertStringContainsString('.env.dev', $tester->getDisplay());
+        self::assertSame($existing, file_get_contents($this->projectDir.'/.env.dev'));
         self::assertDirectoryDoesNotExist($this->projectDir.'/docker/local/keys');
     }
 
@@ -124,7 +126,7 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
         self::assertStringContainsString('docker/local/keys/'.$keyName, $tester->getDisplay());
         self::assertSame($existing, file_get_contents($keyDirectory.'/'.$keyName));
         self::assertFileDoesNotExist($keyDirectory.'/'.($keyName === 'private.pem' ? 'public.pem' : 'private.pem'));
-        self::assertFileDoesNotExist($this->projectDir.'/.env');
+        self::assertFileDoesNotExist($this->projectDir.'/.env.dev');
     }
 
     public function testRejectsExistingTargetsEvenWhenOverwriteIsConfirmed(): void
@@ -132,9 +134,9 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
         $environmentSecret = 'preserve-environment-secret';
         $environment = 'EXISTING_LOCAL_ENVIRONMENT='.$environmentSecret.PHP_EOL;
         $keyDirectory = $this->projectDir.'/docker/local/keys';
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env', $environment));
+        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
         self::assertTrue(mkdir($keyDirectory, 0750, true));
-        self::assertTrue(chmod($this->projectDir.'/.env', 0640));
+        self::assertTrue(chmod($this->projectDir.'/.env.dev', 0640));
         $privateSecret = 'preserve-private-signing-key-secret';
         $publicSecret = 'preserve-public-signing-key-secret';
         $privateKey = 'EXISTING_PRIVATE_KEY='.$privateSecret.PHP_EOL;
@@ -147,14 +149,14 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
         $tester = $this->runCommand(inputs: ['yes']);
 
         self::assertSame(1, $tester->getStatusCode());
-        self::assertStringContainsString('.env', $tester->getDisplay());
+        self::assertStringContainsString('.env.dev', $tester->getDisplay());
         self::assertStringContainsString('docker/local/keys/private.pem', $tester->getDisplay());
         self::assertStringContainsString('docker/local/keys/public.pem', $tester->getDisplay());
         self::assertStringNotContainsString('Overwrite them?', $tester->getDisplay());
-        self::assertSame($environment, file_get_contents($this->projectDir.'/.env'));
+        self::assertSame($environment, file_get_contents($this->projectDir.'/.env.dev'));
         self::assertSame($privateKey, file_get_contents($keyDirectory.'/private.pem'));
         self::assertSame($publicKey, file_get_contents($keyDirectory.'/public.pem'));
-        self::assertSame(0640, fileperms($this->projectDir.'/.env') & 0777);
+        self::assertSame(0640, fileperms($this->projectDir.'/.env.dev') & 0777);
         self::assertSame(0750, fileperms($keyDirectory) & 0777);
         self::assertSame(0600, fileperms($keyDirectory.'/private.pem') & 0777);
         self::assertSame(0640, fileperms($keyDirectory.'/public.pem') & 0777);
@@ -168,7 +170,7 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
     {
         $environment = 'EXISTING_LOCAL_ENVIRONMENT=keep-me'.PHP_EOL;
         $keyDirectory = $this->projectDir.'/docker/local/keys';
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env', $environment));
+        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
         self::assertTrue(mkdir($keyDirectory, 0700, true));
         $privateKey = 'EXISTING_PRIVATE_KEY=keep-me'.PHP_EOL;
         $publicKey = 'EXISTING_PUBLIC_KEY=keep-me'.PHP_EOL;
@@ -180,10 +182,10 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
 
         self::assertSame(1, $tester->getStatusCode());
         self::assertStringNotContainsString('Overwrite them?', $tester->getDisplay());
-        self::assertStringContainsString('.env', $tester->getDisplay());
+        self::assertStringContainsString('.env.dev', $tester->getDisplay());
         self::assertStringContainsString('docker/local/keys/private.pem', $tester->getDisplay());
         self::assertStringContainsString('docker/local/keys/public.pem', $tester->getDisplay());
-        self::assertSame($environment, file_get_contents($this->projectDir.'/.env'));
+        self::assertSame($environment, file_get_contents($this->projectDir.'/.env.dev'));
         self::assertSame($privateKey, file_get_contents($keyDirectory.'/private.pem'));
         self::assertSame($publicKey, file_get_contents($keyDirectory.'/public.pem'));
         self::assertSame(0750, fileperms($keyDirectory) & 0777);
@@ -193,7 +195,7 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
     {
         $environment = 'EXISTING_LOCAL_ENVIRONMENT=keep-me'.PHP_EOL;
         $keyDirectory = $this->projectDir.'/docker/local/keys';
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env', $environment));
+        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
         self::assertTrue(mkdir($keyDirectory, 0700, true));
         $privateKey = 'EXISTING_PRIVATE_KEY=keep-me'.PHP_EOL;
         $publicKey = 'EXISTING_PUBLIC_KEY=keep-me'.PHP_EOL;
@@ -204,10 +206,10 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
 
         self::assertSame(1, $tester->getStatusCode());
         self::assertStringNotContainsString('Overwrite them?', $tester->getDisplay());
-        self::assertStringContainsString('.env', $tester->getDisplay());
+        self::assertStringContainsString('.env.dev', $tester->getDisplay());
         self::assertStringContainsString('docker/local/keys/private.pem', $tester->getDisplay());
         self::assertStringContainsString('docker/local/keys/public.pem', $tester->getDisplay());
-        self::assertSame($environment, file_get_contents($this->projectDir.'/.env'));
+        self::assertSame($environment, file_get_contents($this->projectDir.'/.env.dev'));
         self::assertSame($privateKey, file_get_contents($keyDirectory.'/private.pem'));
         self::assertSame($publicKey, file_get_contents($keyDirectory.'/public.pem'));
     }
@@ -223,7 +225,7 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
         $tester = $this->runCommand('test');
 
         self::assertSame(1, $tester->getStatusCode());
-        self::assertFileDoesNotExist($this->projectDir.'/.env');
+        self::assertFileDoesNotExist($this->projectDir.'/.env.dev');
         self::assertDirectoryDoesNotExist($this->projectDir.'/docker');
     }
 
@@ -231,7 +233,7 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
     {
         $environment = 'EXISTING_LOCAL_ENVIRONMENT=keep-me'.PHP_EOL;
         $keyDirectory = $this->projectDir.'/docker/local/keys';
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env', $environment));
+        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
         self::assertTrue(mkdir($keyDirectory, 0700, true));
         $key = 'EXISTING_PRIVATE_KEY=keep-me'.PHP_EOL;
         self::assertNotFalse(file_put_contents($keyDirectory.'/private.pem', $key));
@@ -239,19 +241,19 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
         $tester = $this->runCommand('prod');
 
         self::assertSame(1, $tester->getStatusCode());
-        self::assertSame($environment, file_get_contents($this->projectDir.'/.env'));
+        self::assertSame($environment, file_get_contents($this->projectDir.'/.env.dev'));
         self::assertSame($key, file_get_contents($keyDirectory.'/private.pem'));
         self::assertFileDoesNotExist($keyDirectory.'/public.pem');
     }
 
     public function testTemplateFailureLeavesNoPartialSecretFiles(): void
     {
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.local.example', "APP_ENV=dev\n"));
+        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev.example', "APP_ENV=dev\n"));
 
         $tester = $this->runCommand();
 
         self::assertSame(1, $tester->getStatusCode());
-        self::assertFileDoesNotExist($this->projectDir.'/.env');
+        self::assertFileDoesNotExist($this->projectDir.'/.env.dev');
         self::assertDirectoryDoesNotExist($this->projectDir.'/docker');
     }
 
@@ -260,7 +262,7 @@ final class InitializeLocalEnvironmentCommandTest extends TestCase
         $sensitiveFile = $this->projectDir.'/existing';
         $contents = 'EXISTING_FILE=keep-me'.PHP_EOL;
         self::assertNotFalse(file_put_contents($sensitiveFile, $contents));
-        self::assertTrue(symlink($sensitiveFile, $this->projectDir.'/.env'));
+        self::assertTrue(symlink($sensitiveFile, $this->projectDir.'/.env.dev'));
 
         $tester = $this->runCommand();
 

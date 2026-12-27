@@ -1,33 +1,31 @@
-parameters:
-    browser_test_clock_state_file_default: ''
-
 services:
+    league.oauth2_server.password_hasher:
+        class: Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher
+        arguments:
+            $cost: 4
+    resource_server_credential.password_hasher:
+        class: Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher
+        arguments:
+            $cost: 10
     Symfony\Component\Clock\MockClock:
         arguments:
-            - '2026-12-22 12:00:00 UTC'
+            $now: '2026-12-22T12:00:00+00:00'
         public: true
-
     App\Tests\Support\Clock\TestAwareClock:
-        autowire: true
         arguments:
-            $stateFile: '%env(default:browser_test_clock_state_file_default:BROWSER_TEST_CLOCK_STATE_FILE)%'
-
+            $fallbackClock: '@Symfony\Component\Clock\MockClock'
+        public: true
     Psr\Clock\ClockInterface:
         alias: App\Tests\Support\Clock\TestAwareClock
-
-    App\Tests\Support\Controller\:
-        resource: '../tests/Support/Controller/'
-        autowire: true
-        tags: ['controller.service_arguments']
-
-    App\Identity\LegalPolicyConfiguration:
+        public: true
+    App\Tests\Support\Controller\TestClockFixtureController:
         arguments:
-            $termsUrl: 'https://terms.example.test/policy'
-            $privacyUrl: 'https://privacy.example.test/policy'
-    App\Identity\LocalCredentialAuthenticator:
+            $clock: '@App\Tests\Support\Clock\TestAwareClock'
+            $csrfTokens: '@security.csrf.token_manager'
+        tags: ['controller.service_arguments']
         public: true
+    App\Tests\Support\Controller\TestIdentityFixtureController:
         autowire: true
-
-    App\Identity\TotpMfaService:
+        autoconfigure: true
+        tags: ['controller.service_arguments']
         public: true
-        autowire: true

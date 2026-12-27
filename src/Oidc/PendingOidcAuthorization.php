@@ -13,11 +13,13 @@ final readonly class PendingOidcAuthorization
     public function __construct(
         public string $ticket,
         public string $fingerprint,
+        public string $clientConfigurationFingerprint,
         public string $subjectId,
         public string $clientName,
         public array $scopes,
         public array $parameters,
         public int $createdAt,
+        public int $consentGeneration,
         public ?string $clientId = null,
     ) {
     }

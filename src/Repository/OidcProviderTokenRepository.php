@@ -72,6 +72,11 @@ final readonly class OidcProviderTokenRepository
             }
         }
 
+        $this->entityManager->getConnection()->executeStatement(
+            'UPDATE oauth2_authorization_code SET revoked = TRUE WHERE client = :client AND user_identifier = :user_identifier AND revoked = FALSE',
+            ['client' => $client->getClientId(), 'user_identifier' => $account->getSubjectId()],
+        );
+
         return $residualSeconds;
     }
 

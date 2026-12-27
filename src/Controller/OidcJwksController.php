@@ -66,6 +66,16 @@ final class OidcJwksController extends AbstractController
         ]);
     }
 
+    public function activeKeyId(): string
+    {
+        $keys = $this->keySet(($this->currentKey)());
+        if (count($keys) !== 1 || ($keyId = $keys[0]['kid'] ?? null) === null || $keyId === '') {
+            throw new \UnexpectedValueException('The configured active signing key has no unique key identifier.');
+        }
+
+        return $keyId;
+    }
+
     /** @return list<array<string, string>> */
     private function keySet(JsonResponse $response): array
     {

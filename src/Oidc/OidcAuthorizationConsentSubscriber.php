@@ -6,6 +6,8 @@ namespace App\Oidc;
 
 use App\Entity\LocalAccount;
 use App\Entity\RegisteredOidcClient;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Event\AuthorizationRequestResolveEvent;
 use League\Bundle\OAuth2ServerBundle\OAuth2Events;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -20,6 +22,7 @@ final readonly class OidcAuthorizationConsentSubscriber implements EventSubscrib
         private OidcAuthorizationConsentStore $consentStore,
         private RequestStack $requests,
         private UrlGeneratorInterface $urls,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -42,7 +45,7 @@ final readonly class OidcAuthorizationConsentSubscriber implements EventSubscrib
 
         $request = $this->requests->getCurrentRequest();
         $account = $event->getUser();
-        if ($request === null || !$account instanceof LocalAccount || !$account->isActive()) {
+        if ($request === null || !$account instanceof LocalAccount) {
             $event->setResponse(new JsonResponse(['error' => 'access_denied'], JsonResponse::HTTP_UNAUTHORIZED));
 
             return;
@@ -50,6 +53,14 @@ final readonly class OidcAuthorizationConsentSubscriber implements EventSubscrib
 
         $client = $event->getClient();
         if (!$client instanceof RegisteredOidcClient) {
+            $event->setResponse(new JsonResponse(['error' => 'access_denied'], JsonResponse::HTTP_UNAUTHORIZED));
+
+            return;
+        }
+
+        $this->entityManager->refresh($client, LockMode::PESSIMISTIC_WRITE);
+        $this->entityManager->refresh($account, LockMode::PESSIMISTIC_WRITE);
+        if (!$account->isActive() || !$client->isActive()) {
             $event->setResponse(new JsonResponse(['error' => 'access_denied'], JsonResponse::HTTP_UNAUTHORIZED));
 
             return;

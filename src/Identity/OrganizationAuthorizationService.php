@@ -51,6 +51,16 @@ final readonly class OrganizationAuthorizationService
         return $organization;
     }
 
+    public function requireVerifiedOwner(LocalAccount $actor): Organization
+    {
+        $organization = $this->requireOwner($actor);
+        if (!$actor->hasVerifiedPrimaryEmail()) {
+            throw new AccessDeniedException();
+        }
+
+        return $organization;
+    }
+
     public function requireMemberManagement(LocalAccount $actor, LocalAccount $target): Organization
     {
         $organization = $this->requireOwner($actor);

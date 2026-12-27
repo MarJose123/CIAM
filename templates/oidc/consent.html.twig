@@ -1,16 +1,13 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Authorize {{ pending.clientName }}{% endblock %}
+{% block title %}Review access request{% endblock %}
 
 {% block body %}
-    {% set scope_descriptions = {
-        'openid': 'Confirm your sign-in and share a stable identifier with this application.',
-        'profile': 'Share basic profile details, such as your name, if available.',
-        'email': 'Share your email address and its verification status, if available.'
-    } %}
     <section data-slot="card" data-size="spacious" role="region" class="mx-auto w-full max-w-2xl rounded-xl border border-border bg-surface p-6 text-base shadow-sm sm:p-10" aria-labelledby="page-title">
         <p class="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Secure authorization</p>
-        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Continue to {{ pending.clientName }}</h1>
+        <h1 id="page-title" class="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Review access request</h1>
+        <p class="mb-1 text-sm font-semibold text-muted-foreground">Requesting OAuth client</p>
+        <p class="mb-2 text-lg font-semibold text-foreground">{{ pending.clientName }}</p>
         <p class="mb-2 text-muted-foreground">Review the application and the information it is requesting. Approval saves these permissions for future sign-ins with this application.</p>
         {% if pending.parameters['redirect_uri'] is defined %}
             <dl class="mb-5 rounded-lg border border-border bg-surface-muted p-4 text-sm">
@@ -20,18 +17,19 @@
         {% endif %}
         <h2 id="requested-access-title" class="mb-1 text-base font-semibold text-foreground">Requested access</h2>
         <p class="mb-2 text-sm text-muted-foreground">Review each permission before deciding whether to continue.</p>
-        <ul aria-labelledby="requested-access-title" class="my-3 grid gap-3 text-foreground">
-            {% for scope in pending.scopes %}
-                <li class="break-words rounded-lg border border-border bg-surface-muted px-4 py-3">
-                    <span class="font-medium">{{ scope }}</span>
-                    {% if scope_descriptions[scope] is defined %}
-                        <span class="mt-1 block text-sm text-muted-foreground">{{ scope_descriptions[scope] }}</span>
-                    {% else %}
-                        <span class="mt-1 block text-sm text-muted-foreground">This application-specific permission is not documented by this identity service. Ask the application owner why it is needed before approving.</span>
-                    {% endif %}
-                </li>
-            {% endfor %}
-        </ul>
+        {% for group in scope_groups %}
+            <section aria-label="{{ group.display_name }}" class="my-3 rounded-lg border border-border bg-surface-muted p-4">
+                <h3 class="mb-2 text-base font-semibold text-foreground">{{ group.display_name }}</h3>
+                <ul class="grid gap-3 text-foreground">
+                    {% for scope in group.scopes %}
+                        <li class="break-words rounded-lg border border-border bg-surface px-4 py-3">
+                            <code class="font-medium">{{ scope.id }}</code>
+                            <span class="mt-1 block text-sm text-muted-foreground">{{ scope.description }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endfor %}
         <div data-slot="alert" role="status" aria-atomic="true" class="rounded-lg border border-notice-info-border bg-notice-info-background p-4 text-sm text-notice-info-foreground">
             <p data-slot="alert-title" class="font-semibold">Review before granting access</p>
             <div data-slot="alert-description">Approval saves the requested permissions for future sign-ins. Cancel if you do not recognize this application or do not understand why it needs each permission.</div>

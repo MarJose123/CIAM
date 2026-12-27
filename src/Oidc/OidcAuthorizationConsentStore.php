@@ -6,6 +6,8 @@ namespace App\Oidc;
 
 use App\Entity\LocalAccount;
 use App\Entity\RegisteredOidcClient;
+use App\Repository\RegisteredOidcClientRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 final class OidcAuthorizationConsentStore
@@ -16,8 +18,12 @@ final class OidcAuthorizationConsentStore
     private const DECISIONS_KEY = 'oidc.authorization_decisions';
     private const TTL = 600;
 
-    public function __construct(private readonly OidcConsentGrantService $grants)
-    {
+    public function __construct(
+        private readonly OidcConsentGrantService $grants,
+        private readonly OidcConsentGenerationStore $consentGenerations,
+        private readonly RegisteredOidcClientRepository $clients,
+        private readonly EntityManagerInterface $entityManager,
+    ) {
     }
 
     /**
@@ -39,6 +45,10 @@ final class OidcAuthorizationConsentStore
         $ticket = bin2hex(random_bytes(32));
         $pending = $this->pendingEntries($request);
         $now = time();
+        $accountId = $account->getId();
+        if ($accountId === null) {
+            throw new \LogicException('An OIDC authorization requires a persisted account.');
+        }
 
         foreach ($pending as $existingTicket => $authorization) {
             if ($authorization->createdAt + self::TTL < $now) {
@@ -53,11 +63,13 @@ final class OidcAuthorizationConsentStore
         $pending[$ticket] = new PendingOidcAuthorization(
             $ticket,
             $fingerprint,
+            $client->getConsentConfigurationFingerprint(),
             $account->getSubjectId(),
             $client->getName(),
             $scopes,
             $redirectParameters,
             $now,
+            $this->consentGenerations->currentGeneration($accountId, $client->getClientId()),
             $client->getIdentifier(),
         );
         $request->getSession()->set(self::PENDING_KEY, $pending);
@@ -83,9 +95,37 @@ final class OidcAuthorizationConsentStore
             !$authorization instanceof PendingOidcAuthorization
             || $authorization->createdAt + self::TTL < time()
             || !hash_equals($authorization->subjectId, $account->getSubjectId())
+            || !$this->isPropertyInitialized($authorization, 'clientConfigurationFingerprint')
+            || $authorization->clientConfigurationFingerprint === ''
+            || !$this->isPropertyInitialized($authorization, 'consentGeneration')
+            || $authorization->consentGeneration < 0
+            || !is_string($authorization->clientId)
         ) {
-            unset($pending[$ticket]);
-            $request->getSession()->set(self::PENDING_KEY, $pending);
+            $this->removePending($request, $ticket);
+
+            return null;
+        }
+
+        $accountId = $account->getId();
+        if (
+            $accountId === null
+            || $authorization->consentGeneration !== $this->consentGenerations->currentGeneration($accountId, $authorization->clientId)
+        ) {
+            $this->removePending($request, $ticket);
+
+            return null;
+        }
+
+        $currentConfigurationFingerprint = $this->currentClientConfigurationFingerprint(
+            $authorization->clientId,
+            $authorization->scopes,
+            $authorization->parameters,
+        );
+        if (
+            $currentConfigurationFingerprint === null
+            || !hash_equals($authorization->clientConfigurationFingerprint, $currentConfigurationFingerprint)
+        ) {
+            $this->removePending($request, $ticket);
 
             return null;
         }
@@ -100,12 +140,35 @@ final class OidcAuthorizationConsentStore
         bool $approved,
     ): bool {
         $current = $this->findPending($request, $authorization->ticket, $account);
-        if ($current === null || !hash_equals($current->fingerprint, $authorization->fingerprint)) {
+        if (
+            $current === null
+            || !hash_equals($current->fingerprint, $authorization->fingerprint)
+            || !$this->isPropertyInitialized($authorization, 'consentGeneration')
+            || $authorization->consentGeneration !== $current->consentGeneration
+        ) {
             return false;
         }
 
+        $clientId = $current->clientId;
+        $redirectUri = $current->parameters['redirect_uri'] ?? null;
+        if (!is_string($clientId) || !is_string($redirectUri)) {
+            $this->removePending($request, $current->ticket);
+
+            return false;
+        }
+
+        $decisionGeneration = $current->consentGeneration;
         if ($approved) {
-            if (!is_string($current->clientId) || !$this->grants->grantScopes($account, $current->clientId, $current->scopes)) {
+            $decisionGeneration = $this->grants->grantScopes(
+                $account,
+                $clientId,
+                $current->scopes,
+                $current->clientConfigurationFingerprint,
+                $current->consentGeneration,
+            );
+            if ($decisionGeneration === null) {
+                $this->removePending($request, $current->ticket);
+
                 return false;
             }
         }
@@ -127,6 +190,11 @@ final class OidcAuthorizationConsentStore
             $account->getSubjectId(),
             $approved,
             time() + self::TTL,
+            $current->clientConfigurationFingerprint,
+            $clientId,
+            $current->scopes,
+            $redirectUri,
+            $decisionGeneration,
         );
         $request->getSession()->set(self::DECISIONS_KEY, $decisions);
 
@@ -135,7 +203,8 @@ final class OidcAuthorizationConsentStore
 
     public function consumeDecision(Request $request, LocalAccount $account): ?bool
     {
-        $fingerprint = $this->fingerprint($this->parameters($request), $account->getSubjectId());
+        $parameters = $this->parameters($request);
+        $fingerprint = $this->fingerprint($parameters, $account->getSubjectId());
         $decisions = $this->decisionEntries($request);
         $decision = $decisions[$fingerprint] ?? null;
         unset($decisions[$fingerprint]);
@@ -145,6 +214,35 @@ final class OidcAuthorizationConsentStore
             !$decision instanceof OidcAuthorizationDecision
             || $decision->expiresAt < time()
             || !hash_equals($decision->subjectId, $account->getSubjectId())
+            || !$this->isPropertyInitialized($decision, 'clientConfigurationFingerprint')
+            || !$this->isPropertyInitialized($decision, 'clientId')
+            || !$this->isPropertyInitialized($decision, 'scopes')
+            || !$this->isPropertyInitialized($decision, 'redirectUri')
+            || !$this->isPropertyInitialized($decision, 'consentGeneration')
+            || $decision->clientConfigurationFingerprint === ''
+            || $decision->consentGeneration < 0
+            || ($parameters['client_id'] ?? null) !== $decision->clientId
+            || ($parameters['redirect_uri'] ?? null) !== $decision->redirectUri
+        ) {
+            return null;
+        }
+
+        $accountId = $account->getId();
+        if (
+            $accountId === null
+            || $decision->consentGeneration !== $this->consentGenerations->currentGeneration($accountId, $decision->clientId)
+        ) {
+            return null;
+        }
+
+        $currentConfigurationFingerprint = $this->currentClientConfigurationFingerprint(
+            $decision->clientId,
+            $decision->scopes,
+            $parameters,
+        );
+        if (
+            $currentConfigurationFingerprint === null
+            || !hash_equals($decision->clientConfigurationFingerprint, $currentConfigurationFingerprint)
         ) {
             return null;
         }
@@ -190,6 +288,57 @@ final class OidcAuthorizationConsentStore
         }
 
         return $decisions;
+    }
+
+    /**
+     * @param list<string>          $scopes
+     * @param array<string, string> $parameters
+     */
+    private function currentClientConfigurationFingerprint(string $clientId, array $scopes, array $parameters): ?string
+    {
+        if (($parameters['client_id'] ?? null) !== $clientId) {
+            return null;
+        }
+
+        $redirectUri = $parameters['redirect_uri'] ?? null;
+        if (!is_string($redirectUri)) {
+            return null;
+        }
+
+        $client = $this->clients->findByClientId($clientId);
+        if ($client === null) {
+            return null;
+        }
+
+        $this->entityManager->refresh($client);
+        if (
+            !$client->isActive()
+            || !in_array('authorization_code', array_map(strval(...), $client->getGrants()), true)
+            || !in_array($redirectUri, array_map(strval(...), $client->getRedirectUris()), true)
+        ) {
+            return null;
+        }
+
+        $allowedScopes = array_map(strval(...), $client->getScopes());
+        foreach ($scopes as $scope) {
+            if (!in_array($scope, $allowedScopes, true)) {
+                return null;
+            }
+        }
+
+        return $client->getConsentConfigurationFingerprint();
+    }
+
+    private function removePending(Request $request, string $ticket): void
+    {
+        $pending = $this->pendingEntries($request);
+        unset($pending[$ticket]);
+        $request->getSession()->set(self::PENDING_KEY, $pending);
+    }
+
+    private function isPropertyInitialized(object $object, string $property): bool
+    {
+        return (new \ReflectionProperty($object, $property))->isInitialized($object);
     }
 
     /** @return array<string, string> */

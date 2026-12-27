@@ -56,7 +56,7 @@ final class InitializeLocalEnvironmentCommand extends Command
                 return Command::FAILURE;
             }
 
-            $template = @file_get_contents($this->projectDir.'/.env.local.example');
+            $template = @file_get_contents($this->projectDir.'/.env.dev.example');
 
             if (!is_string($template)) {
                 throw new \RuntimeException();
@@ -76,7 +76,7 @@ final class InitializeLocalEnvironmentCommand extends Command
 
                 $this->writeNewFile($keyDirectory.'/private.pem', $privatePem, 0600, $createdFiles);
                 $this->writeNewFile($keyDirectory.'/public.pem', $publicPem, 0644, $createdFiles);
-                $this->writeNewFile($this->projectDir.'/.env', $environment, 0600, $createdFiles);
+                $this->writeNewFile($this->projectDir.'/.env.dev', $environment, 0600, $createdFiles);
             } finally {
                 umask($previousUmask);
             }
@@ -108,13 +108,13 @@ final class InitializeLocalEnvironmentCommand extends Command
 
     private function preflight(): ?int
     {
-        $template = $this->projectDir.'/.env.local.example';
+        $template = $this->projectDir.'/.env.dev.example';
 
         if (is_link($template) || !is_file($template) || !is_readable($template)) {
             throw new \RuntimeException();
         }
 
-        foreach (['.env', 'docker/local/keys/private.pem', 'docker/local/keys/public.pem'] as $target) {
+        foreach (['.env.dev', 'docker/local/keys/private.pem', 'docker/local/keys/public.pem'] as $target) {
             $path = $this->projectDir.'/'.$target;
 
             if ($this->pathExists($path) && (is_link($path) || !is_file($path))) {
@@ -282,7 +282,7 @@ final class InitializeLocalEnvironmentCommand extends Command
     /** @return list<string> */
     private function existingTargetPaths(): array
     {
-        $targets = ['.env', 'docker/local/keys/private.pem', 'docker/local/keys/public.pem'];
+        $targets = ['.env.dev', 'docker/local/keys/private.pem', 'docker/local/keys/public.pem'];
 
         return array_values(array_filter(
             $targets,

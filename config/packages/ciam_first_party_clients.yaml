@@ -1,0 +1,24 @@
+parameters:
+    app.ciam.first_party_clients:
+        app_a_web:
+            name: Application A web
+            client_type: confidential
+            grant_types: [authorization_code]
+            scopes: [openid, profile, email]
+            require_pkce: true
+            token_endpoint_auth_method: client_secret_basic
+            # redirect_uris is a YAML list of exact full callback URI strings, one per item.
+            # No wildcards: production requires HTTPS; local HTTP is limited to loopback.
+            redirect_uris: []
+
+when@test:
+    parameters:
+        app.ciam.first_party_clients:
+            app_a_web:
+                name: Application A web
+                client_type: confidential
+                grant_types: [authorization_code]
+                scopes: [openid, profile, email]
+                require_pkce: true
+                token_endpoint_auth_method: client_secret_basic
+                redirect_uris: ['https://app-a.example.test/oidc/callback']

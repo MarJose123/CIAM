@@ -1,0 +1,186 @@
+{
+  "contract_version": 1,
+  "issuer": "https://identity.example.test",
+  "scope_registry_version": 1,
+  "vectors": [
+    {
+      "id": "app-a-web-identity-only-login",
+      "input": {
+        "client_purpose": "first_party_web",
+        "grant_type": "authorization_code",
+        "pkce_method": "S256",
+        "requested_scopes": ["openid", "profile", "email"],
+        "callback_is_exactly_registered": true,
+        "state_and_nonce_are_session_bound": true
+      },
+      "expected": {
+        "authorization": "allow_after_user_authentication_and_consent",
+        "returned_state_matches_session": true,
+        "id_token_nonce_matches_session": true,
+        "id_token_audience": "app_a_web",
+        "access_token_scope": "openid profile email",
+        "access_token_audiences": ["https://identity.example.test/userinfo"],
+        "api_authorization": "deny"
+      }
+    },
+    {
+      "id": "consumer-machine-app-a",
+      "input": {
+        "client_purpose": "consumer_api",
+        "grant_type": "client_credentials",
+        "requested_scopes": ["appA.users.READ"],
+        "introspection_resource": "app_a",
+        "operation_id": "users.READ"
+      },
+      "expected": {
+        "consent_screen": false,
+        "token_audiences": ["https://api.app-a.example"],
+        "introspection_active": true,
+        "resource_scope": "appA.users.READ",
+        "api_status": 200
+      }
+    },
+    {
+      "id": "consumer-delegated-app-b",
+      "input": {
+        "client_purpose": "consumer_api",
+        "grant_type": "authorization_code",
+        "pkce_method": "S256",
+        "requested_scopes": ["appB.orders.READ"],
+        "user_consent": ["appB.orders.READ"],
+        "introspection_resource": "app_b",
+        "operation_id": "orders.READ"
+      },
+      "expected": {
+        "consent_rows": [{"scope_id": "appB.orders.READ", "api": "Application B API", "description": "Read orders."}],
+        "introspection_active": true,
+        "resource_scope": "appB.orders.READ",
+        "api_status": 200
+      }
+    },
+    {
+      "id": "delegated-refresh-rechecks-current-permissions",
+      "input": {
+        "grant_type": "refresh_token",
+        "original_scopes": ["appA.users.READ", "offline_access"],
+        "client_grants_still_allow_original_scopes": true,
+        "catalog_mappings_still_enabled": true,
+        "delegated_consent_still_current": true,
+        "new_scope_requested": "appB.orders.READ"
+      },
+      "expected": {
+        "renewal_allowed": true,
+        "renewed_scopes": ["appA.users.READ", "offline_access"],
+        "new_scope_added": false,
+        "missing_current_grant_or_catalog_or_consent": "deny"
+      }
+    },
+    {
+      "id": "mixed-app-a-app-b-token",
+      "input": {
+        "granted_scopes": ["appA.users.READ", "appB.orders.READ"],
+        "introspection_resources": ["app_a", "app_b"]
+      },
+      "expected": {
+        "token_audiences": ["https://api.app-a.example", "https://api.app-b.example"],
+        "app_a_scopes": "appA.users.READ",
+        "app_b_scopes": "appB.orders.READ",
+        "app_a_operation_users_read": 200,
+        "app_b_operation_orders_read": 200
+      }
+    },
+    {
+      "id": "app-a-token-at-app-b",
+      "input": {
+        "token_scopes": ["appA.users.READ"],
+        "introspection_resource": "app_b",
+        "operation_id": "orders.READ"
+      },
+      "expected": {
+        "introspection_active": true,
+        "token_audiences": ["https://api.app-a.example"],
+        "introspection_resource_scope": "",
+        "app_b_status": 403
+      }
+    },
+    {
+      "id": "revoked-token-before-expiry",
+      "input": {
+        "token_is_persisted": true,
+        "token_revoked": true,
+        "token_expired": false
+      },
+      "expected": {
+        "introspection_active": false,
+        "api_status": 401
+      }
+    },
+    {
+      "id": "unknown-scope-rejected",
+      "input": {
+        "scope": "appA.users.UNKNOWN",
+        "scope_in_registry": false
+      },
+      "expected": {
+        "token_endpoint_error": "invalid_scope",
+        "introspection_active_for_inconsistent_existing_token": false,
+        "api_status_for_inactive_token": 401
+      }
+    },
+    {
+      "id": "active-token-wrong-operation",
+      "input": {
+        "token_scopes": ["appA.users.READ"],
+        "resource_audience_present": true,
+        "introspection_active": true,
+        "operation_id": "users.CREATE"
+      },
+      "expected": {
+        "api_status": 403
+      }
+    },
+    {
+      "id": "routine-key-rotation-overlap",
+      "input": {
+        "token_signed_by_previous_kid": true,
+        "token_not_expired": true,
+        "previous_key_in_jwks": true,
+        "jwks_cache_seconds": 300
+      },
+      "expected": {
+        "local_signature_validation": "accept",
+        "introspection_required": true,
+        "previous_key_retention_after_last_issue_minutes_minimum": 15,
+        "unknown_kid_refreshes": 1
+      }
+    },
+    {
+      "id": "app-c-safe-onboarding",
+      "input": {
+        "catalog_entry_added": true,
+        "resource_row_synced": true,
+        "resource_row_active": false,
+        "verifier_deployed": true,
+        "resource_server_credential_active": true
+      },
+      "expected": {
+        "before_operator_activation": "deny",
+        "before_activation_introspection_active": false,
+        "before_activation_api_status": 401,
+        "after_operator_activation": "allow",
+        "new_protocol_endpoint_required": false
+      }
+    },
+    {
+      "id": "introspection-outage-fails-closed",
+      "input": {
+        "local_jwt_valid": true,
+        "introspection_available": false
+      },
+      "expected": {
+        "api_status": 503,
+        "cached_active_status_used": false
+      }
+    }
+  ]
+}

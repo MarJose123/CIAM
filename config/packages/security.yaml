@@ -34,6 +34,14 @@ security:
             provider: local_accounts
             user_checker: App\Security\ActiveAccountUserChecker
             oauth2: true
+        public_metadata:
+            pattern: ^/\.well-known/
+            stateless: true
+            security: false
+        oidc_machine_protocol:
+            pattern: ^/(?:token|revoke|introspect)$
+            stateless: true
+            security: false
         main:
             lazy: true
             provider: local_accounts

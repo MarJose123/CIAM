@@ -36,6 +36,10 @@ final class PostgreSqlDatabaseCleaner
             );
             $connection->executeStatement('TRUNCATE TABLE '.implode(', ', $quotedTables).' RESTART IDENTITY CASCADE');
 
+            if (in_array('api_scope_policy_snapshots', $tables, true)) {
+                self::seedScopePolicySnapshots($connection);
+            }
+
             if (in_array('organizations', $tables, true)) {
                 self::seedDefaultOrganization($connection);
             } elseif (in_array('local_accounts', $tables, true)) {
@@ -173,6 +177,19 @@ final class PostgreSqlDatabaseCleaner
         $connection->executeStatement(<<<'SQL'
             INSERT INTO local_accounts (email, given_name, family_name, subject_id, created_at, workflow_state, roles)
             VALUES ('test-bootstrap-owner@example.test', 'Test', 'Bootstrap', 'test-bootstrap-owner-fixture', CURRENT_TIMESTAMP, 'active', '["ROLE_SUPER_ADMIN"]')
+            SQL);
+    }
+
+    private static function seedScopePolicySnapshots(Connection $connection): void
+    {
+        $connection->executeStatement(<<<'SQL'
+            INSERT INTO api_scope_policy_snapshots
+                (scope_id, application_key, scope_namespace, audience, action, enabled, grants, operation_ids, display_name, description, registry_version)
+            VALUES
+                ('appA.users.ALL', 'app_a', 'appA', 'https://api.app-a.example', 'ALL', TRUE, '["authorization_code", "client_credentials"]', '["users.READ", "users.CREATE"]', 'Application A API', 'Read and create users.', 1),
+                ('appA.users.READ', 'app_a', 'appA', 'https://api.app-a.example', 'READ', TRUE, '["authorization_code", "client_credentials"]', '["users.READ"]', 'Application A API', 'Read users.', 1),
+                ('appA.users.CREATE', 'app_a', 'appA', 'https://api.app-a.example', 'CREATE', TRUE, '["authorization_code", "client_credentials"]', '["users.CREATE"]', 'Application A API', 'Create users.', 1),
+                ('appB.orders.READ', 'app_b', 'appB', 'https://api.app-b.example', 'READ', TRUE, '["authorization_code", "client_credentials"]', '["orders.READ"]', 'Application B API', 'Read orders.', 1)
             SQL);
     }
 

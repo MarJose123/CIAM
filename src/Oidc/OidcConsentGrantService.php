@@ -21,6 +21,7 @@ final readonly class OidcConsentGrantService
 {
     public function __construct(
         private OidcConsentGrantRepository $grants,
+        private OidcConsentGenerationStore $consentGenerations,
         private RegisteredOidcClientRepository $clients,
         private OidcProviderTokenRepository $providerTokens,
         private EntityManagerInterface $entityManager,
@@ -38,6 +39,8 @@ final readonly class OidcConsentGrantService
             return false;
         }
 
+        $this->entityManager->refresh($grant);
+
         foreach ($scopes as $scope) {
             if (!in_array($scope, $grant->getScopes(), true)) {
                 return false;
@@ -48,25 +51,63 @@ final readonly class OidcConsentGrantService
     }
 
     /** @param list<string> $scopes */
-    public function grantScopes(LocalAccount $account, string $clientId, array $scopes): bool
-    {
-        $client = $this->clients->findByClientId($clientId);
-        if ($client === null) {
-            return false;
-        }
+    public function grantScopes(
+        LocalAccount $account,
+        string $clientId,
+        array $scopes,
+        string $expectedClientConfigurationFingerprint,
+        int $expectedConsentGeneration,
+    ): ?int {
+        return $this->entityManager->wrapInTransaction(function () use (
+            $account,
+            $clientId,
+            $scopes,
+            $expectedClientConfigurationFingerprint,
+            $expectedConsentGeneration,
+        ): ?int {
+            $client = $this->clients->findByClientId($clientId);
+            if ($client === null) {
+                return null;
+            }
 
-        return $this->entityManager->wrapInTransaction(function () use ($account, $client, $scopes): bool {
+            $this->entityManager->refresh($client, LockMode::PESSIMISTIC_WRITE);
+            $allowedScopes = array_map(strval(...), $client->getScopes());
+            if (
+                !$client->isActive()
+                || !hash_equals($expectedClientConfigurationFingerprint, $client->getConsentConfigurationFingerprint())
+                || !in_array('authorization_code', array_map(strval(...), $client->getGrants()), true)
+                || array_diff($scopes, $allowedScopes) !== []
+            ) {
+                return null;
+            }
+
             $this->entityManager->refresh($account, LockMode::PESSIMISTIC_WRITE);
+            $accountId = $account->getId();
+            if (
+                !$account->isActive()
+                || $accountId === null
+            ) {
+                return null;
+            }
+
+            $generation = $this->consentGenerations->currentGeneration($accountId, $clientId);
+            if ($generation !== $expectedConsentGeneration) {
+                return null;
+            }
 
             $grant = $this->grants->findForAccountAndClient($account, $client);
             if ($grant === null) {
                 $this->entityManager->persist(new OidcConsentGrant($account, $client, $scopes));
+                $changed = true;
             } else {
-                $grant->mergeScopes($scopes);
+                $changed = $grant->mergeScopes($scopes);
             }
-            $this->audit->record('account.oidc_consent_granted', $account);
+            if ($changed) {
+                $generation = $this->consentGenerations->increment($accountId, $clientId);
+                $this->audit->record('account.oidc_consent_granted', $account);
+            }
 
-            return true;
+            return $generation;
         });
     }
 
@@ -94,6 +135,7 @@ final readonly class OidcConsentGrantService
         }
 
         return $this->entityManager->wrapInTransaction(function () use ($account, $client): ?int {
+            $this->entityManager->refresh($client, LockMode::PESSIMISTIC_WRITE);
             $this->entityManager->refresh($account, LockMode::PESSIMISTIC_WRITE);
             $grant = $this->grants->findForAccountAndClient($account, $client);
             if ($grant === null) {
@@ -103,6 +145,11 @@ final readonly class OidcConsentGrantService
             $this->entityManager->lock($grant, LockMode::PESSIMISTIC_WRITE);
             $residualSeconds = $this->providerTokens->revokeGrant($account, $client, $this->clock->now());
             $this->entityManager->remove($grant);
+            $accountId = $account->getId();
+            if ($accountId === null) {
+                throw new \LogicException('A persisted account is required to revoke OIDC consent.');
+            }
+            $this->consentGenerations->increment($accountId, $client->getClientId());
             $this->audit->record('account.oidc_consent_revoked', $account);
 
             return $residualSeconds;

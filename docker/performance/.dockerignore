@@ -1,0 +1,4 @@
+*
+!.dockerignore
+!k6.Dockerfile
+!k6-entrypoint.sh

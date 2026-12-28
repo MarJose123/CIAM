@@ -23,6 +23,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -83,6 +84,48 @@ final class IdentityApiTest extends WebTestCase
 
         $this->client->jsonRequest('POST', '/api/identity/recovery', ['email' => 'quota-exhausted@example.test']);
         self::assertSame(429, $this->client->getResponse()->getStatusCode());
+    }
+
+    public function testRecipientQuotaQueuesOneDelayedRecoveryAndReturnsGenericAcceptedResponse(): void
+    {
+        $email = sprintf('recovery-continuation-%s@example.test', bin2hex(random_bytes(6)));
+        $responseBodies = [];
+        $ipLimiter = static::getContainer()->get('limiter.identity_recovery');
+        self::assertInstanceOf(RateLimiterFactoryInterface::class, $ipLimiter);
+        $transport = static::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+        $transport->reset();
+        $sentMessages = [];
+
+        for ($attempt = 0; $attempt < 8; ++$attempt) {
+            $remoteAddress = sprintf('198.51.100.%d', $attempt + 80);
+            $this->client->setServerParameter('REMOTE_ADDR', $remoteAddress);
+            $ipLimiter->create($remoteAddress)->reset();
+            $this->client->jsonRequest('POST', '/api/identity/recovery', ['email' => $email]);
+
+            self::assertSame(202, $this->client->getResponse()->getStatusCode());
+            $responseBody = $this->client->getResponse()->getContent();
+            self::assertIsString($responseBody);
+            $responseBodies[] = $responseBody;
+            $sent = $transport->getSent();
+            self::assertCount($attempt < 6 ? 1 : 0, $sent);
+            if ($sent !== []) {
+                $sentMessages[] = $sent[0];
+            }
+        }
+
+        self::assertSame(array_fill(0, 8, $responseBodies[0]), $responseBodies);
+        self::assertCount(6, $sentMessages);
+
+        foreach (array_slice($sentMessages, 0, 5) as $message) {
+            self::assertInstanceOf(RequestPasswordRecovery::class, $message->getMessage());
+            self::assertNull($message->last(DelayStamp::class));
+        }
+
+        self::assertInstanceOf(RequestPasswordRecovery::class, $sentMessages[5]->getMessage());
+        $delayStamp = $sentMessages[5]->last(DelayStamp::class);
+        self::assertInstanceOf(DelayStamp::class, $delayStamp);
+        self::assertSame(3_600_000, $delayStamp->getDelay());
     }
 
     public function testRecoveryRequestIsNonEnumerating(): void
@@ -213,9 +256,9 @@ final class IdentityApiTest extends WebTestCase
         $this->client->setServerParameter('REMOTE_ADDR', '198.51.100.35');
         $this->client->jsonRequest('POST', '/api/identity/recovery', ['email' => $email]);
 
-        self::assertSame(429, $this->client->getResponse()->getStatusCode());
+        self::assertSame(202, $this->client->getResponse()->getStatusCode());
         self::assertSame(
-            ['message' => 'Please try again later.'],
+            ['message' => 'If an eligible account exists, recovery instructions will be sent.'],
             json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR),
         );
     }

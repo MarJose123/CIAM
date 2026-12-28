@@ -12,3 +12,6 @@ when@test:
             pools:
                 cache.oidc_introspection:
                     adapter: cache.adapter.array
+                cache.oauth_client_failure_test:
+                    adapter: cache.adapter.redis
+                    provider: 'redis://%env(string:OIDC_RATE_LIMIT_TEST_REDIS_HOST)%:%env(int:OIDC_RATE_LIMIT_TEST_REDIS_PORT)%'

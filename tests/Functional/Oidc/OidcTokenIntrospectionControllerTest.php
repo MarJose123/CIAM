@@ -368,6 +368,33 @@ final class OidcTokenIntrospectionControllerTest extends WebTestCase
         $this->assertInactiveToken($validToken);
     }
 
+    public function testRevocationRejectsMissingClientCredentials(): void
+    {
+        $this->client->request('POST', '/revoke', ['token' => 'unknown-token'], [], [
+            'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
+        ]);
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame(['error' => 'invalid_client'], $this->jsonResponse());
+        self::assertSame('Basic realm="oauth2"', $this->client->getResponse()->headers->get('WWW-Authenticate'));
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        self::assertSame('no-cache', $this->client->getResponse()->headers->get('Pragma'));
+    }
+
+    public function testRevocationRejectsAnIncorrectClientSecret(): void
+    {
+        $this->client->request('POST', '/revoke', ['token' => 'unknown-token'], [], [
+            'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
+            'HTTP_AUTHORIZATION' => $this->basicCredentials(self::REVOCATION_CLIENT_ID, 'wrong-test-only-secret'),
+        ]);
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame(['error' => 'invalid_client'], $this->jsonResponse());
+        self::assertSame('Basic realm="oauth2"', $this->client->getResponse()->headers->get('WWW-Authenticate'));
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        self::assertSame('no-cache', $this->client->getResponse()->headers->get('Pragma'));
+    }
+
     public function testConfidentialClientCanRevokeOnlyItsIdentityOnlyAccessToken(): void
     {
         $token = $this->issueUserAccessToken('openid', self::REVOCATION_CLIENT_ID, self::REVOCATION_CLIENT_SECRET);
@@ -434,16 +461,18 @@ final class OidcTokenIntrospectionControllerTest extends WebTestCase
         }
     }
 
-    public function testMissingOrInvalidBasicCredentialsReturnUnauthorized(): void
+    public function testMissingOrInvalidBasicCredentialsDoNotExposeIntrospectedClaims(): void
     {
-        $this->requestIntrospection('unknown-token', null);
-        self::assertResponseStatusCodeSame(401);
-        self::assertSame('Basic', $this->client->getResponse()->headers->get('WWW-Authenticate'));
+        $token = $this->issueClientCredentialsToken('appA.users.READ');
 
-        $this->requestIntrospection('unknown-token', 'Basic '.base64_encode('invalid:credential'));
-        self::assertResponseStatusCodeSame(401);
-        self::assertSame('Basic', $this->client->getResponse()->headers->get('WWW-Authenticate'));
-        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        foreach ([null, $this->basicCredentials($this->appACredentialIdentifier, 'wrong-secret')] as $authorization) {
+            $this->requestIntrospection($token, $authorization);
+
+            self::assertResponseStatusCodeSame(401);
+            self::assertSame(['error' => 'invalid_client'], $this->jsonResponse());
+            self::assertSame('Basic', $this->client->getResponse()->headers->get('WWW-Authenticate'));
+            self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        }
     }
 
     public function testDatabaseConnectionFailureReturnsTemporarilyUnavailableAndInvalidTokenRemainsInactive(): void

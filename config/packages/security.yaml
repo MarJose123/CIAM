@@ -71,3 +71,4 @@ security:
         - { path: ^/authorize, roles: ROLE_USER }
         - { path: ^/oidc/consent/, roles: ROLE_USER }
         - { path: ^/account, roles: ROLE_USER }
+        - { path: ^/admin, roles: ROLE_USER }

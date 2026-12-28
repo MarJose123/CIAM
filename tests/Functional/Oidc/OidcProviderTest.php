@@ -109,6 +109,9 @@ final class OidcProviderTest extends WebTestCase
         $this->client = static::createClient();
         $this->client->disableReboot();
         $this->client->setServerParameter('REMOTE_ADDR', '198.51.100.'.self::$nextTestIp++);
+        $clientFailureCache = static::getContainer()->get('cache.oauth_client_failure_test');
+        self::assertInstanceOf(\Psr\Cache\CacheItemPoolInterface::class, $clientFailureCache);
+        $clientFailureCache->clear();
 
         $kernel = self::$kernel;
         self::assertNotNull($kernel);
@@ -1488,6 +1491,105 @@ final class OidcProviderTest extends WebTestCase
         self::assertResponseStatusCodeSame(200);
         $this->client->request('POST', '/revoke', $publicClientRequest);
         self::assertResponseStatusCodeSame(200);
+    }
+
+    public function testConfidentialClientCannotRevokeAnotherClientsAccessToken(): void
+    {
+        $verifier = str_repeat('v', 64);
+        $authorization = $this->authorize(
+            $verifier,
+            bin2hex(random_bytes(16)),
+            'oidc-second-client',
+            'https://second-client.example.test/callback',
+            'OIDC second client',
+            scope: 'openid email',
+        );
+
+        $this->client->request('POST', '/token', [
+            'grant_type' => 'authorization_code',
+            'client_id' => 'oidc-second-client',
+            'code' => $authorization['code'],
+            'redirect_uri' => 'https://second-client.example.test/callback',
+            'code_verifier' => $verifier,
+        ]);
+        self::assertResponseIsSuccessful();
+        $accessToken = $this->jsonResponse()['access_token'] ?? null;
+        self::assertIsString($accessToken);
+        $claims = $this->jwtClaims($accessToken);
+        self::assertSame('oidc-second-client', $claims['client_id'] ?? null);
+        $tokenId = $claims['jti'] ?? null;
+        self::assertIsString($tokenId);
+
+        $this->client->request('POST', '/revoke', [
+            'token' => $accessToken,
+            'token_type_hint' => 'access_token',
+        ], [], [
+            'HTTP_AUTHORIZATION' => 'Basic '.base64_encode('oidc-test-api-client:test-only-client-secret'),
+        ]);
+        self::assertResponseStatusCodeSame(200);
+
+        $revoked = $this->entityManager->getConnection()->fetchOne(
+            'SELECT CASE WHEN revoked THEN 1 ELSE 0 END FROM oauth2_access_token WHERE identifier = :identifier',
+            ['identifier' => $tokenId],
+        );
+        self::assertSame(0, filter_var($revoked, FILTER_VALIDATE_INT));
+    }
+
+    public function testRevocationLocksOutAClientAfterRepeatedFailedAuthentication(): void
+    {
+        $this->client->disableReboot();
+        $clientId = 'oidc-test-api-client';
+        $attackerIp = '2001:db8::'.bin2hex(random_bytes(6));
+        $server = [
+            'REMOTE_ADDR' => $attackerIp,
+            'HTTP_AUTHORIZATION' => 'Basic '.base64_encode($clientId.':wrong-secret'),
+        ];
+
+        for ($i = 0; $i < 20; ++$i) {
+            $this->client->request('POST', '/revoke', ['token' => 'unknown-token'], [], $server);
+            self::assertResponseStatusCodeSame(401);
+        }
+
+        $this->client->request('POST', '/revoke', ['token' => 'unknown-token'], [], $server);
+        self::assertResponseStatusCodeSame(429);
+        self::assertSame('rate_limited', $this->jsonResponse()['error'] ?? null);
+        self::assertGreaterThanOrEqual(1, (int) $this->client->getResponse()->headers->get('Retry-After'));
+
+        $this->client->request('POST', '/revoke', ['token' => 'unknown-token'], [], [
+            'REMOTE_ADDR' => '2001:db8:1::'.bin2hex(random_bytes(6)),
+            'HTTP_AUTHORIZATION' => 'Basic '.base64_encode($clientId.':test-only-client-secret'),
+        ]);
+        self::assertResponseStatusCodeSame(200);
+    }
+
+    public function testTokenEndpointLocksOutAClientAfterRepeatedFailedAuthentication(): void
+    {
+        $this->client->disableReboot();
+        $clientId = 'oidc-test-api-client';
+        $attackerIp = '2001:db8::'.bin2hex(random_bytes(6));
+        $server = [
+            'REMOTE_ADDR' => $attackerIp,
+            'HTTP_AUTHORIZATION' => 'Basic '.base64_encode($clientId.':wrong-secret'),
+        ];
+
+        for ($i = 0; $i < 20; ++$i) {
+            $this->client->request('POST', '/token', ['grant_type' => 'client_credentials'], [], $server);
+            self::assertResponseStatusCodeSame(401);
+        }
+
+        $clientFailureLimiter = static::getContainer()->get(\App\Oidc\OAuthClientFailureLimiter::class);
+        self::assertInstanceOf(\App\Oidc\OAuthClientFailureLimiter::class, $clientFailureLimiter);
+        self::assertNotNull($clientFailureLimiter->blockedRetryAfter($clientId, $attackerIp, 'token'));
+
+        $this->client->request('POST', '/token', ['grant_type' => 'client_credentials'], [], $server);
+        self::assertResponseStatusCodeSame(429);
+        self::assertSame('rate_limited', $this->jsonResponse()['error'] ?? null);
+
+        $this->client->request('POST', '/token', ['grant_type' => 'client_credentials', 'scope' => 'appA.users.READ'], [], [
+            'REMOTE_ADDR' => '2001:db8:1::'.bin2hex(random_bytes(6)),
+            'HTTP_AUTHORIZATION' => 'Basic '.base64_encode('oidc-test-api-client:test-only-client-secret'),
+        ]);
+        self::assertResponseIsSuccessful();
     }
 
     public function testActiveIdpSessionUsesSsoForAnotherRegisteredClient(): void

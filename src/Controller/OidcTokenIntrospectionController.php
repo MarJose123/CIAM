@@ -29,6 +29,8 @@ final class OidcTokenIntrospectionController extends AbstractController
     private const MAX_BODY_BYTES = 16384;
     private const MAX_TOKEN_BYTES = 8192;
 
+    private ?string $dummyHash = null;
+
     public function __construct(
         private readonly ResourceServerCredentialLookupInterface $credentials,
         private readonly EntityManagerInterface $entityManager,
@@ -208,6 +210,9 @@ final class OidcTokenIntrospectionController extends AbstractController
 
         $credential = $this->credentials->findByIdentifier($identifier);
         if (!$credential instanceof ResourceServerCredential) {
+            $this->dummyHash ??= $this->passwordHasher->hash('resource-server-dummy-secret');
+            $this->passwordHasher->verify($this->dummyHash, $secret);
+
             return null;
         }
         $this->entityManager->refresh($credential);

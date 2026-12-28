@@ -35,6 +35,10 @@ framework:
             policy: fixed_window
             limit: 5
             interval: '1 hour'
+        identity_recovery_continuation:
+            policy: sliding_window
+            limit: 1
+            interval: '1 hour'
         identity_authentication:
             policy: fixed_window
             limit: 10

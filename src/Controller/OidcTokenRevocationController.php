@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Oidc\OAuthClientAuthenticator;
+use App\Oidc\OAuthClientFailureLimiter;
 use App\Oidc\OidcAccessTokenVerifier;
 use App\Oidc\RevocableRefreshTokenGrant;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Manager\AccessTokenManagerInterface;
-use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Manager\RefreshTokenManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Model\AccessTokenInterface as StoredAccessTokenInterface;
-use League\Bundle\OAuth2ServerBundle\Model\ClientInterface;
 use League\Bundle\OAuth2ServerBundle\Model\RefreshTokenInterface as StoredRefreshTokenInterface;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
-use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 use OpenApi\Attributes as OA;
+use Symfony\Component\Cache\Exception\CacheException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,8 +26,8 @@ final readonly class OidcTokenRevocationController
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private ClientManagerInterface $clients,
-        private ClientRepositoryInterface $clientRepository,
+        private OAuthClientAuthenticator $clientAuthenticator,
+        private OAuthClientFailureLimiter $clientFailureLimiter,
         private RevocableRefreshTokenGrant $refreshTokenGrant,
         private RefreshTokenManagerInterface $refreshTokenManager,
         private RefreshTokenRepositoryInterface $refreshTokenRepository,
@@ -89,11 +89,32 @@ final readonly class OidcTokenRevocationController
             return $this->oauthError('invalid_request', Response::HTTP_BAD_REQUEST);
         }
 
-        $credentials = $this->clientCredentials($request);
-        if ($credentials === null || !$this->isAuthenticatedClient($credentials['client_id'], $credentials['client_secret'])) {
-            return $this->oauthError('invalid_client', Response::HTTP_UNAUTHORIZED, [
-                'WWW-Authenticate' => 'Basic realm="oauth2"',
-            ]);
+        $credentials = $this->clientAuthenticator->credentials($request);
+        if ($credentials === null) {
+            return $this->invalidClient();
+        }
+
+        try {
+            $retryAfter = $this->clientFailureLimiter->blockedRetryAfter(
+                $credentials['client_id'],
+                $request->getClientIp() ?? 'unknown',
+                'revoke',
+            );
+            if ($retryAfter !== null) {
+                return $this->oauthError('rate_limited', Response::HTTP_TOO_MANY_REQUESTS, ['Retry-After' => (string) $retryAfter]);
+            }
+
+            if (!$this->clientAuthenticator->authenticate($credentials['client_id'], $credentials['client_secret'])) {
+                $this->clientFailureLimiter->recordFailure(
+                    $credentials['client_id'],
+                    $request->getClientIp() ?? 'unknown',
+                    'revoke',
+                );
+
+                return $this->invalidClient();
+            }
+        } catch (CacheException|\RedisException) {
+            return $this->oauthError('temporarily_unavailable', Response::HTTP_SERVICE_UNAVAILABLE);
         }
 
         $refreshIdentifiers = $this->refreshTokenGrant->revocationIdentifiers($token);
@@ -114,64 +135,6 @@ final readonly class OidcTokenRevocationController
         $contentType = strtolower(trim(explode(';', (string) $request->headers->get('Content-Type'), 2)[0]));
 
         return $contentType === 'application/x-www-form-urlencoded';
-    }
-
-    /**
-     * @return array{client_id: non-empty-string, client_secret: string|null}|null
-     */
-    private function clientCredentials(Request $request): ?array
-    {
-        $body = $request->request->all();
-        $bodyClientId = $body['client_id'] ?? null;
-        $bodyClientSecret = $body['client_secret'] ?? null;
-        if (
-            ($bodyClientId !== null && (!is_string($bodyClientId) || $bodyClientId === ''))
-            || ($bodyClientSecret !== null && !is_string($bodyClientSecret))
-        ) {
-            return null;
-        }
-
-        $authorization = $request->headers->get('Authorization');
-        if ($authorization !== null) {
-            if (preg_match('/\ABasic\s+([A-Za-z0-9+\/=]+)\z/i', trim($authorization), $matches) !== 1) {
-                return null;
-            }
-            $decoded = base64_decode($matches[1], true);
-            if (!is_string($decoded) || !str_contains($decoded, ':') || $bodyClientSecret !== null) {
-                return null;
-            }
-
-            [$clientId, $clientSecret] = explode(':', $decoded, 2);
-            $clientId = rawurldecode($clientId);
-            $clientSecret = rawurldecode($clientSecret);
-            if ($clientId === '' || ($bodyClientId !== null && $bodyClientId !== $clientId)) {
-                return null;
-            }
-
-            return ['client_id' => $clientId, 'client_secret' => $clientSecret];
-        }
-
-        if (!is_string($bodyClientId)) {
-            return null;
-        }
-
-        return ['client_id' => $bodyClientId, 'client_secret' => is_string($bodyClientSecret) ? $bodyClientSecret : null];
-    }
-
-    private function isAuthenticatedClient(string $clientId, ?string $clientSecret): bool
-    {
-        $client = $this->clients->find($clientId);
-        if (!$client instanceof ClientInterface || !$client->isActive()) {
-            return false;
-        }
-
-        if (!$client->isConfidential()) {
-            return $clientSecret === null;
-        }
-
-        return $clientSecret !== null
-            && $clientSecret !== ''
-            && $this->clientRepository->validateClient($clientId, $clientSecret, null);
     }
 
     /**
@@ -256,6 +219,13 @@ final readonly class OidcTokenRevocationController
         }
 
         $this->accessTokenRepository->revokeAccessToken($tokenId);
+    }
+
+    private function invalidClient(): JsonResponse
+    {
+        return $this->oauthError('invalid_client', Response::HTTP_UNAUTHORIZED, [
+            'WWW-Authenticate' => 'Basic realm="oauth2"',
+        ]);
     }
 
     /** @param array<string, string> $headers */

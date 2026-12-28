@@ -78,8 +78,10 @@ final readonly class IdentityAuditLogger
         'account.profile_photo_removed',
         'account.oidc_consent_granted',
         'account.oidc_consent_revoked',
+        'account.oidc_token_revoked',
         'account.super_admin_bootstrapped',
         'account.admin_granted',
+        'resource_application.activated',
         'organization.invitation_duplicate',
         'organization.member_invited',
         'organization.member_provisioned',
@@ -93,6 +95,14 @@ final readonly class IdentityAuditLogger
         'organization.ownership_transferred',
         'organization.ownership_recovered',
         'organization.audit_retention_updated',
+        'organization.oidc_client_created',
+        'organization.oidc_client_updated',
+        'organization.oidc_client_deactivated',
+        'organization.oidc_client_secret_rotated',
+        'organization.oidc_client_scope_granted',
+        'organization.oidc_client_scope_revoked',
+        'organization.oidc_client_consent_revoked',
+        'organization.oidc_client_tokens_revoked',
     ];
     private const RATE_LIMITED_FAILURE_EVENTS = [
         'account.signup_duplicate',
@@ -161,6 +171,25 @@ final readonly class IdentityAuditLogger
         $this->entityManager->flush();
     }
 
+    public function recordResourceApplicationActivation(string $appKey): void
+    {
+        $eventType = 'resource_application.activated';
+        $this->assertAllowedEventType($eventType);
+        if (preg_match('/\A[a-z][a-z0-9_]{0,63}\z/', $appKey) !== 1) {
+            throw new \InvalidArgumentException('Resource application audit attribution is invalid.');
+        }
+
+        $this->entityManager->persist(new IdentityAuditEvent(
+            null,
+            $eventType,
+            $this->clock->now(),
+            null,
+            $this->keyedReference('operator:resource-application-activation'),
+            $this->keyedReference('resource-application:'.$appKey),
+        ));
+        $this->entityManager->flush();
+    }
+
     public function recordOrganizationEvent(
         string $eventType,
         Organization $organization,
@@ -190,6 +219,34 @@ final readonly class IdentityAuditLogger
             $organization,
             $actorReference,
             $target === null ? null : $this->accountReference($target),
+        ));
+        $this->entityManager->flush();
+    }
+
+    public function recordOrganizationClientEvent(
+        string $eventType,
+        Organization $organization,
+        LocalAccount $actor,
+        string $clientId,
+    ): void {
+        $this->assertAllowedEventType($eventType);
+        $organizationId = $organization->getId();
+        if ($organizationId === null
+            || $actor->getId() === null
+            || $actor->getOrganization()->getId() !== $organizationId
+            || $organization->getOwnerAccount()->getId() !== $actor->getId()
+            || preg_match('/\A[A-Za-z0-9._-]{1,255}\z/', $clientId) !== 1
+        ) {
+            throw new \InvalidArgumentException('Organization client audit attribution is invalid.');
+        }
+
+        $this->entityManager->persist(new IdentityAuditEvent(
+            $actor,
+            $eventType,
+            $this->clock->now(),
+            $organization,
+            $this->accountReference($actor),
+            $this->keyedReference('registered-oidc-client:'.$clientId),
         ));
         $this->entityManager->flush();
     }

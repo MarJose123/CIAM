@@ -49,7 +49,6 @@ services:
       IDP_MFA_ENCRYPTION_KEY: def0000000517eb23f69a6cf9fbbe2e966a99d7d91ac2a0567d639ecd6816b423fcd9817eec5512a561256355bf9b98679d3557c221cf57ce5dde013c43e6ddc2d8f0da8
       MAILER_DSN: null://null
       MESSENGER_TRANSPORT_DSN: in-memory://
-      OIDC_API_AUDIENCE: urn:centralized-identity:browser-test
       OIDC_CORS_ORIGINS: "[]"
       OIDC_KEYS_DIR: /tmp/identity-browser-oidc-keys
       OIDC_PREVIOUS_PUBLIC_KEYS: "[]"

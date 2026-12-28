@@ -87,7 +87,8 @@ final class TestAwareClock implements ClockInterface
     {
         if ($this->stateFile === null) {
             $this->fallbackFrozen = false;
-            $this->fallbackClock->modify('now');
+            $now = new \DateTimeImmutable('now', $this->fallbackClock->now()->getTimezone());
+            $this->fallbackClock->modify($now->format('Y-m-d H:i:s.uP'));
 
             return $this->fallbackClock->now();
         }

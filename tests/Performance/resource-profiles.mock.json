@@ -1,0 +1,26 @@
+{
+  "consumer_client": {
+    "client_id_env": "DEMO_CONSUMER_CLIENT_ID",
+    "client_secret_env": "DEMO_CONSUMER_CLIENT_SECRET"
+  },
+  "resources": [
+    {
+      "key": "app_a",
+      "scope_ids": ["appA.users.READ"],
+      "credential_client_id_env": "APP_A_RESOURCE_CLIENT_ID",
+      "credential_client_secret_env": "APP_A_RESOURCE_CLIENT_SECRET"
+    },
+    {
+      "key": "app_b",
+      "scope_ids": ["appB.orders.READ"],
+      "credential_client_id_env": "APP_B_RESOURCE_CLIENT_ID",
+      "credential_client_secret_env": "APP_B_RESOURCE_CLIENT_SECRET"
+    },
+    {
+      "key": "resource_c",
+      "scope_ids": ["appC.documents.READ"],
+      "credential_client_id_env": "RESOURCE_C_CLIENT_ID",
+      "credential_client_secret_env": "RESOURCE_C_CLIENT_SECRET"
+    }
+  ]
+}

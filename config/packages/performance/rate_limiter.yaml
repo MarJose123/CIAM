@@ -1,0 +1,4 @@
+framework:
+    rate_limiter:
+        oidc_introspection_ip:
+            limit: 2400

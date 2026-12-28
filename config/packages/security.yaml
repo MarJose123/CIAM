@@ -34,6 +34,14 @@ security:
             provider: local_accounts
             user_checker: App\Security\ActiveAccountUserChecker
             oauth2: true
+        public_metadata:
+            pattern: ^/\.well-known/
+            stateless: true
+            security: false
+        oidc_machine_protocol:
+            pattern: ^/(?:token|revoke|introspect)$
+            stateless: true
+            security: false
         main:
             lazy: true
             provider: local_accounts
@@ -63,3 +71,4 @@ security:
         - { path: ^/authorize, roles: ROLE_USER }
         - { path: ^/oidc/consent/, roles: ROLE_USER }
         - { path: ^/account, roles: ROLE_USER }
+        - { path: ^/admin, roles: ROLE_USER }

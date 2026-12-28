@@ -1,0 +1,78 @@
+name: centralized-identity-performance-mock
+
+services:
+  mock-ciam:
+    build:
+      context: ./mock
+    environment:
+      MOCK_OVERLOAD_AFTER: "25"
+      CIAM_RESOURCE_PROFILES_FILE: /profiles/resource-profiles.json
+      DEMO_CONSUMER_CLIENT_ID: load-test-consumer
+      DEMO_CONSUMER_CLIENT_SECRET: mock-only-consumer-secret
+      APP_A_RESOURCE_CLIENT_ID: mock-resource-app-a
+      APP_A_RESOURCE_CLIENT_SECRET: mock-only-resource-a-secret
+      APP_B_RESOURCE_CLIENT_ID: mock-resource-app-b
+      APP_B_RESOURCE_CLIENT_SECRET: mock-only-resource-b-secret
+      RESOURCE_C_CLIENT_ID: mock-resource-c
+      RESOURCE_C_CLIENT_SECRET: mock-only-resource-c-secret
+    volumes:
+      - type: bind
+        source: ./resource-profiles.mock.json
+        target: /profiles/resource-profiles.json
+        read_only: true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('https').get('https://127.0.0.1:8443/healthcheck',{rejectUnauthorized:false},response=>process.exit(response.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+      interval: 2s
+      timeout: 2s
+      retries: 15
+      start_period: 2s
+    networks:
+      - load-test
+
+  k6:
+    image: grafana/k6:0.55.0
+    pull_policy: missing
+    entrypoint: ["k6"]
+    command:
+      - run
+      - --insecure-skip-tls-verify
+      - --include-system-env-vars
+      - /scripts/ciam-introspection.js
+    environment:
+      CIAM_TOKEN_URL: https://mock-ciam:8443/token
+      CIAM_INTROSPECTION_URL: https://mock-ciam:8443/introspect
+      CIAM_RUN_BASELINE: "false"
+      CIAM_SATURATION_TARGET_PER_MINUTE: "6001"
+      CIAM_SATURATION_RAMP_DURATION: 5s
+      CIAM_SATURATION_HOLD_DURATION: 10s
+      CIAM_RESOURCE_PROFILES_FILE: /scripts/resource-profiles.json
+      DEMO_CONSUMER_CLIENT_ID: load-test-consumer
+      DEMO_CONSUMER_CLIENT_SECRET: mock-only-consumer-secret
+      APP_A_RESOURCE_CLIENT_ID: mock-resource-app-a
+      APP_A_RESOURCE_CLIENT_SECRET: mock-only-resource-a-secret
+      APP_B_RESOURCE_CLIENT_ID: mock-resource-app-b
+      APP_B_RESOURCE_CLIENT_SECRET: mock-only-resource-b-secret
+      RESOURCE_C_CLIENT_ID: mock-resource-c
+      RESOURCE_C_CLIENT_SECRET: mock-only-resource-c-secret
+    volumes:
+      - type: bind
+        source: ./ciam-introspection.js
+        target: /scripts/ciam-introspection.js
+        read_only: true
+      - type: bind
+        source: ./resource-profiles.mock.json
+        target: /scripts/resource-profiles.json
+        read_only: true
+    depends_on:
+      mock-ciam:
+        condition: service_healthy
+    networks:
+      - load-test
+
+networks:
+  load-test:
+    internal: true

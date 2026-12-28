@@ -13,8 +13,10 @@ A centralized identity provider (IdP) built with Symfony. It owns locally manage
 - Optional Google, Facebook, GitHub, and Microsoft browser sign-in, available only when each provider is fully configured.
 - Symfony Workflow-based account lifecycle transitions, Symfony Security authentication, and CSRF-protected state-changing forms.
 - TOTP multi-factor authentication with recovery codes, plus email-based account recovery.
-- OIDC Authorization Code with `S256` PKCE for user-facing clients, and client credentials for approved service clients.
-- Signed short-lived JWT access tokens, OIDC discovery and JWKS, scope-aware UserInfo claims, persisted per-client consent, `offline_access`, and RFC 7009 token revocation.
+- OIDC Authorization Code with `S256` PKCE for first-party sign-in and delegated API access, plus confidential `client_credentials` for server-to-server integrations; implicit and password grants are disabled.
+- A versioned YAML API scope catalog that maps exact scope IDs to resource audiences, actions, operation IDs, and consent descriptions; tokens can carry explicitly granted scopes for multiple API resources.
+- Short-lived signed access tokens, OIDC discovery and JWKS, scope-aware UserInfo, persisted consent, optional consented refresh tokens for delegated clients, RFC 7009 revocation, and authenticated per-request RFC 7662 introspection for API resource servers.
+- Separate organization-owned consumer OAuth clients, operator-managed first-party OIDC clients, and protected API resource registrations with independent resource-server credentials.
 - Maizzle-authored transactional email HTML compiled to Twig templates, with plain-text alternatives and asynchronous delivery.
 - Local and production Docker Compose configurations; the local stack includes Mailpit for email testing.
 
@@ -33,13 +35,24 @@ The IdP is a modular Symfony application backed by Doctrine and PostgreSQL. Leag
 
 See [architecture](wiki/architecture.md) for the component overview and [OIDC integration](wiki/oidc-integration.md) for protocol details and client guidance.
 
+### OAuth and API integration roles
+
+- **API resources** are the protected APIs in `config/packages/ciam_scope_registry.yaml`. The checked-in `app_a` and `app_b` entries are catalog examples; this repository does not contain those downstream web applications or API implementations.
+- **Consumer OAuth clients** represent an organization's existing or custom integration application. An organization owner registers the client and grants it exact enabled scopes; the client is separate from the API it calls and cannot edit the resource catalog.
+- **App A web sign-in** uses the separately operator-managed `app_a_web` OIDC client. It defaults to `openid profile email` with Authorization Code + PKCE `S256`; its exact callback URI list is supplied as deployment-specific YAML and the checked-in base list is empty. These identity scopes do not authorize API calls.
+- **API authorization** is enforced by each downstream resource server, which is not implemented here. It validates the JWT locally and introspects every protected request with its own resource-server credential: invalid/inactive tokens map to `401`, active tokens without the API's exact audience/scope/operation map to `403`, and unavailable introspection fails closed as `503`.
+
+The public API catalog is available at `GET /.well-known/ciam-scope-registry.json`. See the [OIDC contract](wiki/oidc-integration.md), [API validation contract](wiki/api-jwt-validation.md), and [resource onboarding guide](wiki/deployment.md#protected-api-resource-rollout) for full details.
+
 ## Getting started
 
-Docker Compose is the documented local development environment. Requirements and full setup instructions are in the [Docker deployment guide](wiki/deployment.md). On a fresh checkout, bootstrap Composer dependencies using the root `.env.local.example`, then invoke the Symfony command `app:dev:env:init` as described in the guide to create the ignored root `.env` and local OAuth keys. The command refuses to overwrite an existing `.env` or signing key; preserve existing local secrets. After initialization, run all normal local Compose commands with `--env-file .env`.
+Docker Compose is the documented local development environment. Requirements and full setup instructions are in the [Docker deployment guide](wiki/deployment.md). On a fresh checkout, bootstrap Composer dependencies using the root `.env.dev.example`, then invoke the Symfony command `app:dev:env:init` as described in the guide to create the ignored root `.env.dev` and local OAuth keys. The command refuses to overwrite an existing `.env.dev` or signing key; preserve existing local secrets. After initialization, run all normal local Compose commands with `--env-file .env.dev`.
 
 ### Environment files
 
-- **Local development:** Use `.env.local.example` for the initial image build and dependency setup. Then run `app:dev:env:init` as shown below to generate the ignored `.env` and local signing keys; do not copy the example directly because the initializer creates local secrets and protects existing files.
+The tracked root `.env` provides safe, non-sensitive Symfony Dotenv base defaults. Local Docker explicitly uses the ignored `.env.dev` generated from `.env.dev.example`; tests explicitly load `.env.test` with test-only package overrides under `when@test`; production uses secret-managed `.env.prod`. These environment files remain separate, and the shared `.env` is not a replacement for them.
+
+- **Local development:** Use `.env.dev.example` as the bootstrap template for the initial image build and dependency setup. Then run `app:dev:env:init` as shown below to generate the ignored `.env.dev` and local signing keys; do not copy the example directly because the initializer creates local secrets and protects existing files.
 - **Production:** Create the ignored `.env.prod` from the production template, then replace its placeholders with deployment-specific values and securely provision secrets before starting Compose:
 
   ```sh
@@ -48,25 +61,25 @@ Docker Compose is the documented local development environment. Requirements and
   ```
 
   Never load or deploy `.env.prod.example`; use `--env-file .env.prod` for production Compose commands and never reuse local secrets.
-- **Tests:** Run PHPUnit with `docker/local/test/compose.yaml`. It creates a separate PostgreSQL test database in temporary container storage and does not use or modify the development database or its volumes. Keep host-based test overrides in the ignored `.env.test.local`, and use a database name ending in `_test`.
+- **Tests:** Run PHPUnit with `docker/local/test/compose.yaml`. The test bootstrap explicitly loads root `.env.test`; test-only package overrides are scoped under `when@test`. The stack creates a separate PostgreSQL test database in temporary container storage and does not use or modify the development database or its volumes. Use a database name ending in `_test`.
 
 ### Start locally with Docker
 
-Docker Engine and the Docker Compose plugin (`docker compose`) are required. From the project root, use `.env.local.example` to build the local image, install dependencies, and initialize a fresh local `.env`; then run Composer auto-scripts, start PostgreSQL, Mailpit, and Redis, migrate the database, and start the stack:
+Docker Engine and the Docker Compose plugin (`docker compose`) are required. From the project root, use `.env.dev.example` as the bootstrap template to build the local image, install dependencies, and initialize a fresh local `.env.dev`; then run Composer auto-scripts, start PostgreSQL, Mailpit, and Redis, migrate the database, and start the stack:
 
 ```sh
-docker compose --env-file .env.local.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml build
-docker compose --env-file .env.local.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app install --no-interaction --prefer-dist --no-progress --no-scripts
-docker compose --env-file .env.local.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console app:dev:env:init
-docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app run-script auto-scripts
-docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml up -d --wait database mailer redis
-docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console doctrine:migrations:migrate --no-interaction
-docker compose --env-file .env -f docker/local/compose.yaml -f docker/local/compose.override.yaml up --wait
+docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml build
+docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app install --no-interaction --prefer-dist --no-progress --no-scripts
+docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console app:dev:env:init
+docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app run-script auto-scripts
+docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml up -d --wait database mailer redis
+docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console doctrine:migrations:migrate --no-interaction
+docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml up --wait
 ```
 
 The app is available at `http://localhost:8080`, Mailpit at `http://localhost:8025`, and PostgreSQL uses host port `5433` by default. See the [full Docker deployment guide](wiki/deployment.md) for details.
 
-Both examples configure Terms and Privacy using only `IDENTITY_TERMS_POLICY_URL` and `IDENTITY_PRIVACY_POLICY_URL`, with `https://example.invalid/terms` and `https://example.invalid/privacy` placeholders. Browser signup, invitation acceptance, and social-registration completion require one combined acknowledgement linking to both validated destinations; consent records an internal URL fingerprint without requiring policy text, identifiers, or versions. Replace the placeholder URLs in the ignored root `.env` or `.env.prod` with owner-approved destinations before deployment; see the [deployment guide](wiki/deployment.md#production-deployment) for details.
+Both examples configure Terms and Privacy using only `IDENTITY_TERMS_POLICY_URL` and `IDENTITY_PRIVACY_POLICY_URL`, with `https://example.invalid/terms` and `https://example.invalid/privacy` placeholders. Browser signup, invitation acceptance, and social-registration completion require one combined acknowledgement linking to both validated destinations; consent records an internal URL fingerprint without requiring policy text, identifiers, or versions. Replace the placeholder URLs in the ignored root `.env.dev` or `.env.prod` with owner-approved destinations before deployment; see the [deployment guide](wiki/deployment.md#production-deployment) for details.
 
 ## Development and tests
 
@@ -91,9 +104,11 @@ The `up` command returns PHPUnit's exit status. After the run, including a faile
 docker compose -f docker/local/test/compose.yaml down
 ```
 
-The test bootstrap rejects non-PostgreSQL URLs and database names that do not end in `_test`. The test database has no named volume and is discarded with the Compose stack. Do not point host-based tests at the application database or production data. See the [deployment guide](wiki/deployment.md#postgresql-test-suite) for details.
+The test bootstrap rejects non-PostgreSQL URLs and database names that do not end in `_test`. The mounted project makes `.env.test` available to standard `Dotenv::bootEnv()`; the test database has no named volume and is discarded with the Compose stack. Do not point host-based tests at the application database or production data. See the [deployment guide](wiki/deployment.md#postgresql-test-suite) for details.
 
-The PHP tests cover identity lifecycle, browser journeys, console commands, persistence and migration behavior, mocked social-provider flows (no real provider credentials), OIDC provider behavior, and token validation against published JWKS. The [OIDC guide](wiki/oidc-integration.md) describes the scope and limitations of external interoperability checks. Build prerequisites and Docker-based development instructions are in the [deployment guide](wiki/deployment.md).
+The PHP tests cover identity lifecycle, browser journeys, console commands, persistence and migration behavior, mocked social-provider flows (no real provider credentials), OIDC provider behavior, token validation against published JWKS, and the published CIAM conformance vectors. The [OIDC guide](wiki/oidc-integration.md) describes the scope and limitations of external interoperability checks. Build prerequisites and Docker-based development instructions are in the [deployment guide](wiki/deployment.md).
+
+The optional [k6 performance guide](tests/Performance/README.md) documents a Docker mock smoke test and a local live-CIAM profile. The mock checks the load-test harness only; local live results describe the local environment and are not production-sized capacity evidence.
 
 ## Documentation
 
@@ -102,6 +117,8 @@ The PHP tests cover identity lifecycle, browser journeys, console commands, pers
 - [Hosted authentication, MFA, and recovery](wiki/hosted-authentication.md)
 - [OIDC and SSO integration](wiki/oidc-integration.md)
 - [API and JWT validation](wiki/api-jwt-validation.md), including development-only generated API documentation and Bruno collection guidance
+- [Language-neutral CIAM conformance vectors](wiki/ciam-conformance-vectors.json)
+- [k6 performance and local live-CIAM guide](tests/Performance/README.md)
 - [Security and operations](wiki/security-deployment.md)
 - [Docker deployment](wiki/deployment.md)
 - [Transactional email](wiki/transactional-email.md)

@@ -221,7 +221,7 @@ final class IdentityController extends AbstractController
         operationId: 'requestPasswordRecovery',
         tags: ['Identity'],
         summary: 'Request account recovery',
-        description: 'Queues a time-limited recovery email only for eligible accounts. The accepted response is identical for existing and unknown addresses. Rate limited to 5 requests per hour per source IP and 5 per hour per normalized recipient; either limit returns 429.',
+        description: 'Queues a time-limited recovery email only for eligible accounts. The accepted response is identical for existing and unknown addresses. Rate limited to 5 requests per hour per source IP; recipient-quota exhaustion remains non-enumerating and receives the same accepted response, with at most one one-hour-delayed continuation per recipient per hour. A 429 indicates only source-IP exhaustion.',
         security: [],
         requestBody: new OA\RequestBody(
             required: true,
@@ -255,9 +255,7 @@ final class IdentityController extends AbstractController
             return $this->invalidRequest();
         }
 
-        if (!$this->recoveryRequests->dispatch($email)) {
-            return $this->rateLimitResponse();
-        }
+        $this->recoveryRequests->dispatch($email);
 
         return new JsonResponse(
             ['message' => 'If an eligible account exists, recovery instructions will be sent.'],

@@ -62,7 +62,7 @@
         "thenetworg/oauth2-azure": "^2.2",
         "twig/extra-bundle": "^3.32",
         "twig/html-extra": "^3.24.0",
-        "web-auth/webauthn-lib": "^5.4.0"
+        "web-auth/webauthn-lib": "^5.4.1"
     },
     "require-dev": {
         "dama/doctrine-test-bundle": "^8.8",

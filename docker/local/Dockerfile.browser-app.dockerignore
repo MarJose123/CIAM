@@ -7,6 +7,8 @@
 /docker/production/runtime.env
 /docker/local/keys/**
 /docker/local/conformance-keys/**
+/docker/production/keys/**
+/docker/production/secrets/**
 **/*.pem
 **/node_modules/**
 /.git/**

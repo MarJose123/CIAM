@@ -1,0 +1,115 @@
+{% extends 'layout/dashboard.html.twig' %}
+
+{% block title %}OAuth applications{% endblock %}
+
+{% block dashboard_context %}admin{% endblock %}
+
+{% block dashboard_content %}
+    {% set current_password_field_classes = {
+        field_class: 'space-y-2',
+        label_class: 'text-sm font-medium',
+        input_class: 'min-h-12 w-full rounded-lg border border-control-border bg-control-background px-3 py-2 text-base text-foreground placeholder:text-control-placeholder focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
+    } %}
+    <div class="mx-auto w-full max-w-4xl space-y-6">
+        <header class="space-y-3">
+            <p class="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Organization security</p>
+            {% if client %}
+                <h1 class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{{ client.name }}</h1>
+                <a class="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" href="{{ path('account_applications') }}">Back to applications</a>
+            {% else %}
+                <h1 class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">OAuth applications</h1>
+                <p class="text-muted-foreground">Create and manage API integrations for your organization. App A web sign-in is managed separately by an operator.</p>
+            {% endif %}
+        </header>
+
+        {% if message %}<div role="status" aria-live="polite" class="rounded-lg border border-border bg-surface-muted p-4 text-sm">{{ message }}</div>{% endif %}
+        {% if error %}<div role="alert" aria-live="assertive" class="rounded-lg border border-notice-error-border bg-notice-error-background p-4 text-sm text-notice-error-foreground">{{ error }}</div>{% endif %}
+        {% if secret %}
+            <section role="status" aria-live="polite" class="space-y-2 rounded-lg border border-notice-warning-border bg-notice-warning-background p-4">
+                <h2 class="font-semibold">Copy this client secret now</h2>
+                <p class="text-sm">It is shown only in this response. CIAM stores only a password hash and cannot display it again.</p>
+                <code class="block select-all break-all rounded bg-surface p-3">{{ secret }}</code>
+            </section>
+        {% endif %}
+
+        {% if client %}
+            <section data-slot="card" class="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="client-details-title">
+                <h2 id="client-details-title" class="text-xl font-semibold">Client details</h2>
+                <dl class="grid gap-3 sm:grid-cols-2">
+                    <div><dt class="text-sm text-muted-foreground">Client ID</dt><dd class="break-all font-mono">{{ client.clientId }}</dd></div>
+                    <div><dt class="text-sm text-muted-foreground">Type</dt><dd>{{ client.clientType.value }}</dd></div>
+                    <div><dt class="text-sm text-muted-foreground">Status</dt><dd>{{ client.active ? 'Active' : 'Deactivated' }}</dd></div>
+                    <div><dt class="text-sm text-muted-foreground">Grant</dt><dd>{{ client.grants|map(grant => grant|trim)|join(', ') }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-sm text-muted-foreground">Granted scopes</dt><dd class="break-words">{{ client.scopes|map(scope => scope|trim)|join(', ') }}</dd></div>
+                    {% if client.redirectUris is not empty %}
+                        <div class="sm:col-span-2"><dt class="text-sm text-muted-foreground">Exact callbacks</dt><dd class="break-all">{% for callback in client.redirectUris %}<span class="block">{{ callback }}</span>{% endfor %}</dd></div>
+                    {% endif %}
+                </dl>
+            </section>
+
+            <section data-slot="card" class="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="update-client-title">
+                <h2 id="update-client-title" class="text-xl font-semibold">Update configuration</h2>
+                {{ form_start(form, {action: path('account_application_update', {clientId: client.clientId}), attr: {class: 'space-y-4'}}) }}
+                    <input type="hidden" name="_csrf_token" value="{{ update_csrf }}">
+                    {{ form_errors(form) }}
+                    {{ form_row(form.name) }}
+                    {{ form_row(form.grantType) }}
+                    {{ form_row(form.allowRefreshTokens) }}
+                    {{ form_row(form.scopes) }}
+                    {{ form_row(form.redirectUris) }}
+                    {% if not show_step_up %}{% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'client-update-password', label: 'Your current password', required: false}) only %}{% endif %}
+                    <button data-slot="button" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Save changes</button>
+                {{ form_end(form) }}
+            </section>
+
+            <section data-slot="card" class="space-y-5 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="sensitive-actions-title">
+                <h2 id="sensitive-actions-title" class="text-xl font-semibold">Sensitive actions</h2>
+                <p class="text-sm text-muted-foreground">Deactivation, configuration changes, and secret rotation require a password or passkey step-up. Existing access and refresh tokens are revoked whenever the client configuration or credentials change.</p>
+                {% if client.active and client.clientType.value == 'confidential' %}
+                    <form method="post" action="{{ path('account_application_rotate_secret', {clientId: client.clientId}) }}" class="space-y-3 border-t border-border pt-4">
+                        <input type="hidden" name="_csrf_token" value="{{ rotate_csrf }}">
+                        {% if not show_step_up %}{% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'client-rotate-password', label: 'Your current password', required: false}) only %}{% endif %}
+                        <button data-slot="button" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Rotate client secret</button>
+                    </form>
+                {% endif %}
+                {% if client.active %}
+                    <form method="post" action="{{ path('account_application_deactivate', {clientId: client.clientId}) }}" class="space-y-3 border-t border-border pt-4">
+                        <input type="hidden" name="_csrf_token" value="{{ deactivate_csrf }}">
+                        {% if not show_step_up %}{% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'client-deactivate-password', label: 'Your current password', required: false}) only %}{% endif %}
+                        <button data-slot="button" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-notice-error-border bg-notice-error-background px-4 py-2 text-sm font-semibold text-notice-error-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Deactivate application</button>
+                    </form>
+                {% endif %}
+            </section>
+        {% else %}
+            <section data-slot="card" class="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="create-client-title">
+                <h2 id="create-client-title" class="text-xl font-semibold">Register an API integration</h2>
+                {{ form_start(form, {attr: {class: 'space-y-4'}}) }}
+                    <input type="hidden" name="_csrf_token" value="{{ create_csrf }}">
+                    {{ form_errors(form) }}
+                    {{ form_row(form.name) }}
+                    {{ form_row(form.clientType) }}
+                    {{ form_row(form.grantType) }}
+                    {{ form_row(form.allowRefreshTokens) }}
+                    {{ form_row(form.scopes) }}
+                    {{ form_row(form.redirectUris) }}
+                    {% if not show_step_up %}{% include 'identity/account/_current_password_field.html.twig' with current_password_field_classes|merge({id: 'client-create-password', label: 'Your current password', required: false}) only %}{% endif %}
+                    <button data-slot="button" type="submit" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Create application</button>
+                {{ form_end(form) }}
+            </section>
+
+            <section aria-labelledby="registered-clients-title" class="space-y-4">
+                <h2 id="registered-clients-title" class="text-2xl font-semibold">Registered API integrations</h2>
+                {% if clients is empty %}
+                    {% include 'layout/_empty_state.html.twig' with {class: 'rounded-lg border border-border p-4 text-sm text-muted-foreground', message: 'No API integrations have been registered for this organization.'} only %}
+                {% else %}
+                    {% for registered_client in clients %}
+                        <article class="rounded-xl border border-border bg-surface p-5 shadow-sm" aria-labelledby="client-{{ loop.index }}-title">
+                            <h3 id="client-{{ loop.index }}-title" class="text-lg font-semibold"><a class="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" href="{{ path('account_application_show', {clientId: registered_client.clientId}) }}">{{ registered_client.name }}</a></h3>
+                            <p class="mt-1 text-sm text-muted-foreground">{{ registered_client.active ? 'Active' : 'Deactivated' }} · {{ registered_client.clientType.value }}</p>
+                        </article>
+                    {% endfor %}
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

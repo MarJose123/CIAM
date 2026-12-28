@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - master
   workflow_dispatch:
 
 permissions: {}
@@ -29,6 +30,15 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      redis:
+        image: redis:8.2-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       APP_ENV: test
       APP_DEBUG: "1"
@@ -38,6 +48,9 @@ jobs:
       IDENTITY_PUBLIC_BASE_URL: http://identity.example.test
       MAILER_DSN: null://null
       MESSENGER_TRANSPORT_DSN: sync://
+      OIDC_OAUTH_RATE_LIMIT_MAX_UNIQUE_IPS: "10000"
+      OIDC_RATE_LIMIT_TEST_REDIS_HOST: 127.0.0.1
+      OIDC_RATE_LIMIT_TEST_REDIS_PORT: "6379"
       OAUTH_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
       OAUTH_PASSPHRASE: ""
     steps:
@@ -45,9 +58,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Use test environment defaults
-        run: cp .env.test .env
 
       - name: Set up PHP 8.5
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -93,3 +103,6 @@ jobs:
 
       - name: Run PHPUnit
         run: vendor/bin/phpunit --configuration=phpunit.dist.xml
+
+      - name: Verify Docker build contexts exclude synthetic secrets
+        run: php tests/verify-docker-build-context.php

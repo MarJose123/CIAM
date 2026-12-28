@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Persistence;
 
 use App\Entity\LocalAccount;
+use App\Entity\Organization;
 use App\Entity\RegisteredOidcClient;
+use App\Entity\RegisteredOidcClientPurpose;
 use App\Migrations\Version20261219230000;
 use App\Migrations\Version20261220104000;
 use App\Migrations\Version20261220110000;
+use App\Migrations\Version20261226140200;
 use App\Repository\LocalAccountRepository;
 use App\Repository\RegisteredOidcClientRepository;
 use App\Tests\Support\OrganizationAccountFixture;
@@ -60,6 +63,7 @@ final class IdentityPersistenceTest extends KernelTestCase
                 identifier: 'test-client',
                 secret: null,
             );
+            $client->setPurpose(RegisteredOidcClientPurpose::ConsumerApi, $account->getOrganization());
             $client->setRedirectUris(new RedirectUri('https://client.example.test/callback'));
             $client->setGrants(new Grant('authorization_code'));
             $client->setScopes(new Scope('openid'), new Scope('email'));
@@ -149,6 +153,9 @@ final class IdentityPersistenceTest extends KernelTestCase
         $clientId = 'client-credentials-'.bin2hex(random_bytes(6));
         try {
             $client = new RegisteredOidcClient(name: 'Service client', identifier: $clientId, secret: null);
+            $organization = $entityManager->getRepository(Organization::class)->findOneBy(['default' => true]);
+            self::assertInstanceOf(Organization::class, $organization);
+            $client->setPurpose(RegisteredOidcClientPurpose::ConsumerApi, $organization);
             $client->setGrants(new Grant('client_credentials'));
 
             $entityManager->persist($client);
@@ -181,6 +188,9 @@ final class IdentityPersistenceTest extends KernelTestCase
         $clientId = 'rollback-guard-'.bin2hex(random_bytes(6));
         try {
             $client = new RegisteredOidcClient(name: 'Service client', identifier: $clientId, secret: null);
+            $organization = $entityManager->getRepository(Organization::class)->findOneBy(['default' => true]);
+            self::assertInstanceOf(Organization::class, $organization);
+            $client->setPurpose(RegisteredOidcClientPurpose::ConsumerApi, $organization);
             $client->setGrants(new Grant('client_credentials'));
             $entityManager->persist($client);
             $entityManager->flush();
@@ -216,6 +226,12 @@ final class IdentityPersistenceTest extends KernelTestCase
 
         try {
             $schema = $connection->createSchemaManager()->introspectSchema();
+            $clientSecurityMigration = new Version20261226140200($connection, new NullLogger());
+            $clientSecurityMigration->down($schema);
+            foreach ($clientSecurityMigration->getSql() as $query) {
+                $connection->executeStatement($query->getStatement());
+            }
+
             $redirectUrisMigration = new Version20261220110000($connection, new NullLogger());
             $redirectUrisMigration->down($schema);
             foreach ($redirectUrisMigration->getSql() as $query) {

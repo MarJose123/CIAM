@@ -1,0 +1,26 @@
+framework:
+    rate_limiter:
+        oidc_introspection_ip:
+            policy: fixed_window
+            limit: 6000
+            interval: '1 minute'
+            cache_pool: cache.oidc_introspection
+        oidc_introspection_resource:
+            policy: fixed_window
+            limit: 6000
+            interval: '1 minute'
+            cache_pool: cache.oidc_introspection
+        oauth_client_failure:
+            policy: fixed_window
+            limit: 20
+            interval: '15 minutes'
+            cache_pool: cache.oidc_introspection
+when@test:
+    framework:
+        rate_limiter:
+            oidc_introspection_ip:
+                limit: 10000
+            oidc_introspection_resource:
+                limit: 10000
+            oauth_client_failure:
+                cache_pool: cache.oauth_client_failure_test

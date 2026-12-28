@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\LocalAccount;
+use App\Oidc\CiamScopeRegistry;
 use App\Oidc\OidcAuthorizationConsentStore;
 use OpenApi\Attributes as OA;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,6 +20,7 @@ final class OidcConsentController extends AbstractController
 {
     public function __construct(
         private readonly OidcAuthorizationConsentStore $consentStore,
+        private readonly CiamScopeRegistry $scopeRegistry,
         private readonly CsrfTokenManagerInterface $csrfTokens,
     ) {
     }
@@ -78,6 +80,25 @@ final class OidcConsentController extends AbstractController
             return new Response('Authorization request not found.', Response::HTTP_NOT_FOUND);
         }
 
+        /** @var array<string, array{display_name: string, scopes: list<array{id: string, description: string}>}> $scopeGroups */
+        $scopeGroups = [];
+        foreach ($pending->scopes as $identifier) {
+            $scope = $this->scopeRegistry->consentMetadata($identifier);
+            if ($scope === null) {
+                return new Response('Authorization request not found.', Response::HTTP_NOT_FOUND);
+            }
+
+            $groupKey = $scope['resource_key'] === null ? 'identity' : 'resource_'.$scope['resource_key'];
+            $displayName = $scope['resource_name'] ?? 'Identity information';
+            if (!isset($scopeGroups[$groupKey])) {
+                $scopeGroups[$groupKey] = ['display_name' => $displayName, 'scopes' => []];
+            }
+            $scopeGroups[$groupKey]['scopes'][] = [
+                'id' => $scope['id'],
+                'description' => $scope['description'],
+            ];
+        }
+
         if ($request->isMethod('POST')) {
             $csrfToken = $request->request->get('_token');
             $decision = $request->request->get('decision');
@@ -99,6 +120,7 @@ final class OidcConsentController extends AbstractController
 
         return $this->render('oidc/consent.html.twig', [
             'pending' => $pending,
+            'scope_groups' => array_values($scopeGroups),
             'csrf_token' => $this->csrfTokens->getToken('oidc_consent_'.$ticket)->getValue(),
         ]);
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\DependencyInjection;
 
-use League\Bundle\OAuth2ServerBundle\DependencyInjection\Configuration as LeagueConfiguration;
+use App\Oidc\CiamScopeRegistry;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
@@ -12,51 +12,57 @@ use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 
 final class OidcProtocolExtension extends Extension implements PrependExtensionInterface
 {
+    /**
+     * @param list<array<string, mixed>> $configs
+     */
     public function load(array $configs, ContainerBuilder $container): void
     {
+        $catalog = $this->processCatalog($configs);
+        $registry = new CiamScopeRegistry($catalog);
+
+        $container->setParameter('app.oidc.scope_registry', $catalog);
+        $container->setParameter('app.oidc.available_scopes', $registry->availableScopes());
+        $container->setParameter('app.oidc.openapi_scopes', $registry->openApiScopes());
+        $container->setParameter('app.oidc.openapi_api_scopes', $registry->openApiApiScopes());
     }
 
     public function prepend(ContainerBuilder $container): void
     {
-        $configuration = (new Processor())->processConfiguration(
-            new LeagueConfiguration(),
-            $container->getExtensionConfig('league_oauth2_server'),
-        );
-        $configuredScopes = $configuration['scopes']['available'] ?? null;
-        if (!is_array($configuredScopes) || !array_is_list($configuredScopes)) {
-            throw new \LogicException('The configured OIDC scopes must be a list.');
-        }
+        /** @var list<array<string, mixed>> $configs */
+        $configs = $container->getExtensionConfig($this->getAlias());
+        $catalog = $this->processCatalog($configs);
+        $registry = new CiamScopeRegistry($catalog);
+        $container->setParameter('app.oidc.scope_registry', $catalog);
+        $container->setParameter('app.oidc.available_scopes', $registry->availableScopes());
+        $container->setParameter('app.oidc.openapi_scopes', $registry->openApiScopes());
+        $container->setParameter('app.oidc.openapi_api_scopes', $registry->openApiApiScopes());
 
-        $availableScopes = [];
-        foreach ($configuredScopes as $scope) {
-            if (!is_string($scope) || $scope === '') {
-                throw new \LogicException('Every configured OIDC scope must be a non-empty string.');
-            }
-            $availableScopes[] = $scope;
-        }
+        $container->prependExtensionConfig('league_oauth2_server', [
+            'scopes' => ['available' => $registry->availableScopes()],
+        ]);
+    }
 
-        /** @var array<string, string> $scopeDescriptions */
-        $scopeDescriptions = [
-            'openid' => 'Authenticate the end user and obtain a stable subject.',
-            'profile' => 'Permit the optional display-name claim in UserInfo.',
-            'email' => 'Permit the email claim in UserInfo.',
-            'api:read' => 'Read access to relying APIs.',
-            'api:write' => 'Write access to relying APIs.',
-            'offline_access' => 'Request a refresh token after explicit user consent.',
-        ];
-        $openApiScopes = [];
-        $openApiApiScopes = [];
-        foreach ($availableScopes as $scope) {
-            $description = $scopeDescriptions[$scope] ?? 'Configured permission supported by this identity provider.';
-            $openApiScopes[$scope] = $description;
-            if (str_starts_with($scope, 'api:')) {
-                $openApiApiScopes[$scope] = $description;
-            }
-        }
+    /**
+     * @param list<array<string, mixed>> $configs
+     *
+     * @return array{
+     *     version: int,
+     *     identity_scopes: array<string, array{grants: list<string>, claims: list<string>, consent_required: bool, description: string}>,
+     *     applications: array<string, array{display_name: string, scope_namespace: string, audience: string, scopes: array<string, array{enabled: bool, action: string, operation_ids: list<string>, grants: list<string>, description: string}>}>,
+     *     legacy_scopes: array<string, array{enabled: bool, audience: string}>
+     * }
+     */
+    private function processCatalog(array $configs): array
+    {
+        /** @var array{
+         *     version: int,
+         *     identity_scopes: array<string, array{grants: list<string>, claims: list<string>, consent_required: bool, description: string}>,
+         *     applications: array<string, array{display_name: string, scope_namespace: string, audience: string, scopes: array<string, array{enabled: bool, action: string, operation_ids: list<string>, grants: list<string>, description: string}>}>,
+         *     legacy_scopes: array<string, array{enabled: bool, audience: string}>
+         * } $catalog */
+        $catalog = (new Processor())->processConfiguration(new CiamScopeRegistryConfiguration(), $configs);
 
-        $container->setParameter('app.oidc.available_scopes', $availableScopes);
-        $container->setParameter('app.oidc.openapi_scopes', $openApiScopes);
-        $container->setParameter('app.oidc.openapi_api_scopes', $openApiApiScopes);
+        return $catalog;
     }
 
     public function getAlias(): string

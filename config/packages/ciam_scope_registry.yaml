@@ -1,0 +1,61 @@
+app_oidc_protocol:
+    version: 1
+    identity_scopes:
+        openid:
+            grants: [authorization_code]
+            claims: [sub]
+            description: Authenticate the end user and share a stable subject identifier.
+        profile:
+            grants: [authorization_code]
+            claims: [name]
+            description: Share the end user's display name when available.
+        email:
+            grants: [authorization_code]
+            claims: [email]
+            description: Share the end user's email address when available.
+        offline_access:
+            grants: [authorization_code]
+            consent_required: true
+            description: Allow the application to request continued access with refresh tokens.
+    applications:
+        app_a:
+            display_name: Application A API
+            scope_namespace: appA
+            audience: https://api.app-a.example
+            scopes:
+                appA.users.ALL:
+                    enabled: true
+                    action: ALL
+                    grants: [authorization_code, client_credentials]
+                    operation_ids: [users.READ, users.CREATE]
+                    description: Read and create users.
+                appA.users.READ:
+                    enabled: true
+                    action: READ
+                    grants: [authorization_code, client_credentials]
+                    operation_ids: [users.READ]
+                    description: Read users.
+                appA.users.CREATE:
+                    enabled: true
+                    action: CREATE
+                    grants: [authorization_code, client_credentials]
+                    operation_ids: [users.CREATE]
+                    description: Create users.
+        app_b:
+            display_name: Application B API
+            scope_namespace: appB
+            audience: https://api.app-b.example
+            scopes:
+                appB.orders.READ:
+                    enabled: true
+                    action: READ
+                    grants: [authorization_code, client_credentials]
+                    operation_ids: [orders.READ]
+                    description: Read orders.
+    legacy_scopes:
+        api:read:
+            enabled: false
+            audience: urn:centralized-identity:api
+        api:write:
+            enabled: false
+            audience: urn:centralized-identity:api

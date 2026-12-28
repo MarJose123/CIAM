@@ -16,6 +16,15 @@ services:
     tmpfs:
       - /var/lib/postgresql/data
 
+  redis:
+    image: redis:8.2-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   phpunit:
     build:
       context: .
@@ -34,12 +43,16 @@ services:
     environment:
       APP_ENV: test
       APP_DEBUG: "1"
+      APP_RUNTIME_OPTIONS: '{"dotenv_path":".env.test"}'
       APP_SECRET: ciam-test-only-not-for-deployments
       DATABASE_URL: postgresql://ciam_test:ciam_test@database:5432/ciam_test?serverVersion=16&charset=utf8
       DEFAULT_URI: http://identity.example.test
       IDENTITY_PUBLIC_BASE_URL: http://identity.example.test
       MAILER_DSN: null://null
       MESSENGER_TRANSPORT_DSN: sync://
+      OIDC_OAUTH_RATE_LIMIT_MAX_UNIQUE_IPS: "10000"
+      OIDC_RATE_LIMIT_TEST_REDIS_HOST: redis
+      OIDC_RATE_LIMIT_TEST_REDIS_PORT: "6379"
       OAUTH_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
       OAUTH_PASSPHRASE: ""
       OAUTH_PRIVATE_KEY: /tmp/identity-phpunit-keys/private.pem
@@ -51,15 +64,11 @@ services:
         target: /workspace
         bind:
           create_host_path: false
-      - type: bind
-        source: ../../../.env.test
-        target: /workspace/.env
-        read_only: true
-        bind:
-          create_host_path: false
     tmpfs:
       - /tmp
       - /workspace/var
     depends_on:
       database:
+        condition: service_healthy
+      redis:
         condition: service_healthy

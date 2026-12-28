@@ -1,0 +1,10 @@
+parameters:
+    app.ciam.first_party_clients:
+        app_a_web:
+            name: Application A web
+            client_type: confidential
+            grant_types: [authorization_code]
+            scopes: [openid, profile, email]
+            require_pkce: true
+            token_endpoint_auth_method: client_secret_basic
+            redirect_uris: ['http://localhost:3000/auth/callback']

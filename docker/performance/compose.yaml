@@ -1,0 +1,263 @@
+name: ${CIAM_PERFORMANCE_PROJECT_NAME:?Set CIAM_PERFORMANCE_PROJECT_NAME to a unique project name}
+
+x-app-environment: &app-environment
+  APP_ENV: performance
+  APP_DEBUG: "0"
+  CIAM_PERFORMANCE_SANDBOX: "1"
+  PHP_OPCACHE_ENABLE: "1"
+  PHP_FPM_PM_CONTROL: dynamic
+  PHP_FPM_PM_MAX_CHILDREN: "40"
+  PHP_FPM_PM_START_SERVERS: "8"
+  PHP_FPM_PM_MIN_SPARE_SERVERS: "4"
+  PHP_FPM_PM_MAX_SPARE_SERVERS: "12"
+  APP_SECRET: ${CIAM_PERFORMANCE_APP_SECRET:?Set a performance-only app secret}
+  DATABASE_URL: postgresql://app:${CIAM_PERFORMANCE_POSTGRES_PASSWORD:?Set a URL-safe performance-only PostgreSQL password}@database:5432/identity?serverVersion=16&charset=utf8
+  DEFAULT_URI: https://idp.test:9443
+  IDENTITY_FROM_EMAIL: no-reply@example.test
+  IDENTITY_PUBLIC_BASE_URL: https://idp.test:9443
+  IDENTITY_TERMS_POLICY_URL: https://example.invalid/terms
+  IDENTITY_PRIVACY_POLICY_URL: https://example.invalid/privacy
+  ACCOUNT_SESSION_HMAC_KEYS: ${CIAM_PERFORMANCE_ACCOUNT_SESSION_HMAC_KEYS:?Set a performance-only session HMAC keyring}
+  ACCOUNT_SESSION_HMAC_ACTIVE_VERSION: ${CIAM_PERFORMANCE_ACCOUNT_SESSION_HMAC_ACTIVE_VERSION:?Set the active performance-only session HMAC version}
+  GEOIP_IPINFO_TOKEN: ""
+  GEOIP_COUNTRY_DATABASE_PATH: storage/app/private/geoip/GeoLite2-Country.mmdb
+  GEOIP_ASN_DATABASE_PATH: storage/app/private/geoip/GeoLite2-ASN.mmdb
+  GEOIP_TIMEOUT_SECONDS: "1.5"
+  IDP_MFA_ENCRYPTION_KEY: ${CIAM_PERFORMANCE_IDP_MFA_ENCRYPTION_KEY:?Set a performance-only MFA encryption key}
+  MAILER_DSN: null://null
+  MESSENGER_TRANSPORT_DSN: redis://:${CIAM_PERFORMANCE_REDIS_PASSWORD:?Set a URL-safe performance-only Redis password}@redis:6379/async/messenger
+  OIDC_CORS_ORIGINS: "[]"
+  OIDC_PREVIOUS_PUBLIC_KEYS: "[]"
+  OAUTH_ENCRYPTION_KEY: ${CIAM_PERFORMANCE_OAUTH_ENCRYPTION_KEY:?Set a performance-only OAuth encryption key}
+  OAUTH_PASSPHRASE: ${CIAM_PERFORMANCE_OAUTH_PASSPHRASE:?Set a performance-only OAuth passphrase}
+  OAUTH_PRIVATE_KEY: /run/keys/private.pem
+  OAUTH_PUBLIC_KEY: /run/keys/public.pem
+  TRUSTED_HOSTS: '^idp\.test$'
+  TRUSTED_PROXIES: private_ranges
+  WEBAUTHN_RP_ID: idp.test
+  WEBAUTHN_ORIGIN: https://idp.test:9443
+
+x-app-image: &app-image
+  image: ${CIAM_PERFORMANCE_PROJECT_NAME:?Set CIAM_PERFORMANCE_PROJECT_NAME to a unique project name}-app:local
+  build:
+    context: ../..
+    dockerfile: docker/local/Dockerfile
+    target: web
+
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: identity
+      POSTGRES_PASSWORD: ${CIAM_PERFORMANCE_POSTGRES_PASSWORD:?Set a URL-safe performance-only PostgreSQL password}
+      POSTGRES_USER: app
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "identity", "-U", "app"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - data
+    volumes:
+      - database_data:/var/lib/postgresql/data:rw
+
+  redis:
+    image: redis:8.2.13-alpine@sha256:c2f846a0f0768d6b8049518442de3de14b71e07e12a1450fcb2573602ac0dcf3
+    command:
+      - sh
+      - -ec
+      - exec redis-server --appendonly yes --appendfsync everysec --requirepass "$${REDIS_PASSWORD}"
+    environment:
+      REDIS_PASSWORD: ${CIAM_PERFORMANCE_REDIS_PASSWORD:?Set a URL-safe performance-only Redis password}
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - data
+    volumes:
+      - redis_data:/data
+
+  signing_key_init:
+    <<: *app-image
+    user: root
+    network_mode: none
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        if [ ! -s /run/keys/private.pem ] || [ ! -s /run/keys/public.pem ]; then
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -aes-256-cbc -pass env:OAUTH_PASSPHRASE -out /run/keys/private.pem
+          openssl pkey -in /run/keys/private.pem -passin env:OAUTH_PASSPHRASE -pubout -out /run/keys/public.pem
+        fi
+        chown -R www-data:www-data /run/keys
+        chmod 0400 /run/keys/private.pem
+        chmod 0444 /run/keys/public.pem
+    environment:
+      OAUTH_PASSPHRASE: ${CIAM_PERFORMANCE_OAUTH_PASSPHRASE:?Set a performance-only OAuth passphrase}
+    volumes:
+      - signing_keys:/run/keys:rw
+
+  app:
+    <<: *app-image
+    environment: *app-environment
+    networks:
+      - data
+      - edge
+    volumes:
+      - type: bind
+        source: ../..
+        target: /workspace
+        bind:
+          create_host_path: false
+      - app_var:/workspace/var
+      - type: bind
+        source: ../../../ciam-demo
+        target: /ciam-demo
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./env.empty
+        target: /workspace/.env
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./env.empty
+        target: /workspace/.env.local
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./env.empty
+        target: /workspace/.env.dev
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./env.empty
+        target: /workspace/.env.dev.local
+        read_only: true
+        bind:
+          create_host_path: false
+      - signing_keys:/run/keys:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --show-error --fail --header 'Host: idp.test' http://localhost:8080/healthcheck >/dev/null && php /usr/local/bin/messenger-worker-healthcheck.php"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      signing_key_init:
+        condition: service_completed_successfully
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    ports:
+      - "127.0.0.1:9443:9443"
+    volumes:
+      - type: bind
+        source: ../local/Caddyfile.conformance
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --insecure --silent --show-error --resolve idp.test:9443:127.0.0.1 https://idp.test:9443/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      edge:
+        aliases:
+          - idp.test
+    depends_on:
+      app:
+        condition: service_healthy
+
+  caddy_ca_permissions:
+    image: caddy:2.11.9-alpine
+    network_mode: none
+    entrypoint: ["sh", "-ec"]
+    command:
+      - test -s /data/caddy/pki/authorities/local/root.crt && chmod 0444 /data/caddy/pki/authorities/local/root.crt
+    volumes:
+      - caddy_data:/data:rw
+    depends_on:
+      caddy:
+        condition: service_healthy
+
+  k6:
+    image: ${CIAM_PERFORMANCE_PROJECT_NAME:?Set CIAM_PERFORMANCE_PROJECT_NAME to a unique project name}-k6:local
+    build:
+      context: .
+      dockerfile: k6.Dockerfile
+    profiles: [performance]
+    command:
+      - run
+      - --include-system-env-vars
+      - /scripts/ciam-introspection.js
+    env_file:
+      - path: ../../../ciam-demo/.env.performance
+        required: false
+    environment:
+      CIAM_TOKEN_URL: https://idp.test:9443/token
+      CIAM_INTROSPECTION_URL: https://idp.test:9443/introspect
+      CIAM_RESOURCE_PROFILES_FILE: /scripts/resource-profiles.json
+      CIAM_ALLOW_LOCAL_HTTP: "false"
+      CIAM_RUN_SMOKE: ${CIAM_RUN_SMOKE:-false}
+      CIAM_RUN_BASELINE: ${CIAM_RUN_BASELINE:-true}
+      CIAM_BASELINE_START_RATE_PER_MINUTE: ${CIAM_BASELINE_START_RATE_PER_MINUTE:-60}
+      CIAM_BASELINE_RAMP_DURATION: ${CIAM_BASELINE_RAMP_DURATION:-10m}
+      CIAM_BASELINE_HOLD_DURATION: ${CIAM_BASELINE_HOLD_DURATION:-15m}
+      CIAM_SATURATION_TARGET_PER_MINUTE: ${CIAM_SATURATION_TARGET_PER_MINUTE:-0}
+      CIAM_SATURATION_LIMIT_PER_MINUTE: ${CIAM_SATURATION_LIMIT_PER_MINUTE:-2400}
+      CIAM_SATURATION_RAMP_DURATION: ${CIAM_SATURATION_RAMP_DURATION:-5s}
+      CIAM_SATURATION_HOLD_DURATION: ${CIAM_SATURATION_HOLD_DURATION:-2m}
+    volumes:
+      - type: bind
+        source: ../../tests/Performance/ciam-introspection.js
+        target: /scripts/ciam-introspection.js
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../../ciam-demo/config/resources.json
+        target: /scripts/resource-profiles.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - caddy_data:/run/caddy-data:ro
+    networks:
+      - edge
+    depends_on:
+      app:
+        condition: service_healthy
+      caddy:
+        condition: service_healthy
+      caddy_ca_permissions:
+        condition: service_completed_successfully
+
+networks:
+  data:
+    internal: true
+  edge:
+    driver: bridge
+    internal: true
+
+volumes:
+  app_var:
+  caddy_config:
+  caddy_data:
+  database_data:
+  redis_data:
+  signing_keys:

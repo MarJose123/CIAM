@@ -12,4 +12,9 @@ tests
 phpunit.dist.xml
 docker/local/keys
 docker/local/conformance-keys
+**/keys/
+**/secrets/
+**/conformance-keys/
+**/*.pem
+docker/production/keys
 docker/production/secrets

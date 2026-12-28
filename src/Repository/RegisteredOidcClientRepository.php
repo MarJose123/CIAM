@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Organization;
 use App\Entity\RegisteredOidcClient;
+use App\Entity\RegisteredOidcClientPurpose;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -20,6 +22,30 @@ final class RegisteredOidcClientRepository extends ServiceEntityRepository
     {
         /** @var RegisteredOidcClient|null $client */
         $client = $this->findOneBy(['identifier' => $clientId]);
+
+        return $client;
+    }
+
+    /** @return list<RegisteredOidcClient> */
+    public function findConsumerClientsForOrganization(Organization $organization): array
+    {
+        /** @var list<RegisteredOidcClient> $clients */
+        $clients = $this->findBy([
+            'organization' => $organization,
+            'clientPurpose' => RegisteredOidcClientPurpose::ConsumerApi,
+        ], ['createdAt' => 'DESC']);
+
+        return $clients;
+    }
+
+    public function findOwnedByClientId(Organization $organization, string $clientId): ?RegisteredOidcClient
+    {
+        /** @var RegisteredOidcClient|null $client */
+        $client = $this->findOneBy([
+            'identifier' => $clientId,
+            'organization' => $organization,
+            'clientPurpose' => RegisteredOidcClientPurpose::ConsumerApi,
+        ]);
 
         return $client;
     }

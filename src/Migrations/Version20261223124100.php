@@ -65,6 +65,10 @@ final class Version20261223124100 extends AbstractMigration
             'Cannot roll back after legal consent evidence has been detached from deleted accounts.',
         );
         $this->abortIf(
+            $this->countRows('SELECT COUNT(*) FROM identity_audit_events WHERE account_id IS NULL AND organization_id IS NOT NULL') > 0,
+            'Cannot roll back organization attribution from detached audit events.',
+        );
+        $this->abortIf(
             $this->countRows('SELECT COUNT(*) FROM identity_audit_events WHERE actor_reference IS NOT NULL OR target_reference IS NOT NULL') > 0,
             'Cannot roll back keyed audit actor and target references.',
         );

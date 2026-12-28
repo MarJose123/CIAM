@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\LocalAccount;
+use App\Oidc\CiamScopeRegistry;
 use OpenApi\Attributes as OA;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -12,12 +13,16 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class OidcUserInfoController extends AbstractController
 {
+    public function __construct(private readonly CiamScopeRegistry $scopeRegistry)
+    {
+    }
+
     #[OA\Get(
         path: '/userinfo',
         operationId: 'getUserInfo',
         tags: ['UserInfo'],
         summary: 'Read claims for the authenticated user',
-        description: 'Requires a valid user access token with the openid scope. Returns the stable subject and includes email or name only when the corresponding email or profile scope was granted. Machine-to-machine service tokens are rejected. Responses are not cacheable.',
+        description: 'Requires a valid user access token with the openid scope. Returns only claims configured for the identity scopes granted to the token. Machine-to-machine service tokens are rejected. Responses are not cacheable.',
         security: [['userAccessToken' => []]],
         responses: [
             new OA\Response(response: '200', description: 'Scope-filtered claims for the authenticated active account.', content: new OA\JsonContent(ref: '#/components/schemas/UserInfo')),
@@ -58,12 +63,26 @@ final class OidcUserInfoController extends AbstractController
             );
         }
 
-        $claims = ['sub' => $account->getSubjectId()];
-        if ($this->isGranted('ROLE_OAUTH2_EMAIL')) {
-            $claims['email'] = $account->getEmail();
+        $identityScopes = [];
+        foreach ($this->scopeRegistry->identityScopeIdentifiers() as $scope) {
+            if ($this->isGranted('ROLE_OAUTH2_'.strtoupper($scope))) {
+                $identityScopes[] = $scope;
+            }
         }
-        if ($this->isGranted('ROLE_OAUTH2_PROFILE') && $account->getDisplayName() !== null) {
-            $claims['name'] = $account->getDisplayName();
+
+        $accountClaims = [
+            'sub' => $account->getSubjectId(),
+            'name' => $account->getDisplayName(),
+            'email' => $account->getEmail(),
+            'given_name' => $account->getGivenName(),
+            'family_name' => $account->getFamilyName(),
+        ];
+        $claims = [];
+        foreach ($this->scopeRegistry->claimsForIdentityScopes($identityScopes) as $claim) {
+            $value = $accountClaims[$claim] ?? null;
+            if ($value !== null) {
+                $claims[$claim] = $value;
+            }
         }
 
         return $this->json($claims, JsonResponse::HTTP_OK, [

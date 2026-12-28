@@ -190,9 +190,13 @@ final class IdentityBrowserTest extends WebTestCase
 
         $consentTemplate = file_get_contents(dirname(__DIR__, 3).'/templates/oidc/consent.html.twig');
         self::assertIsString($consentTemplate);
-        self::assertStringContainsString('Continue to', $consentTemplate);
+        self::assertStringContainsString('Review access request', $consentTemplate);
+        self::assertStringContainsString('Requesting OAuth client', $consentTemplate);
         self::assertStringContainsString('pending.parameters[\'redirect_uri\']', $consentTemplate);
-        self::assertStringContainsString('scope_descriptions', $consentTemplate);
+        self::assertStringContainsString('scope_groups', $consentTemplate);
+        self::assertStringContainsString('scope.id', $consentTemplate);
+        self::assertStringContainsString('scope.description', $consentTemplate);
+        self::assertStringNotContainsString('This application-specific permission is not documented', $consentTemplate);
         self::assertStringContainsString('name="_token"', $consentTemplate);
         self::assertStringContainsString('name="decision"', $consentTemplate);
 

@@ -46,14 +46,14 @@ The public API catalog is available at `GET /.well-known/ciam-scope-registry.jso
 
 ## Getting started
 
-Docker Compose is the documented local development environment. Requirements and full setup instructions are in the [Docker deployment guide](wiki/deployment.md). On a fresh checkout, bootstrap Composer dependencies using the root `.env.dev.example`, then invoke the Symfony command `app:dev:env:init` as described in the guide to create the ignored root `.env.dev` and local OAuth keys. The command refuses to overwrite an existing `.env.dev` or signing key; preserve existing local secrets. After initialization, run all normal local Compose commands with `--env-file .env.dev`.
+Docker Compose is the documented local development environment. Requirements and full setup instructions are in the [Docker deployment guide](wiki/deployment.md). On a fresh checkout, bootstrap Composer dependencies using the root `.env.dev.example`, then invoke the Symfony command `app:dev:env:init` as described in the guide to create the ignored root `.env.dev` and local OAuth keys. The command refuses to overwrite an existing `.env.dev` or signing key; preserve existing local secrets. Before generating Symfony secrets-vault keys, confirm `.env.dev` has `APP_ENV=dev`; the vault key pair is separate from the application and OAuth keys. Symfony uses the public key to encrypt values added with `secrets:set` (such as database or mailer credentials) and the private key to decrypt them at runtime. After initialization, run all normal local Compose commands with `--env-file .env.dev`.
 
 ### Environment files
 
 The tracked root `.env` provides safe, non-sensitive Symfony Dotenv base defaults. Local Docker explicitly uses the ignored `.env.dev` generated from `.env.dev.example`; tests explicitly load `.env.test` with test-only package overrides under `when@test`; production uses secret-managed `.env.prod`. These environment files remain separate, and the shared `.env` is not a replacement for them.
 
-- **Local development:** Use `.env.dev.example` as the bootstrap template for the initial image build and dependency setup. Then run `app:dev:env:init` as shown below to generate the ignored `.env.dev` and local signing keys; do not copy the example directly because the initializer creates local secrets and protects existing files.
-- **Production:** Create the ignored `.env.prod` from the production template, then replace its placeholders with deployment-specific values and securely provision secrets before starting Compose:
+- **Local development:** Use `.env.dev.example` as the bootstrap template for the initial image build and dependency setup. Then run `app:dev:env:init` as shown below to generate the ignored `.env.dev` and local signing keys; do not copy the example directly because the initializer creates local secrets and protects existing files. Confirm `.env.dev` has `APP_ENV=dev`, then generate the separate Symfony vault keys with `secrets:generate-keys` as shown below.
+- **Production:** Create the ignored `.env.prod` from the production template, then replace its placeholders with deployment-specific values and securely provision secrets before starting Compose. Confirm `.env.prod` has `APP_ENV=prod` and follow the [deployment guide](wiki/deployment.md#production-deployment) to create the production Symfony vault keys; never commit the production decryption key:
 
   ```sh
   cp -n .env.prod.example .env.prod
@@ -71,6 +71,7 @@ Docker Engine and the Docker Compose plugin (`docker compose`) are required. Fro
 docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml build
 docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app install --no-interaction --prefer-dist --no-progress --no-scripts
 docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console app:dev:env:init
+docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console secrets:generate-keys
 docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app run-script auto-scripts
 docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml up -d --wait database mailer redis
 docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console doctrine:migrations:migrate --no-interaction

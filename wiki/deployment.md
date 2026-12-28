@@ -10,12 +10,15 @@ Local Compose publishes PostgreSQL on host port `5433` by default, while the app
 
 The root [`.env.dev.example`](../.env.dev.example) is the local development bootstrap template; the root `.env.dev` is Git-ignored. On a fresh checkout, use the example only to bootstrap the local image and install Composer dependencies, then run `app:dev:env:init` to write only the ignored root `.env.dev` and local OAuth signing-key files; it never creates production files. The command generates `APP_SECRET`, a Defuse-compatible MFA key, a League-compatible OAuth encryption key, and an encrypted PEM signing-key pair with its passphrase; it prints no secret values. It runs only in the Symfony `dev` environment and refuses to overwrite an existing `.env.dev` or either signing-key file, naming any existing targets in its refusal message. If any target already exists, preserve it and resolve the local configuration manually rather than replacing existing secrets. Do not reuse production keys.
 
+These are application and OAuth keys, not Symfony secrets-vault keys. Once `.env.dev` has been created, verify it contains `APP_ENV=dev`, then generate the vault key pair once with `secrets:generate-keys` using the command below. The public key encrypts values added to the environment's vault with `secrets:set` (for example, database or mailer credentials), and Symfony uses the matching private key to decrypt them at runtime. Preserve existing vault keys; encrypted secrets can only be decrypted with their matching private key.
+
 Run the bootstrap commands below from the repository root. Until initialization finishes, `--env-file .env.dev.example` supplies safe local placeholders only for image build and dependency setup; do not start the app with those placeholder values. Once the initializer succeeds, use `--env-file .env.dev` for every normal local Compose command:
 
 ```sh
 docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml build
 docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app install --no-interaction --prefer-dist --no-progress --no-scripts
 docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console app:dev:env:init
+docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console secrets:generate-keys
 docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app run-script auto-scripts
 docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml up -d --wait database mailer redis
 docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console doctrine:migrations:migrate --no-interaction
@@ -85,6 +88,14 @@ Review the [GeoIP and WebAuthn deployment settings](security-deployment.md#geoip
 Production Compose requires `IDENTITY_FROM_EMAIL` to be set to a verified sender address; unlike local Compose, it has no fallback.
 
 Use the separate [production environment contract](../.env.prod.example) as a checklist of required and optional variables. It contains placeholders only and must never be loaded by Compose or deployed. Securely provision production values from the deployment secret manager into the ignored root `.env.prod`, restrict its file permissions, and never reuse local development secrets. Run all production Compose commands with `--env-file .env.prod`.
+
+Before generating the production Symfony secrets-vault keys, verify the ignored `.env.prod` has `APP_ENV=prod`; never use `.env.prod.example` for this. From a trusted project checkout with Composer dependencies installed, generate the pair once:
+
+```sh
+APP_ENV=prod php bin/console secrets:generate-keys
+```
+
+This creates `config/secrets/prod/prod.encrypt.public.php` and `config/secrets/prod/prod.decrypt.private.php`. Keep the decryption private key in the deployment secret manager and provide it securely to production; never commit it or generate it inside a disposable production container. Keep the public key with the deployment code. Do not regenerate an existing pair unless intentionally rotating it, because the private key is required to decrypt secrets encrypted for that environment.
 
 ### Protected API resource rollout
 

@@ -14,6 +14,9 @@ docker/local/keys
 docker/local/conformance-keys
 **/keys/
 **/secrets/
+!config/secrets/
+!config/secrets/**
+config/secrets/*/*.decrypt.private.php
 **/conformance-keys/
 **/*.pem
 docker/production/keys

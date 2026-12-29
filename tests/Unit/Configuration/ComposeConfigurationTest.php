@@ -18,7 +18,7 @@ final class ComposeConfigurationTest extends TestCase
         $gitignoreRules = preg_split('/\R/', $gitignore) ?: [];
 
         foreach ([
-            'APP_SECRET=replace-',
+            'APP_SECRET=generate-with-app-setup',
             'DATABASE_URL=',
             'POSTGRES_HOST_PORT=5433',
             'IDENTITY_FROM_EMAIL=no-reply@example.test',
@@ -29,29 +29,29 @@ final class ComposeConfigurationTest extends TestCase
             'OIDC_CORS_ORIGINS=[]',
             'OIDC_OAUTH_RATE_LIMIT_MAX_UNIQUE_IPS=10000',
             'OIDC_PREVIOUS_PUBLIC_KEYS=[]',
-            'REDIS_PASSWORD=local-development-only',
-            'MESSENGER_TRANSPORT_DSN=redis://:local-development-only@redis:6379/async/messenger',
+            'REDIS_PASSWORD=generate-with-app-setup',
+            'ACCOUNT_SESSION_HMAC_KEYS=generate-with-app-setup',
             'OAUTH_ENCRYPTION_KEY=generate-',
-            'OAUTH_PASSPHRASE=',
+            'OAUTH_PASSPHRASE=generate-with-app-setup',
         ] as $setting) {
             self::assertStringContainsString($setting, $localExample);
         }
 
         foreach ([
-            'APP_SECRET=<inject-from-secret-manager>',
-            'DATABASE_URL=postgresql://<db-user>:<db-password>@<db-host>:5432/identity?serverVersion=16&charset=utf8',
+            'APP_SECRET=<set-in-symfony-secrets>',
+            'DATABASE_URL=<set-in-symfony-secrets>',
             'IDENTITY_FROM_EMAIL=<verified-sender-address>',
             'IDENTITY_PUBLIC_BASE_URL=https://<public-idp-host>',
             'IDENTITY_TERMS_POLICY_URL=https://example.invalid/terms',
             'IDENTITY_PRIVACY_POLICY_URL=https://example.invalid/privacy',
-            'IDP_MFA_ENCRYPTION_KEY=<inject-from-secret-manager>',
-            'MAILER_DSN=<inject-from-secret-manager>',
+            'IDP_MFA_ENCRYPTION_KEY=<set-in-symfony-secrets>',
+            'MAILER_DSN=<set-in-symfony-secrets>',
             'OIDC_CORS_ORIGINS=[]',
             'OIDC_OAUTH_RATE_LIMIT_MAX_UNIQUE_IPS=10000',
             'OIDC_PREVIOUS_PUBLIC_KEYS=[]',
-            'REDIS_PASSWORD=<inject-from-secret-manager>',
-            'OAUTH_ENCRYPTION_KEY=<inject-from-secret-manager>',
-            'OAUTH_PASSPHRASE=<inject-from-secret-manager>',
+            'REDIS_PASSWORD=<set-in-symfony-secrets>',
+            'OAUTH_ENCRYPTION_KEY=<set-in-symfony-secrets>',
+            'OAUTH_PASSPHRASE=<set-in-symfony-secrets>',
             'OAUTH_PRIVATE_KEY_FILE=<mounted-private-key-path>',
             'OAUTH_PUBLIC_KEY_FILE=<mounted-public-key-path>',
             'SOCIAL_GOOGLE_ENABLED=0',
@@ -68,7 +68,7 @@ final class ComposeConfigurationTest extends TestCase
             'SOCIAL_MICROSOFT_CLIENT_ID=',
             'SOCIAL_MICROSOFT_CLIENT_SECRET=',
             'SOCIAL_MICROSOFT_TENANT=',
-            'POSTGRES_PASSWORD=<inject-from-secret-manager>',
+            'POSTGRES_PASSWORD=<set-in-symfony-secrets>',
             'POSTGRES_DB=identity',
             'POSTGRES_USER=identity',
             'TRUSTED_HOSTS=<anchored-public-host-pattern>',
@@ -82,13 +82,16 @@ final class ComposeConfigurationTest extends TestCase
         self::assertStringNotContainsString('Production-only reference contract', $localExample);
         self::assertStringContainsString('ignored root .env.dev', $localExample);
         self::assertStringNotContainsString('ignored root .env and', $localExample);
-        self::assertStringNotContainsString('POSTGRES_PASSWORD=', $localExample);
+        self::assertStringNotContainsString('MESSENGER_TRANSPORT_DSN=', $localExample);
         self::assertStringNotContainsString('OAUTH_PRIVATE_KEY_FILE=', $localExample);
-        self::assertStringContainsString('app:dev:env:init', $localExample);
-        self::assertStringContainsString('production Compose with --env-file .env.prod', $productionExample);
+        self::assertStringContainsString('app:setup', $localExample);
+        self::assertStringContainsString('`app:setup prod` stores secret values in the production', $productionExample);
         self::assertFileDoesNotExist($root.'/docker/production/.env.example');
         self::assertNotContains('/.env', $gitignoreRules);
         self::assertStringContainsString("/.env.prod\n", $gitignore);
+        self::assertStringContainsString("/.env.dev\n", $gitignore);
+        self::assertStringNotContainsString(".env.local\n", $gitignore);
+        self::assertStringNotContainsString("!/.env.local.example\n", $gitignore);
         self::assertStringContainsString("!/.env.dev.example\n", $gitignore);
         self::assertStringContainsString("/docker/local/.env\n", $gitignore);
         self::assertStringContainsString("/docker/production/.env\n", $gitignore);
@@ -103,6 +106,7 @@ final class ComposeConfigurationTest extends TestCase
         self::assertStringNotContainsString('.env.prod', $composeContents);
         $localComposeContents = (string) file_get_contents($root.'/docker/local/compose.yaml');
         self::assertStringContainsString('OIDC_OAUTH_RATE_LIMIT_MAX_UNIQUE_IPS: ${OIDC_OAUTH_RATE_LIMIT_MAX_UNIQUE_IPS:-10000}', $localComposeContents);
+        self::assertStringContainsString('APP_RUNTIME_OPTIONS: \'{"dotenv_path":".env.dev"}\'', $localComposeContents);
     }
 
     public function testDockerBuildContextsExcludeGeneratedSigningKeyDirectories(): void
@@ -115,6 +119,8 @@ final class ComposeConfigurationTest extends TestCase
 
         self::assertContains('**/keys/', $rootIgnoreRules);
         self::assertContains('**/secrets/', $rootIgnoreRules);
+        self::assertContains('!config/secrets/**', $rootIgnoreRules);
+        self::assertContains('config/secrets/*/*.decrypt.private.php', $rootIgnoreRules);
         self::assertSame('**', $localIgnoreRules[0] ?? null);
         self::assertContains('/docker/local/keys/**', $browserIgnoreRules);
         self::assertContains('**/*.pem', $browserIgnoreRules);
@@ -122,6 +128,8 @@ final class ComposeConfigurationTest extends TestCase
         self::assertContains('/docker/production/secrets/**', $browserIgnoreRules);
         self::assertContains('**/keys/', $productionIgnoreRules);
         self::assertContains('**/secrets/', $productionIgnoreRules);
+        self::assertContains('!config/secrets/**', $productionIgnoreRules);
+        self::assertContains('config/secrets/*/*.decrypt.private.php', $productionIgnoreRules);
         self::assertContains('**/*.pem', $productionIgnoreRules);
         self::assertContains('docker/local/keys', $productionIgnoreRules);
         self::assertContains('docker/production/keys', $productionIgnoreRules);
@@ -190,28 +198,24 @@ final class ComposeConfigurationTest extends TestCase
         self::assertStringNotContainsString('APP_A_OIDC_REDIRECT_URIS', (string) file_get_contents($root.'/.env.prod.example'));
     }
 
-    public function testSessionTrackingKeysAreForwardedByLocalAndProductionCompose(): void
+    public function testSessionTrackingKeysStayInTheVaultWhileActiveVersionIsForwarded(): void
     {
         $root = dirname(__DIR__, 3);
-        $expected = [
-            'ACCOUNT_SESSION_HMAC_KEYS' => [
-                '${ACCOUNT_SESSION_HMAC_KEYS:?Set ACCOUNT_SESSION_HMAC_KEYS in root .env.dev}',
-                '${ACCOUNT_SESSION_HMAC_KEYS:?Inject ACCOUNT_SESSION_HMAC_KEYS from the deployment secret manager}',
-            ],
-            'ACCOUNT_SESSION_HMAC_ACTIVE_VERSION' => [
-                '${ACCOUNT_SESSION_HMAC_ACTIVE_VERSION:?Set ACCOUNT_SESSION_HMAC_ACTIVE_VERSION in root .env.dev}',
-                '${ACCOUNT_SESSION_HMAC_ACTIVE_VERSION:?Inject ACCOUNT_SESSION_HMAC_ACTIVE_VERSION from the deployment secret manager}',
-            ],
+        $expectedActiveVersions = [
+            '${ACCOUNT_SESSION_HMAC_ACTIVE_VERSION:?Set ACCOUNT_SESSION_HMAC_ACTIVE_VERSION in root .env.dev}',
+            '${ACCOUNT_SESSION_HMAC_ACTIVE_VERSION:?Inject ACCOUNT_SESSION_HMAC_ACTIVE_VERSION from the deployment secret manager}',
         ];
 
         foreach (['local', 'production'] as $index => $environment) {
             $compose = $this->stringKeyed(Yaml::parseFile($root.'/docker/'.$environment.'/compose.yaml'));
             $appEnvironment = $this->stringKeyed($compose['x-app-environment'] ?? null);
 
-            foreach ($expected as $setting => $values) {
-                self::assertSame($values[$index], $appEnvironment[$setting] ?? null, $environment.' '.$setting);
-            }
+            self::assertArrayNotHasKey('ACCOUNT_SESSION_HMAC_KEYS', $appEnvironment, $environment);
+            self::assertSame($expectedActiveVersions[$index], $appEnvironment['ACCOUNT_SESSION_HMAC_ACTIVE_VERSION'] ?? null, $environment);
         }
+
+        self::assertStringContainsString('ACCOUNT_SESSION_HMAC_KEYS=generate-with-app-setup', (string) file_get_contents($root.'/.env.dev.example'));
+        self::assertStringContainsString('ACCOUNT_SESSION_HMAC_KEYS=<set-in-symfony-secrets>', (string) file_get_contents($root.'/.env.prod.example'));
     }
 
     public function testLegalPolicyUrlsAreInjectedFromEnvironment(): void
@@ -254,7 +258,6 @@ final class ComposeConfigurationTest extends TestCase
         $database = $this->stringKeyed($services['database'] ?? null);
         $databaseEnvironment = $this->stringKeyed($database['environment'] ?? null);
         $redis = $this->stringKeyed($services['redis'] ?? null);
-        $redisEnvironment = $this->stringKeyed($redis['environment'] ?? null);
         $redisHealthcheck = $this->stringKeyed($redis['healthcheck'] ?? null);
         $redisVolumes = $redis['volumes'] ?? null;
         $redisNetworks = $redis['networks'] ?? null;
@@ -268,27 +271,32 @@ final class ComposeConfigurationTest extends TestCase
         $app = $this->stringKeyed($services['app'] ?? null);
         $appEnvironment = $this->stringKeyed($app['environment'] ?? null);
         $appDependencies = $this->stringKeyed($app['depends_on'] ?? null);
-        $localDsn = $appEnvironment['MESSENGER_TRANSPORT_DSN'] ?? null;
+        $composeSecrets = $this->stringKeyed($compose['secrets'] ?? null);
+        $postgresSecret = $this->stringKeyed($composeSecrets['postgres_password'] ?? null);
+        $redisSecret = $this->stringKeyed($composeSecrets['redis_password'] ?? null);
 
         self::assertSame('{"dotenv_path":".env.dev"}', $appEnvironment['APP_RUNTIME_OPTIONS'] ?? null);
-        self::assertSame('local-development-only', $databaseEnvironment['POSTGRES_PASSWORD'] ?? null);
+        self::assertSame('/run/secrets/postgres_password', $databaseEnvironment['POSTGRES_PASSWORD_FILE'] ?? null);
+        self::assertSame('POSTGRES_PASSWORD', $postgresSecret['environment'] ?? null);
+        self::assertSame('REDIS_PASSWORD', $redisSecret['environment'] ?? null);
         self::assertSame('redis:8.2.13-alpine@sha256:c2f846a0f0768d6b8049518442de3de14b71e07e12a1450fcb2573602ac0dcf3', $redis['image'] ?? null);
         self::assertSame('unless-stopped', $redis['restart'] ?? null);
-        self::assertSame('${REDIS_PASSWORD:?Set REDIS_PASSWORD in root .env.dev}', $redisEnvironment['REDIS_PASSWORD'] ?? null);
         self::assertStringContainsString('--appendonly yes', implode(' ', $this->stringList($redis['command'] ?? null)));
         self::assertStringContainsString('--requirepass', implode(' ', $this->stringList($redis['command'] ?? null)));
-        self::assertSame(['CMD-SHELL', 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG'], $redisHealthcheck['test'] ?? null);
+        self::assertSame(['CMD-SHELL', 'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli ping | grep -q PONG'], $redisHealthcheck['test'] ?? null);
         self::assertSame(['redis_data:/data'], $redisVolumes);
         self::assertSame(['redis_internal'], $redisNetworks);
         self::assertTrue($redisInternalNetwork['internal'] ?? false);
-        self::assertIsString($localDsn);
-        self::assertStringContainsString('${MESSENGER_TRANSPORT_DSN:?', $localDsn);
+        self::assertSame(['redis_password'], $redis['secrets'] ?? null);
+        self::assertArrayNotHasKey('MESSENGER_TRANSPORT_DSN', $appEnvironment);
+        self::assertArrayNotHasKey('APP_SECRET', $appEnvironment);
+        self::assertArrayNotHasKey('OAUTH_PASSPHRASE', $appEnvironment);
         self::assertSame('service_healthy', $this->stringKeyed($appDependencies['redis'] ?? null)['condition'] ?? null);
         self::assertContains('redis_internal', $this->stringList($app['networks'] ?? null));
         self::assertArrayNotHasKey('ports', $redis);
         self::assertSame(['CMD', '/mailpit', 'readyz'], $mailerHealthcheck['test'] ?? null);
-        self::assertStringContainsString('Set APP_SECRET in root .env.dev', $composeSource);
-        self::assertStringContainsString('Set OAUTH_PASSPHRASE in root .env.dev', $composeSource);
+        self::assertStringNotContainsString('APP_SECRET', $composeSource);
+        self::assertStringNotContainsString('OAUTH_PASSPHRASE', $composeSource);
         self::assertStringNotContainsString('runtime.env', $composeSource);
         self::assertStringNotContainsString('/workspace/.env', $composeSource);
         self::assertStringNotContainsString('docker/local/.env', $composeSource);
@@ -358,10 +366,6 @@ final class ComposeConfigurationTest extends TestCase
         $transports = $this->stringKeyed($messenger['transports'] ?? null);
         $async = $this->stringKeyed($transports['async'] ?? null);
         $failed = $transports['failed'] ?? null;
-        $production = $this->stringKeyed($config['when@prod'] ?? null);
-        $productionMessenger = $this->stringKeyed($production['messenger'] ?? null);
-        $productionTransports = $this->stringKeyed($productionMessenger['transports'] ?? null);
-        $productionAsync = $this->stringKeyed($productionTransports['async'] ?? null);
         $composer = $this->stringKeyed(json_decode(
             (string) file_get_contents($root.'/composer.json'),
             true,
@@ -370,10 +374,11 @@ final class ComposeConfigurationTest extends TestCase
         $requirements = $this->stringKeyed($composer['require'] ?? null);
 
         self::assertSame('*', $requirements['ext-redis'] ?? null);
-        self::assertSame('%env(MESSENGER_TRANSPORT_DSN)%', $async['dsn'] ?? null);
+        self::assertSame('redis://:%env(urlencode:REDIS_PASSWORD)%@redis:6379/async/messenger', $async['dsn'] ?? null);
         self::assertSame('%env(default:messenger_consumer_name:HOSTNAME)%', $this->stringKeyed($async['options'] ?? null)['consumer'] ?? null);
         self::assertSame('doctrine://default?queue_name=failed&auto_setup=1', $failed);
-        self::assertSame('redis://:%env(file:REDIS_PASSWORD_FILE)%@redis:6379/async/messenger', $productionAsync['dsn'] ?? null);
+        self::assertStringNotContainsString('MESSENGER_TRANSPORT_DSN=', (string) file_get_contents($root.'/.env.dev.example'));
+        self::assertStringNotContainsString('MESSENGER_TRANSPORT_DSN=', (string) file_get_contents($root.'/.env.prod.example'));
         self::assertSame([
             'App\\Message\\DeliverIdentityEmail' => 'async',
             'App\\Message\\RequestPasswordRecovery' => 'async',
@@ -395,6 +400,7 @@ final class ComposeConfigurationTest extends TestCase
         $appDependencies = $this->stringKeyed($app['depends_on'] ?? null);
         $secrets = $this->stringKeyed($compose['secrets'] ?? null);
         $redisSecret = $this->stringKeyed($secrets['redis_password'] ?? null);
+        $symfonyDecryptionSecret = $this->stringKeyed($secrets['symfony_decryption_secret'] ?? null);
         $networks = $this->stringKeyed($compose['networks'] ?? null);
         $redisInternalNetwork = $this->stringKeyed($networks['redis_internal'] ?? null);
         $redisCommand = implode(' ', $this->stringList($redis['command'] ?? null));
@@ -413,8 +419,9 @@ final class ComposeConfigurationTest extends TestCase
         self::assertArrayNotHasKey('ports', $redis);
         self::assertTrue($redisInternalNetwork['internal'] ?? false);
         self::assertSame('REDIS_PASSWORD', $redisSecret['environment'] ?? null);
-        self::assertSame('/run/secrets/redis_password', $appEnvironment['REDIS_PASSWORD_FILE'] ?? null);
-        self::assertContains('redis_password', $this->stringList($app['secrets'] ?? null));
+        self::assertSame('SYMFONY_DECRYPTION_SECRET', $symfonyDecryptionSecret['environment'] ?? null);
+        self::assertSame('/run/secrets/symfony_decryption_secret', $appEnvironment['SYMFONY_DECRYPTION_SECRET_FILE'] ?? null);
+        self::assertNotContains('redis_password', $this->stringList($app['secrets'] ?? null));
         self::assertSame('service_healthy', $this->stringKeyed($appDependencies['redis'] ?? null)['condition'] ?? null);
         self::assertContains('redis_internal', $this->stringList($app['networks'] ?? null));
         self::assertArrayNotHasKey('MESSENGER_TRANSPORT_DSN', $appEnvironment);
@@ -447,7 +454,7 @@ final class ComposeConfigurationTest extends TestCase
         }
     }
 
-    public function testSocialProviderSettingsAreForwardedWithDisabledDefaults(): void
+    public function testSocialProviderSettingsUseComposeDefaultsWithoutForwardingClientSecrets(): void
     {
         $root = dirname(__DIR__, 3);
         $defaults = [
@@ -472,7 +479,11 @@ final class ComposeConfigurationTest extends TestCase
             $appEnvironment = $this->stringKeyed($compose['x-app-environment'] ?? null);
 
             foreach ($defaults as $setting => $default) {
-                self::assertSame('${'.$setting.':-'.$default.'}', $appEnvironment[$setting] ?? null, $environment.' '.$setting);
+                if (str_ends_with($setting, '_CLIENT_SECRET')) {
+                    self::assertArrayNotHasKey($setting, $appEnvironment, $environment.' '.$setting);
+                } else {
+                    self::assertSame('${'.$setting.':-'.$default.'}', $appEnvironment[$setting] ?? null, $environment.' '.$setting);
+                }
             }
         }
     }
@@ -497,9 +508,10 @@ final class ComposeConfigurationTest extends TestCase
         $guide = (string) file_get_contents($root.'/wiki/deployment.md');
         $dockerWorkflow = (string) file_get_contents($root.'/.github/workflows/docker.yml');
 
-        self::assertStringContainsString('app:dev:env:init', $guide);
+        self::assertStringContainsString('app:setup', $guide);
         self::assertStringContainsString('--env-file .env.dev', $guide);
         self::assertStringContainsString('.env.dev.example', $guide);
+        self::assertStringNotContainsString('.env.local', $guide);
         self::assertStringNotContainsString('--env-file .env -f', $guide);
         self::assertStringContainsString('--env-file .env.prod', $guide);
         self::assertStringContainsString('docker compose --env-file .env.prod -f docker/production/compose.yaml', $guide);

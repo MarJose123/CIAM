@@ -7,7 +7,7 @@ messenger:
 
     transports:
         async:
-            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            dsn: 'redis://:%env(urlencode:REDIS_PASSWORD)%@redis:6379/async/messenger'
             options:
                 consumer: '%env(default:messenger_consumer_name:HOSTNAME)%'
             retry_strategy:
@@ -20,12 +20,6 @@ messenger:
     routing:
         App\Message\DeliverIdentityEmail: async
         App\Message\RequestPasswordRecovery: async
-
-when@prod:
-    messenger:
-        transports:
-            async:
-                dsn: 'redis://:%env(file:REDIS_PASSWORD_FILE)%@redis:6379/async/messenger'
 
 when@test:
     messenger:

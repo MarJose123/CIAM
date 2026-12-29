@@ -78,6 +78,11 @@ framework:
     #esi: true
     #fragments: true
 
+when@dev:
+    framework:
+        secrets:
+            decryption_env_var: null
+
 when@test:
     parameters:
         identity_authentication_limit_default: 10
@@ -100,6 +105,8 @@ when@test:
 
 when@prod:
     framework:
+        secrets:
+            decryption_env_var: 'file:SYMFONY_DECRYPTION_SECRET_FILE'
         validation:
             not_compromised_password:
                 enabled: true

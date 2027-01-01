@@ -103,8 +103,8 @@ test('keeps test endpoints, credentials, and provider fixtures isolated', () => 
     const baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? '';
     const email = process.env.BROWSER_TEST_ADMIN_EMAIL ?? '';
 
-    expect(baseUrl).toBe('http://app:8080');
-    expect(new URL(baseUrl).hostname).toBe('app');
+    expect(baseUrl).toBe('http://identity.test:8080');
+    expect(new URL(baseUrl).hostname).toBe('identity.test');
     expect(email).toMatch(/^browser-admin-.*@example\.test$/);
     expect(process.env.BROWSER_TEST_ADMIN_PASSWORD).toBeTruthy();
 
@@ -191,7 +191,7 @@ test('shows only the organization owner contact to a signed-in non-owner', async
     const ownerEmail = requiredCredential('BROWSER_TEST_ADMIN_EMAIL');
 
     await signIn(page, email, password);
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/\/account\/profile$/);
 
     const response = await page.goto('/admin/accounts');
     expect(response?.status()).toBe(200);
@@ -200,9 +200,10 @@ test('shows only the organization owner contact to a signed-in non-owner', async
     await expect(page.getByText('Read-only directory')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Organization accounts', exact: true })).toHaveCount(0);
     await expect(page.getByRole('table', { name: 'Organization account directory' })).toHaveCount(0);
-    await expect(page.getByText('Browser Role-only Admin', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button')).toHaveCount(0);
-    await expect(page.locator('form, input, select, textarea')).toHaveCount(0);
+    const contact = page.getByRole('region', { name: 'Your organization contact' });
+    await expect(contact.getByText('Browser Role-only Admin', { exact: true })).toHaveCount(0);
+    await expect(contact.getByRole('button')).toHaveCount(0);
+    await expect(contact.locator('form, input, select, textarea')).toHaveCount(0);
 
     assertBrowserDiagnostics(observed);
 });

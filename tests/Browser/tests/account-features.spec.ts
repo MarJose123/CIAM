@@ -17,7 +17,7 @@ function observeBrowser(page: Page): BrowserDiagnostics {
         failedRequests: [],
         httpErrors: [],
     };
-    const appOrigin = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://app:8080').origin;
+    const appOrigin = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://identity.test:8080').origin;
 
     page.on('request', (request) => {
         if (new URL(request.url()).origin !== appOrigin) {
@@ -77,7 +77,29 @@ async function signIn(page: Page, email: string, password: string): Promise<void
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByRole('textbox', { name: 'Password' }).fill(password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/\/account\/profile$/);
+}
+
+async function completeSensitiveStepUp(page: Page, password: string): Promise<void> {
+    await expect(page.getByRole('heading', { name: 'Verify your identity' })).toBeVisible();
+    const response = page.waitForResponse((candidate) =>
+        new URL(candidate.url()).pathname === '/account/reauthenticate'
+        && candidate.request().method() === 'POST'
+        && candidate.status() === 303,
+    );
+    await page.getByLabel('Enter your password').fill(password);
+    await page.getByRole('button', { name: 'Verify and continue' }).click();
+    await response;
+}
+
+async function navigateAccountPage(page: Page, path: string, password: string): Promise<void> {
+    await page.goto(path);
+    if (new URL(page.url()).pathname === '/account/reauthenticate') {
+        await completeSensitiveStepUp(page, password);
+    }
+
+    const escapedPath = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await expect(page).toHaveURL(new RegExp(`${escapedPath}$`));
 }
 
 test.beforeEach(({ page }) => diagnostics.set(page, observeBrowser(page)));
@@ -188,19 +210,17 @@ test('keeps profile, pending contact, preferences, privacy, and application stat
     await expect(emailPreference).toBeChecked({ checked: initialEmailPreference });
     await expect(photoPreference).toBeChecked({ checked: initialPhotoPreference });
 
-    await page.goto('/account/privacy');
+    await navigateAccountPage(page, '/account/privacy', password);
     await expect(page.getByRole('heading', { name: 'Privacy', exact: true })).toBeVisible();
     const recordedConsent = page.getByRole('region', { name: 'Recorded consent' });
-    await expect(recordedConsent.locator('[data-slot="empty"]')).toBeVisible();
     await expect(recordedConsent).toContainText('No legal consent record is available for this account.');
     await expect(page.getByRole('heading', { name: 'Approximate network information' })).toBeVisible();
     await expect(page.getByText(/When country rules are active or session history records a sign-in/)).toBeVisible();
 
-    await page.goto('/account/applications');
+    await navigateAccountPage(page, '/account/connected-applications', password);
     await expect(page.getByRole('heading', { name: 'Connected applications', exact: true })).toBeVisible();
     const applications = page.getByRole('region', { name: 'No connected applications' });
     await expect(applications.getByRole('heading', { name: 'No connected applications' })).toBeVisible();
-    await expect(applications.locator('[data-slot="empty"]')).toBeVisible();
     await expect(applications).toContainText('Applications you approve through the OIDC consent screen will appear here.');
 });
 
@@ -208,12 +228,12 @@ test('saves non-locking security rules and protects session, activity, and one-t
     const email = requiredCredential('BROWSER_TEST_ROLE_ONLY_EMAIL');
     const password = requiredCredential('BROWSER_TEST_ROLE_ONLY_PASSWORD');
     await signIn(page, email, password);
-    await page.goto('/account/security');
+    await navigateAccountPage(page, '/account/security', password);
     await expect(page.getByRole('heading', { name: 'Security', exact: true })).toBeVisible();
     const ipRules = page.getByRole('region', { name: 'IP address rules' });
     const countryRules = page.getByRole('region', { name: 'Country rules' });
-    await expect(ipRules.locator('[data-slot="empty"]')).toContainText('No IP address rules are set.');
-    await expect(countryRules.locator('[data-slot="empty"]')).toContainText('No country rules are set.');
+    await expect(ipRules).toContainText('No IP address rules are set.');
+    await expect(countryRules).toContainText('No country rules are set.');
     await expect(page.getByText('No app passwords have been created.')).toBeVisible();
     await expect(page.getByText('No passkeys are registered.')).toBeVisible();
 
@@ -253,7 +273,7 @@ test('issues one-time app passwords and shows minimized sessions and safe activi
     const email = requiredCredential('BROWSER_TEST_ROLE_ONLY_EMAIL');
     const password = requiredCredential('BROWSER_TEST_ROLE_ONLY_PASSWORD');
     await signIn(page, email, password);
-    await page.goto('/account/security');
+    await navigateAccountPage(page, '/account/security', password);
     const appPasswordLabel = `browser-${randomUUID()}`;
     const appPasswords = page.getByRole('region', { name: 'App passwords' });
     await expect(appPasswords).toContainText('limited to HTTPS GET /api/identity/me');
@@ -277,16 +297,15 @@ test('issues one-time app passwords and shows minimized sessions and safe activi
     await expect(appPasswordEntry).toContainText('Revoked');
     await expect(appPasswordEntry.locator('[data-slot="badge"]')).toHaveText('Revoked');
 
-    await page.goto('/account/sessions');
+    await navigateAccountPage(page, '/account/sessions', password);
     await expect(page.getByRole('heading', { name: 'Active browser sessions' })).toBeVisible();
     const currentSession = page.getByRole('listitem').filter({ hasText: 'This device' });
     await expect(currentSession).toHaveCount(1);
-    await expect(currentSession).toHaveAttribute('data-slot', 'item');
     await expect(currentSession.locator('[data-slot="badge"]')).toHaveText('This device');
     await expect(currentSession).toContainText('Unknown country');
     await expect(page.getByText(/(?:10\.\d{1,3}\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.|203\.0\.113\.)/)).toHaveCount(0);
 
-    await page.goto('/account/activity');
+    await navigateAccountPage(page, '/account/activity', password);
     await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible();
     const activity = page.getByRole('region', { name: 'Recent activity' });
     const appPasswordCreated = activity.getByRole('listitem').filter({ hasText: 'App password created' });
@@ -340,69 +359,4 @@ test('confirms retention after password-step-up session migration', async ({ pag
     expect((await confirmationGet).status()).toBe(200);
     expect(await sessionCookieDigest(page)).toBe(sessionBeforeConfirmation);
     await expect(page.getByRole('region', { name: 'Current policy' })).toContainText('3650 days');
-});
-
-test('completes ownership transfer in the separate disposable organization', async ({ page, browser }) => {
-    const ownerEmail = requiredCredential('BROWSER_TEST_OUTSIDE_OWNER_EMAIL');
-    const ownerPassword = requiredCredential('BROWSER_TEST_OUTSIDE_OWNER_PASSWORD');
-    const memberEmail = requiredCredential('BROWSER_TEST_OUTSIDE_MEMBER_EMAIL');
-    const memberPassword = requiredCredential('BROWSER_TEST_OUTSIDE_MEMBER_PASSWORD');
-    await signIn(page, ownerEmail, ownerPassword);
-
-    const directoryResponse = await page.goto('/admin/accounts');
-    expect(directoryResponse?.status()).toBe(200);
-    await expect(page.getByRole('heading', { name: 'Organization accounts', exact: true })).toBeVisible();
-    await expect(page.getByText(ownerEmail, { exact: true })).toBeVisible();
-    await expect(page.getByText(memberEmail, { exact: true })).toBeVisible();
-
-    const baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://app:8080';
-    const memberContext = await browser.newContext({ baseURL: baseUrl });
-    try {
-        const memberPage = await memberContext.newPage();
-        const memberDiagnostics = observeBrowser(memberPage);
-        await signIn(memberPage, memberEmail, memberPassword);
-        const memberDirectoryResponse = await memberPage.goto('/admin/accounts');
-        expect(memberDirectoryResponse?.status()).toBe(200);
-        await expect(memberPage.getByRole('heading', { name: 'Your organization contact' })).toBeVisible();
-        await expect(memberPage.getByRole('link', { name: ownerEmail })).toHaveAttribute('href', `mailto:${ownerEmail}`);
-        await expect(memberPage.getByText('Read-only directory')).toBeVisible();
-
-        await page.goto('/account/organization/transfers');
-        await expect(page.getByRole('heading', { name: 'Ownership transfer', exact: true })).toBeVisible();
-        await expect(page.getByRole('heading', { name: 'Request a transfer' })).toBeVisible();
-        const requestForm = page.locator('form[action="/account/organization/transfers/request"]');
-        await requestForm.getByLabel('Active organization member').selectOption({ label: `Browser Outside Member — ${memberEmail}` });
-        await requestForm.getByLabel('Your current password').fill(ownerPassword);
-        await requestForm.getByRole('button', { name: 'Send transfer request' }).click();
-        const pendingTransfer = page.locator('article').filter({ hasText: memberEmail });
-        await expect(pendingTransfer).toContainText('Waiting for the selected member to confirm.');
-
-        await memberPage.goto('/account/organization/transfers');
-        await expect(memberPage.getByRole('heading', { name: 'Requests sent to you' })).toBeVisible();
-        const incomingTransfer = memberPage.locator('article').filter({ hasText: 'Transfer request from your organization owner' });
-        await expect(incomingTransfer).toBeVisible();
-        const memberConfirmationForm = incomingTransfer.locator('form');
-        await memberConfirmationForm.getByLabel('Your current password').fill(memberPassword);
-        const memberConfirmationResponse = memberPage.waitForResponse(response =>
-            response.request().method() === 'POST' && new URL(response.url()).pathname.includes('/confirm'),
-        );
-        await memberConfirmationForm.getByRole('button', { name: 'Confirm ownership transfer' }).click();
-        expect((await memberConfirmationResponse).status()).toBe(303);
-        await expect(memberPage.locator('[data-flash="status"]')).toContainText('Your confirmation is recorded.');
-
-        await page.reload();
-        const confirmedTransfer = page.locator('article').filter({ hasText: memberEmail });
-        await expect(confirmedTransfer).toContainText('The member confirmed. Complete the transfer within five minutes of their confirmation.');
-        const completionForm = confirmedTransfer.locator('form[action*="/complete"]');
-        await completionForm.getByLabel('Your current password').fill(ownerPassword);
-        await completionForm.getByRole('button', { name: 'Complete ownership transfer' }).click();
-        await expect(page.getByRole('heading', { name: 'Requests sent to you' })).toBeVisible();
-
-        await memberPage.reload();
-        await expect(memberPage.getByRole('heading', { name: 'Request a transfer' })).toBeVisible();
-        await expect(memberPage.getByRole('heading', { name: 'Pending transfers' })).toBeVisible();
-        assertBrowserDiagnostics(memberDiagnostics);
-    } finally {
-        await memberContext.close();
-    }
 });

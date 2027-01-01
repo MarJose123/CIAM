@@ -40,8 +40,8 @@ x-app-environment: &app-environment
 x-app-image: &app-image
   image: ${CIAM_PERFORMANCE_PROJECT_NAME:?Set CIAM_PERFORMANCE_PROJECT_NAME to a unique project name}-app:local
   build:
-    context: ../..
-    dockerfile: docker/local/Dockerfile
+    context: ../../..
+    dockerfile: docker/test/performance/Dockerfile
     target: web
 
 services:
@@ -106,15 +106,15 @@ services:
     networks:
       - data
       - edge
-    volumes:
+    volumes: &app-volumes
       - type: bind
-        source: ../..
+        source: ../../..
         target: /workspace
         bind:
           create_host_path: false
       - app_var:/workspace/var
       - type: bind
-        source: ../../../ciam-demo
+        source: ../../../../ciam-demo
         target: /ciam-demo
         bind:
           create_host_path: false
@@ -126,7 +126,7 @@ services:
           create_host_path: false
       - type: bind
         source: ./env.empty
-        target: /workspace/.env.local
+        target: /workspace/.env.dev
         read_only: true
         bind:
           create_host_path: false
@@ -156,6 +156,25 @@ services:
         condition: service_healthy
       signing_key_init:
         condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    <<: *app-image
+    restart: "no"
+    user: www-data
+    entrypoint: ["php", "bin/console"]
+    command: ["doctrine:migrations:migrate", "--no-interaction"]
+    environment: *app-environment
+    networks:
+      - data
+      - edge
+    volumes: *app-volumes
+    depends_on:
+      database:
+        condition: service_healthy
+      signing_key_init:
+        condition: service_completed_successfully
 
   caddy:
     image: caddy:2.11.9-alpine
@@ -163,7 +182,7 @@ services:
       - "127.0.0.1:9443:9443"
     volumes:
       - type: bind
-        source: ../local/Caddyfile.conformance
+        source: ../conformance/Caddyfile
         target: /etc/caddy/Caddyfile
         read_only: true
         bind:
@@ -207,7 +226,7 @@ services:
       - --include-system-env-vars
       - /scripts/ciam-introspection.js
     env_file:
-      - path: ../../../ciam-demo/.env.performance
+      - path: ../../../../ciam-demo/.env.performance
         required: false
     environment:
       CIAM_TOKEN_URL: https://idp.test:9443/token
@@ -225,13 +244,13 @@ services:
       CIAM_SATURATION_HOLD_DURATION: ${CIAM_SATURATION_HOLD_DURATION:-2m}
     volumes:
       - type: bind
-        source: ../../tests/Performance/ciam-introspection.js
+        source: ../../../tests/Performance/ciam-introspection.js
         target: /scripts/ciam-introspection.js
         read_only: true
         bind:
           create_host_path: false
       - type: bind
-        source: ../../../ciam-demo/config/resources.json
+        source: ../../../../ciam-demo/config/resources.json
         target: /scripts/resource-profiles.json
         read_only: true
         bind:

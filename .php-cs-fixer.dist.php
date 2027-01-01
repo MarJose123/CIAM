@@ -2,7 +2,7 @@
 
 $finder = new PhpCsFixer\Finder()
     ->in(__DIR__)
-    ->exclude(['var', 'tmp'])
+    ->exclude(['var', 'tmp', 'config/secrets'])
     ->notPath([
         'config/bundles.php',
         'config/reference.php',

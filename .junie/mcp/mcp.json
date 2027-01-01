@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "--init",
+        "--network=ciam-browser-ui_browser",
+        "--security-opt=no-new-privileges:true",
+        "--shm-size=1gb",
+        "--tmpfs",
+        "/tmp:rw,noexec,nosuid,size=64m",
+        "--entrypoint=node",
+        "mcr.microsoft.com/playwright/mcp:v0.0.88",
+        "/app/cli.js",
+        "--headless",
+        "--browser=chromium",
+        "--isolated",
+        "--allowed-origins=http://identity.test:8080"
+      ],
+      "timeout": 180000
+    }
+  }
+}

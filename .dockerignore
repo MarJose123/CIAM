@@ -1,7 +1,9 @@
-/.env
-/.env.*
-**/.env
-**/.env.*
+/.env.dev
+/.env.prod
+/.env.local
+/.env.*.local
 **/keys/
 **/secrets/
-**/conformance-keys/
+!config/secrets/
+!config/secrets/**
+config/secrets/*/*.decrypt.private.php

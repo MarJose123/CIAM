@@ -157,7 +157,7 @@ test('serves active account routes and reflects selection in accessible navigati
         { name: 'Security', href: '/account/security', route: '/account/security', heading: 'Security' },
         { name: 'Sessions', href: '/account/sessions', route: '/account/sessions', heading: 'Sessions' },
         { name: 'Activity History', href: '/account/activity', route: '/account/activity', heading: 'Activity History' },
-        { name: 'Connected applications', href: '/account/applications', route: '/account/applications', heading: 'Connected applications' },
+        { name: 'Connected applications', href: '/account/connected-applications', route: '/account/connected-applications', heading: 'Connected applications' },
     ];
     await expect(navigation.locator('[role="group"] > ul > li > a')).toHaveCount(sections.length);
     const groups = [

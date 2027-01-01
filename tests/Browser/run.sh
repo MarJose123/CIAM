@@ -5,12 +5,12 @@ browser_test_spec=${BROWSER_TEST_SPEC:-}
 browser_test_grep=${BROWSER_TEST_GREP:-}
 
 usage() {
-    printf '%s\n' 'Usage: BROWSER_TEST_SPEC=<account-portal|idle-reauth|isolated-stack|organization-signup|mfa-enabled-portal|account-features> [BROWSER_TEST_GREP=<title>] sh tests/Browser/run.sh' >&2
+    printf '%s\n' 'Usage: BROWSER_TEST_SPEC=<account-portal|idle-reauth|isolated-stack|organization-signup|mfa-enabled-portal|account-features|ownership-transfer> [BROWSER_TEST_GREP=<title>] sh tests/Browser/run.sh' >&2
     exit 64
 }
 
 case "$browser_test_spec" in
-    ''|account-portal|idle-reauth|isolated-stack|organization-signup|mfa-enabled-portal|account-features) ;;
+    ''|account-portal|idle-reauth|isolated-stack|organization-signup|mfa-enabled-portal|account-features|ownership-transfer) ;;
     *) usage ;;
 esac
 
@@ -32,7 +32,7 @@ export BROWSER_TEST_OUTSIDE_OWNER_PASSWORD="browser-test-only-$(od -An -N24 -tx1
 export BROWSER_TEST_OUTSIDE_MEMBER_PASSWORD="browser-test-only-$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
 
 compose() {
-    docker compose --env-file /dev/null --project-name "$project" --file docker/local/compose.browser-test.yaml "$@"
+    docker compose --env-file /dev/null --project-name "$project" --file docker/test/browser/compose.yaml "$@"
 }
 
 run_browser_spec() {
@@ -43,16 +43,13 @@ run_browser_spec() {
     fi
     first_spec=0
 
-    compose up --detach --wait database app
-    compose exec -T app php bin/console doctrine:migrations:migrate --no-interaction 'App\Migrations\Version20261221115800'
-    compose run --rm --no-deps --entrypoint php app tests/Browser/fixtures/account.php bootstrap
-    compose exec -T app php bin/console doctrine:migrations:migrate --no-interaction
-    compose run --rm --no-deps --entrypoint php app tests/Browser/fixtures/account.php create
+    compose up --detach database app
+    compose up --detach --wait --no-deps app
 
     if [ -n "$browser_test_grep" ] && [ "$spec" = "$browser_test_spec" ]; then
-        compose run --rm browser npm test -- "tests/$spec.spec.ts" --grep "$browser_test_grep"
+        compose run --rm --no-deps browser npm test -- "tests/$spec.spec.ts" --grep "$browser_test_grep"
     else
-        compose run --rm browser npm test -- "tests/$spec.spec.ts"
+        compose run --rm --no-deps browser npm test -- "tests/$spec.spec.ts"
     fi
 }
 
@@ -60,7 +57,7 @@ cleanup() {
     status=$?
     trap - EXIT INT TERM
     if [ "$status" -ne 0 ]; then
-        compose logs --no-color app || true
+        compose logs --no-color app migrate || true
     fi
     compose run --rm --no-deps --entrypoint php app tests/Browser/fixtures/account.php cleanup >/dev/null 2>&1 || true
     compose down --volumes --remove-orphans || status=1
@@ -84,4 +81,5 @@ else
     run_browser_spec organization-signup
     run_browser_spec mfa-enabled-portal
     run_browser_spec account-features
+    run_browser_spec ownership-transfer
 fi

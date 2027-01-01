@@ -7,7 +7,7 @@ RUN npm install --global pnpm@12.29.0 \
     && pnpm run build \
     && rm -rf node_modules
 
-FROM serversideup/php:8.5-fpm-nginx-v5.2.9 AS web
+FROM serversideup/php:8.5-fpm-nginx-alpine@sha256:92998c9112212878486e077563c9c8db7a10b4d9942604d34c2a0ed53ea09e4e AS web
 
 USER root
 COPY --chown=www-data:www-data . /workspace

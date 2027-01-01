@@ -1,3 +1,6 @@
+parameters:
+    env(BROWSER_TEST_CLOCK_STATE_FILE): ''
+
 services:
     league.oauth2_server.password_hasher:
         class: Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher
@@ -14,6 +17,7 @@ services:
     App\Tests\Support\Clock\TestAwareClock:
         arguments:
             $fallbackClock: '@Symfony\Component\Clock\MockClock'
+            $stateFile: '%env(string:BROWSER_TEST_CLOCK_STATE_FILE)%'
         public: true
     Psr\Clock\ClockInterface:
         alias: App\Tests\Support\Clock\TestAwareClock

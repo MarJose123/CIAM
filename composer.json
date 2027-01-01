@@ -45,6 +45,7 @@
         "symfony/intl": "8.2.*",
         "symfony/mailer": "8.2.*",
         "symfony/messenger": "8.2.*",
+        "symfony/process": "8.2.*",
         "symfony/rate-limiter": "8.2.*",
         "symfony/redis-messenger": "8.2.*",
         "symfony/requirements-checker": "^2.0",

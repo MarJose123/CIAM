@@ -46,41 +46,36 @@ The public API catalog is available at `GET /.well-known/ciam-scope-registry.jso
 
 ## Getting started
 
-Docker Compose is the documented local development environment. Requirements and full setup instructions are in the [Docker deployment guide](wiki/deployment.md). On a fresh checkout, bootstrap Composer dependencies using the root `.env.dev.example`, then invoke the Symfony command `app:dev:env:init` as described in the guide to create the ignored root `.env.dev` and local OAuth keys. The command refuses to overwrite an existing `.env.dev` or signing key; preserve existing local secrets. Before generating Symfony secrets-vault keys, confirm `.env.dev` has `APP_ENV=dev`; the vault key pair is separate from the application and OAuth keys. Symfony uses the public key to encrypt values added with `secrets:set` (such as database or mailer credentials) and the private key to decrypt them at runtime. After initialization, run all normal local Compose commands with `--env-file .env.dev`.
+Docker Compose is the documented local development environment. Requirements and full setup instructions are in the [Docker deployment guide](wiki/deployment.md). From a fresh checkout, run `bin/setup-ciam`; this thin launcher installs Composer dependencies without running Symfony auto-scripts, then invokes `php bin/console app:setup`. Pass `local` or `prod` to select an environment directly. Setup initializes a selected environment only when its target file (`.env.dev` or `.env.prod`) is absent. If that file already exists, setup exits with instructions to edit it manually and does not migrate or change its contents, vault, or OAuth keys. For a new environment, setup displays a table of every environment variable and its current status with secret values masked, then prompts for unresolved required values and supported optional values; press Enter at an optional prompt to keep its current/template value or leave it blank. Local setup creates `.env.dev` from `.env.dev.example` and generates local OAuth keys. Passwords, passphrases, tokens, DSNs, and other secret-like answers are stored through `php bin/console secrets:set` in the selected Symfony vault, not written in plaintext to `.env.dev` or `.env.prod`; the first vault write creates its keys if needed. The Terms and Privacy URLs are optional for local setup and keep their `https://example.invalid/terms` and `https://example.invalid/privacy` placeholders unless you configure them yourself. After population, setup asks whether to start the local Docker support services; the app remains stopped until you start the full stack, which runs migrations before app readiness. Production setup creates a protected `.env.prod` and rejects remaining placeholders; an affirmative Docker choice validates and builds the image but does not start production services. Source production secret answers from the approved secret manager. Secure the generated production vault decryption key in that manager and never commit it. Use `--env-file .env.dev` for normal local Compose commands.
+
+You can pass `local` or `prod` to `bin/setup-ciam` to skip the initial environment choice; without an argument, setup asks interactively. The launcher runs in Symfony's `dev` environment, loads `.env.dev` explicitly when present, and disables automatic dotenv loading for first-time setup, so `.env.local` cannot override the selected development configuration. For direct Console invocation on a fresh checkout, use `APP_ENV=dev APP_DEBUG=1 APP_RUNTIME_OPTIONS='{"disable_dotenv":true}' php bin/console app:setup`; an existing `.env.dev` or `.env.prod` causes setup to stop and request manual editing instead.
+
+When social settings are present, setup asks whether to configure them. Answer yes or press Enter to review each provider setting; pressing Enter at an individual optional prompt preserves its current value. Social sign-in is enabled only when that provider's `*_ENABLED` value is `1`. Answer no explicitly to skip those prompts and set every provider `*_ENABLED` flag to `0`.
 
 ### Environment files
 
-The tracked root `.env` provides safe, non-sensitive Symfony Dotenv base defaults. Local Docker explicitly uses the ignored `.env.dev` generated from `.env.dev.example`; tests explicitly load `.env.test` with test-only package overrides under `when@test`; production uses secret-managed `.env.prod`. These environment files remain separate, and the shared `.env` is not a replacement for them.
+`app:setup` quotes and escapes non-secret answers for Dotenv syntax before writing them to `.env.dev` or `.env.prod`; passwords, passphrases, tokens, DSNs, and other secret-like values go into the selected Symfony vault.
 
-- **Local development:** Use `.env.dev.example` as the bootstrap template for the initial image build and dependency setup. Then run `app:dev:env:init` as shown below to generate the ignored `.env.dev` and local signing keys; do not copy the example directly because the initializer creates local secrets and protects existing files. Confirm `.env.dev` has `APP_ENV=dev`, then generate the separate Symfony vault keys with `secrets:generate-keys` as shown below.
-- **Production:** Create the ignored `.env.prod` from the production template, then replace its placeholders with deployment-specific values and securely provision secrets before starting Compose. Confirm `.env.prod` has `APP_ENV=prod` and follow the [deployment guide](wiki/deployment.md#production-deployment) to create the production Symfony vault keys; never commit the production decryption key:
+The tracked root `.env` provides safe, non-sensitive Symfony Dotenv base defaults. Local Docker explicitly uses the ignored `.env.dev` generated from `.env.dev.example`; tests explicitly load `.env.test` with test-only package overrides under `when@test`; production uses the ignored `.env.prod` for non-secret Compose settings and the Symfony vault for secrets. These environment files remain separate, and the shared `.env` is not a replacement for them.
 
-  ```sh
-  cp -n .env.prod.example .env.prod
-  chmod 600 .env.prod
-  ```
-
-  Never load or deploy `.env.prod.example`; use `--env-file .env.prod` for production Compose commands and never reuse local secrets.
-- **Tests:** Run PHPUnit with `docker/local/test/compose.yaml`. The test bootstrap explicitly loads root `.env.test`; test-only package overrides are scoped under `when@test`. The stack creates a separate PostgreSQL test database in temporary container storage and does not use or modify the development database or its volumes. Use a database name ending in `_test`.
+- **Local development:** Run `bin/setup-ciam local` after installing Composer dependencies. It creates `.env.dev` from `.env.dev.example` only when `.env.dev` is absent; if it exists, setup stops and instructs you to edit it manually without changing the environment file, vault, or OAuth keys. For a new environment, setup generates local signing keys and prompts for unresolved required values and supported optional values. Press Enter at an optional prompt to keep its current/template value or leave it blank; secret inputs are hidden and written into the Symfony vault. The optional `IDENTITY_TERMS_POLICY_URL` and `IDENTITY_PRIVACY_POLICY_URL` keep their example placeholders unless you configure them yourself. The optional Docker step starts the database, Mailpit, and Redis only. Setup creates the local vault keys on its first secret write; confirm `.env.dev` has `APP_ENV=dev` before using the vault.
+- **Production:** Run `bin/setup-ciam prod` after installing Composer dependencies. It creates the ignored `.env.prod` with mode `600` only when the file is absent; if it exists, setup stops and instructs you to edit it manually without changing the environment file or vault. For a new environment, setup prompts for required and optional values from the approved secret manager. Press Enter at an optional prompt to keep its current/template value or leave it blank; secret inputs are hidden and stored in the production Symfony vault. Confirm `.env.prod` has `APP_ENV=prod`; securely transfer the production vault decryption key to the approved secret manager and never commit it. Never load or deploy `.env.prod.example`; use `--env-file .env.prod` for production Compose commands and never reuse local secrets. The optional Docker step validates the Compose configuration and builds the image without starting production services.
+- **Tests:** Run PHPUnit with `docker/test/phpunit/compose.yaml`. The test bootstrap explicitly loads root `.env.test`; test-only package overrides are scoped under `when@test`. The stack creates a separate PostgreSQL test database in temporary container storage and does not use or modify the development database or its volumes. Use a database name ending in `_test`.
 
 ### Start locally with Docker
 
-Docker Engine and the Docker Compose plugin (`docker compose`) are required. From the project root, use `.env.dev.example` as the bootstrap template to build the local image, install dependencies, and initialize a fresh local `.env.dev`; then run Composer auto-scripts, start PostgreSQL, Mailpit, and Redis, migrate the database, and start the stack:
+Docker Engine and the Docker Compose plugin (`docker compose`) are required only if you opt in to Docker during setup or use the commands below. From a fresh checkout, run `bin/setup-ciam local` to install Composer dependencies and prepare `.env.dev`, local OAuth keys, and the Symfony vault. If you choose to start Docker services during setup, it starts PostgreSQL, Mailpit, and Redis; choosing no leaves Docker untouched. Start the full stack with Compose; its one-shot migration service runs before the app, which starts only after the migration succeeds:
 
 ```sh
-docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml build
-docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app install --no-interaction --prefer-dist --no-progress --no-scripts
-docker compose --env-file .env.dev.example -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console app:dev:env:init
-docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console secrets:generate-keys
-docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint composer app run-script auto-scripts
-docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml up -d --wait database mailer redis
-docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml run --rm --no-deps --entrypoint php app bin/console doctrine:migrations:migrate --no-interaction
-docker compose --env-file .env.dev -f docker/local/compose.yaml -f docker/local/compose.override.yaml up --wait
+export POSTGRES_PASSWORD="$(APP_ENV=dev APP_DEBUG=1 APP_RUNTIME_OPTIONS='{"dotenv_path":".env.dev"}' php bin/console secrets:reveal --env=dev POSTGRES_PASSWORD)"
+export REDIS_PASSWORD="$(APP_ENV=dev APP_DEBUG=1 APP_RUNTIME_OPTIONS='{"dotenv_path":".env.dev"}' php bin/console secrets:reveal --env=dev REDIS_PASSWORD)"
+docker compose --env-file .env.dev -f docker/dev/compose.yaml -f docker/dev/compose.override.yaml up --wait
+unset POSTGRES_PASSWORD REDIS_PASSWORD
 ```
 
 The app is available at `http://localhost:8080`, Mailpit at `http://localhost:8025`, and PostgreSQL uses host port `5433` by default. See the [full Docker deployment guide](wiki/deployment.md) for details.
 
-Both examples configure Terms and Privacy using only `IDENTITY_TERMS_POLICY_URL` and `IDENTITY_PRIVACY_POLICY_URL`, with `https://example.invalid/terms` and `https://example.invalid/privacy` placeholders. Browser signup, invitation acceptance, and social-registration completion require one combined acknowledgement linking to both validated destinations; consent records an internal URL fingerprint without requiring policy text, identifiers, or versions. Replace the placeholder URLs in the ignored root `.env.dev` or `.env.prod` with owner-approved destinations before deployment; see the [deployment guide](wiki/deployment.md#production-deployment) for details.
+Both examples configure Terms and Privacy using only `IDENTITY_TERMS_POLICY_URL` and `IDENTITY_PRIVACY_POLICY_URL`, with `https://example.invalid/terms` and `https://example.invalid/privacy` placeholders. Browser signup, invitation acceptance, and social-registration completion require one combined acknowledgement linking to both validated destinations; consent records an internal URL fingerprint without requiring policy text, identifiers, or versions. Local setup leaves both policy placeholders in `.env.dev` without prompting; production still requires owner-approved policy destinations. Replace the placeholders in `.env.prod` before deployment; see the [deployment guide](wiki/deployment.md#production-deployment) for details.
 
 ## Development and tests
 
@@ -96,13 +91,13 @@ Use PHP 8.5 with Composer 2 and the `ctype`, `iconv`, `openssl`, `pdo_pgsql`, an
 ```sh
 pnpm run build
 pnpm run build:emails
-docker compose -f docker/local/test/compose.yaml up --build --exit-code-from phpunit
+docker compose -f docker/test/phpunit/compose.yaml up --build --exit-code-from phpunit
 ```
 
 The `up` command returns PHPUnit's exit status. After the run, including a failed run, remove the test containers and network with:
 
 ```sh
-docker compose -f docker/local/test/compose.yaml down
+docker compose -f docker/test/phpunit/compose.yaml down
 ```
 
 The test bootstrap rejects non-PostgreSQL URLs and database names that do not end in `_test`. The mounted project makes `.env.test` available to standard `Dotenv::bootEnv()`; the test database has no named volume and is discarded with the Compose stack. Do not point host-based tests at the application database or production data. See the [deployment guide](wiki/deployment.md#postgresql-test-suite) for details.

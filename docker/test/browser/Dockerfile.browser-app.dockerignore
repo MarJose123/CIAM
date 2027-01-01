@@ -1,0 +1,17 @@
+**
+!**
+.env
+.env.*
+**/.env
+**/.env.*
+/docker/prod/runtime.env
+/docker/dev/keys/**
+/docker/dev/conformance-keys/**
+/docker/prod/keys/**
+/docker/prod/secrets/**
+**/*.pem
+**/node_modules/**
+/.git/**
+/.junie/**
+/tmp/**
+/var/**

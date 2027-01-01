@@ -1,104 +1,192 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title description">
   <title id="title">Centralized Identity and Access Management</title>
-  <desc id="description">A secure identity hub connecting applications, representing OIDC single sign-on and multi-factor authentication.</desc>
+  <desc id="description">A secure identity hub connecting applications, representing OpenID Connect single sign-on, multi-factor authentication, and centralized access management.</desc>
   <defs>
     <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#081326"/>
-      <stop offset="1" stop-color="#101D38"/>
+      <stop stop-color="#060F20"/>
+      <stop offset="0.52" stop-color="#0B1730"/>
+      <stop offset="1" stop-color="#101E3A"/>
     </linearGradient>
     <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#71E2D1"/>
-      <stop offset="1" stop-color="#8EA7FF"/>
+      <stop stop-color="#6EE7D8"/>
+      <stop offset="0.55" stop-color="#79B8FF"/>
+      <stop offset="1" stop-color="#9B9BFF"/>
     </linearGradient>
-    <radialGradient id="hub" cx="45%" cy="35%" r="70%">
-      <stop stop-color="#283E68"/>
-      <stop offset="1" stop-color="#142542"/>
+    <linearGradient id="accentSubtle" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#6EE7D8" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#9B9BFF" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#223D6B"/>
+      <stop offset="1" stop-color="#122341"/>
+    </linearGradient>
+    <linearGradient id="nodeFill" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#1A2E50"/>
+      <stop offset="1" stop-color="#12213B"/>
+    </linearGradient>
+    <linearGradient id="wireGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#6EE7D8" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#8EA7FF" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="topHairline" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#6EE7D8" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#6EE7D8" stop-opacity="0.55"/>
+      <stop offset="0.7" stop-color="#9B9BFF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#9B9BFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="hub" cx="42%" cy="32%" r="72%">
+      <stop stop-color="#27416F"/>
+      <stop offset="0.65" stop-color="#16294A"/>
+      <stop offset="1" stop-color="#0E1C35"/>
     </radialGradient>
-    <radialGradient id="ambient">
-      <stop stop-color="#4267B7" stop-opacity=".32"/>
-      <stop offset="1" stop-color="#4267B7" stop-opacity="0"/>
+    <radialGradient id="ambientBlue" cx="50%" cy="50%" r="50%">
+      <stop stop-color="#456ECA" stop-opacity="0.30"/>
+      <stop offset="0.6" stop-color="#2C498C" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2C498C" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="ambientTeal" cx="50%" cy="50%" r="50%">
+      <stop stop-color="#6EE7D8" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#6EE7D8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gridMask" cx="58%" cy="46%" r="56%">
+      <stop stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="0.75" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="fadeGrid">
+      <rect width="1280" height="640" fill="url(#gridMask)"/>
+    </mask>
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M40 0H0V40" fill="none" stroke="#A8B9E6" stroke-opacity=".055"/>
+      <path d="M40 0H0V40" fill="none" stroke="#9DB6E8" stroke-opacity="0.08"/>
     </pattern>
-    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
-      <feGaussianBlur stdDeviation="18"/>
+    <filter id="glowSoft" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+    <filter id="glowDot" x="-150%" y="-150%" width="400%" height="400%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="nodeShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#030916" flood-opacity="0.55"/>
     </filter>
   </defs>
 
+  <!-- Background & atmospheric layers -->
   <rect width="1280" height="640" fill="url(#background)"/>
-  <rect width="1280" height="640" fill="url(#grid)"/>
-  <ellipse cx="973" cy="327" rx="380" ry="350" fill="url(#ambient)"/>
-  <path d="M0 548C232 479 444 613 720 523s407-48 560 4v113H0Z" fill="#0A162B" opacity=".55"/>
+  <rect width="1280" height="640" fill="url(#grid)" mask="url(#fadeGrid)"/>
+  <ellipse cx="955" cy="316" rx="400" ry="340" fill="url(#ambientBlue)"/>
+  <ellipse cx="890" cy="295" rx="220" ry="200" fill="url(#ambientTeal)"/>
+  <ellipse cx="220" cy="590" rx="340" ry="180" fill="url(#ambientTeal)" opacity="0.5"/>
+  <path d="M0 546C228 486 438 608 726 520s404-46 554 10v110H0Z" fill="#071124" opacity="0.65"/>
+  <rect x="0" y="0" width="1280" height="3" fill="url(#topHairline)"/>
 
-  <g transform="translate(96 76)">
-    <rect width="54" height="54" rx="16" fill="#172B49" stroke="#49668D"/>
-    <path d="M27 10 41 16v11c0 10-6 16-14 21-8-5-14-11-14-21V16Z" fill="none" stroke="url(#accent)" stroke-width="2.5" stroke-linejoin="round"/>
-    <circle cx="27" cy="25" r="3" fill="#71E2D1"/>
-    <path d="M27 28v6" stroke="#71E2D1" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Brand header lockup -->
+  <g transform="translate(88 74)">
+    <rect width="50" height="50" rx="14" fill="url(#nodeFill)" stroke="#486894" stroke-width="1.25"/>
+    <rect x="1" y="1" width="48" height="48" rx="13" fill="url(#accentSubtle)" opacity="0.45"/>
+    <path d="M25 9.5 38 15v10.2c0 9.1-5.5 14.8-13 19.3-7.5-4.5-13-10.2-13-19.3V15Z" fill="#122646" stroke="url(#accent)" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="25" cy="23.5" r="2.8" fill="#6EE7D8"/>
+    <path d="M25 26.3v5.2" stroke="#6EE7D8" stroke-width="2.2" stroke-linecap="round"/>
   </g>
-  <text x="169" y="98" fill="#91A8CA" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2.2">CENTRALIZED IDENTITY &amp; ACCESS MANAGEMENT</text>
-  <text x="96" y="263" fill="#F4F7FF" font-family="Inter, Arial, sans-serif" font-size="69" font-weight="700" letter-spacing="-2.8">One identity.</text>
-  <text x="96" y="344" fill="url(#accent)" font-family="Inter, Arial, sans-serif" font-size="69" font-weight="700" letter-spacing="-2.8">Seamless access.</text>
-  <text x="100" y="397" fill="#A9B7D0" font-family="Inter, Arial, sans-serif" font-size="19">A trusted identity provider for connected applications.</text>
+  <text x="156" y="104" fill="#A6BAD8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2.2">CENTRALIZED IDENTITY &amp; ACCESS MANAGEMENT</text>
 
-  <g font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2">
-    <rect x="96" y="454" width="170" height="42" rx="21" fill="#172944" stroke="#345073"/>
-    <circle cx="116" cy="475" r="4" fill="#71E2D1"/>
-    <text x="130" y="479" fill="#DAE7FA">OPENID CONNECT</text>
-    <rect x="278" y="454" width="165" height="42" rx="21" fill="#172944" stroke="#345073"/>
-    <circle cx="298" cy="475" r="4" fill="#8EA7FF"/>
-    <text x="312" y="479" fill="#DAE7FA">SINGLE SIGN-ON</text>
-    <rect x="455" y="454" width="78" height="42" rx="21" fill="#172944" stroke="#345073"/>
-    <circle cx="475" cy="475" r="4" fill="#F6C978"/>
-    <text x="489" y="479" fill="#DAE7FA">MFA</text>
+  <!-- Main typography -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif">
+    <text x="88" y="256" fill="#F5F8FF" font-size="70" font-weight="700" letter-spacing="-2.6">One identity.</text>
+    <text x="88" y="336" fill="url(#accent)" font-size="70" font-weight="700" letter-spacing="-2.6">Seamless access.</text>
+    <text x="90" y="390" fill="#B0C0D9" font-size="20" font-weight="400">A trusted identity provider for connected applications.</text>
   </g>
 
-  <g fill="none" stroke="#7594CF" stroke-opacity=".52" stroke-width="2">
-    <path d="M927 321C982 273 1025 206 1089 181"/>
-    <path d="M951 326C1017 326 1053 335 1115 354"/>
-    <path d="M928 350C971 405 1001 454 1041 488"/>
-    <path d="M900 298C876 251 876 210 897 180"/>
-  </g>
-  <g fill="#71E2D1">
-    <circle cx="927" cy="321" r="4"/>
-    <circle cx="951" cy="326" r="4"/>
-    <circle cx="928" cy="350" r="4"/>
-    <circle cx="900" cy="298" r="4"/>
-  </g>
-  <circle cx="922" cy="320" r="133" fill="#71E2D1" opacity=".12" filter="url(#glow)"/>
-  <circle cx="922" cy="320" r="122" fill="none" stroke="#6682B6" stroke-opacity=".25"/>
-  <circle cx="922" cy="320" r="107" fill="url(#hub)" stroke="#7894CA" stroke-opacity=".65" stroke-width="2"/>
-  <circle cx="922" cy="320" r="92" fill="none" stroke="#A8BDE5" stroke-opacity=".1"/>
-  <path d="M922 254 965 272v33c0 31-18 51-43 67-25-16-43-36-43-67v-33Z" fill="#1A3154" stroke="url(#accent)" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M908 310v-8a14 14 0 0 1 28 0v8" fill="none" stroke="#D9F5F0" stroke-width="3" stroke-linecap="round"/>
-  <rect x="903" y="309" width="38" height="29" rx="7" fill="url(#accent)"/>
-  <circle cx="922" cy="321" r="3" fill="#10213A"/>
-  <path d="M922 324v6" stroke="#10213A" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Feature pills -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.15">
+    <rect x="88" y="446" width="180" height="40" rx="20" fill="#132642" stroke="#314E75" stroke-width="1.2"/>
+    <circle cx="109" cy="466" r="4" fill="#6EE7D8" filter="url(#glowDot)"/>
+    <text x="124" y="470" fill="#E0ECFC">OPENID CONNECT</text>
 
-  <g>
-    <rect x="1070" y="128" width="82" height="82" rx="23" fill="#182A48" stroke="#6680AE" stroke-width="1.5"/>
-    <rect x="1090" y="148" width="14" height="14" rx="4" fill="#71E2D1"/>
-    <rect x="1112" y="148" width="14" height="14" rx="4" fill="#8EA7FF"/>
-    <rect x="1090" y="170" width="14" height="14" rx="4" fill="#8EA7FF"/>
-    <rect x="1112" y="170" width="14" height="14" rx="4" fill="#71E2D1"/>
+    <rect x="280" y="446" width="174" height="40" rx="20" fill="#132642" stroke="#314E75" stroke-width="1.2"/>
+    <circle cx="301" cy="466" r="4" fill="#8EA7FF" filter="url(#glowDot)"/>
+    <text x="316" y="470" fill="#E0ECFC">SINGLE SIGN-ON</text>
+
+    <rect x="466" y="446" width="84" height="40" rx="20" fill="#132642" stroke="#314E75" stroke-width="1.2"/>
+    <circle cx="487" cy="466" r="4" fill="#F6C978" filter="url(#glowDot)"/>
+    <text x="502" y="470" fill="#E0ECFC">MFA</text>
   </g>
-  <g>
-    <rect x="1105" y="316" width="82" height="82" rx="23" fill="#182A48" stroke="#6680AE" stroke-width="1.5"/>
-    <circle cx="1146" cy="350" r="14" fill="none" stroke="#8EA7FF" stroke-width="3"/>
-    <path d="m1139 350 5 5 10-11" fill="none" stroke="#71E2D1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M1128 375h36" stroke="#7289B2" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Tech stack footer -->
+  <text x="90" y="556" fill="#6D85A8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="1.6">PHP 8.5  ·  SYMFONY 8.2  ·  OAUTH 2.0 + PKCE</text>
+
+  <!-- Orbital backdrop rings -->
+  <g fill="none">
+    <circle cx="928" cy="316" r="224" stroke="#6B86BA" stroke-opacity="0.14" stroke-dasharray="4 8" stroke-width="1.2"/>
+    <circle cx="928" cy="316" r="172" stroke="#6B86BA" stroke-opacity="0.18" stroke-width="1.2"/>
+    <circle cx="928" cy="316" r="134" stroke="url(#accent)" stroke-opacity="0.22" stroke-width="1.5"/>
   </g>
-  <g>
-    <rect x="1016" y="462" width="82" height="82" rx="23" fill="#182A48" stroke="#6680AE" stroke-width="1.5"/>
-    <circle cx="1057" cy="493" r="10" fill="none" stroke="#71E2D1" stroke-width="3"/>
-    <path d="M1037 524c3-10 10-15 20-15s17 5 20 15" fill="none" stroke="#8EA7FF" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Connection wires -->
+  <g fill="none" stroke="url(#wireGrad)" stroke-width="2" stroke-linecap="round">
+    <path d="M976 266C1018 222 1044 190 1076 174"/>
+    <path d="M1018 318C1054 322 1078 330 1106 340"/>
+    <path d="M970 388C996 424 1014 452 1034 474"/>
+    <path d="M896 226C886 206 882 188 886 170"/>
   </g>
-  <g>
-    <circle cx="898" cy="179" r="25" fill="#1A2E4C" stroke="#6885B9" stroke-width="1.5"/>
-    <path d="M889 179h18m-5-6 6 6-6 6" fill="none" stroke="#71E2D1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Wire anchor nodes -->
+  <g filter="url(#glowDot)">
+    <circle cx="976" cy="266" r="4" fill="#6EE7D8"/>
+    <circle cx="1018" cy="318" r="4" fill="#79B8FF"/>
+    <circle cx="970" cy="388" r="4" fill="#9B9BFF"/>
+    <circle cx="896" cy="226" r="4" fill="#6EE7D8"/>
   </g>
-  <circle cx="1192" cy="232" r="4" fill="#71E2D1" opacity=".75"/>
-  <circle cx="987" cy="153" r="3" fill="#8EA7FF" opacity=".8"/>
-  <circle cx="1193" cy="454" r="5" fill="#71E2D1" opacity=".55"/>
+
+  <!-- Central Identity Hub -->
+  <circle cx="928" cy="316" r="132" fill="#6EE7D8" opacity="0.11" filter="url(#glowSoft)"/>
+  <circle cx="928" cy="316" r="110" fill="url(#hub)" stroke="#7A97CF" stroke-opacity="0.72" stroke-width="2" filter="url(#nodeShadow)"/>
+  <circle cx="928" cy="316" r="94" fill="none" stroke="#B6CBEF" stroke-opacity="0.14" stroke-width="1.2"/>
+  <path d="M928 248 973 267v35c0 32.5-19 53.5-45 70-26-16.5-45-37.5-45-70v-35Z" fill="url(#shieldFill)" stroke="url(#accent)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M913 306v-9a15 15 0 0 1 30 0v9" fill="none" stroke="#E0F7F4" stroke-width="3.2" stroke-linecap="round"/>
+  <rect x="907" y="305" width="42" height="32" rx="8" fill="url(#accent)"/>
+  <circle cx="928" cy="318" r="3.4" fill="#0F2039"/>
+  <path d="M928 321.4v6.6" stroke="#0F2039" stroke-width="2.6" stroke-linecap="round"/>
+
+  <!-- Connected Node: Apps -->
+  <g filter="url(#nodeShadow)">
+    <rect x="1072" y="114" width="84" height="84" rx="22" fill="url(#nodeFill)" stroke="#5F7BAE" stroke-width="1.5"/>
+    <rect x="1093" y="135" width="16" height="16" rx="4.5" fill="#6EE7D8"/>
+    <rect x="1117" y="135" width="16" height="16" rx="4.5" fill="#8EA7FF"/>
+    <rect x="1093" y="159" width="16" height="16" rx="4.5" fill="#8EA7FF"/>
+    <rect x="1117" y="159" width="16" height="16" rx="4.5" fill="#6EE7D8"/>
+  </g>
+  <text x="1114" y="218" text-anchor="middle" fill="#8EA4C7" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.4">APPS</text>
+
+  <!-- Connected Node: Consent / Verify -->
+  <g filter="url(#nodeShadow)">
+    <rect x="1104" y="302" width="84" height="84" rx="22" fill="url(#nodeFill)" stroke="#5F7BAE" stroke-width="1.5"/>
+    <circle cx="1146" cy="338" r="14.5" fill="none" stroke="#8EA7FF" stroke-width="3"/>
+    <path d="m1139 338 5 5 10-11" fill="none" stroke="#6EE7D8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M1127 364h38" stroke="#6C85AF" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <text x="1146" y="406" text-anchor="middle" fill="#8EA4C7" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.4">CONSENT</text>
+
+  <!-- Connected Node: Users -->
+  <g filter="url(#nodeShadow)">
+    <rect x="1024" y="458" width="84" height="84" rx="22" fill="url(#nodeFill)" stroke="#5F7BAE" stroke-width="1.5"/>
+    <circle cx="1066" cy="491" r="10.5" fill="none" stroke="#6EE7D8" stroke-width="3"/>
+    <path d="M1046 522c3-10.5 10-15.5 20-15.5s17 5 20 15.5" fill="none" stroke="#8EA7FF" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <text x="1066" y="562" text-anchor="middle" fill="#8EA4C7" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.4">USERS</text>
+
+  <!-- Connected Node: SSO Arrow -->
+  <g filter="url(#nodeShadow)">
+    <circle cx="889" cy="145" r="26" fill="url(#nodeFill)" stroke="#5F7BAE" stroke-width="1.5"/>
+    <path d="M880 145h18m-5.5-6 6 6-6 6" fill="none" stroke="#6EE7D8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Subtle accent particles -->
+  <circle cx="1202" cy="236" r="4" fill="#6EE7D8" opacity="0.72"/>
+  <circle cx="992" cy="128" r="3" fill="#8EA7FF" opacity="0.75"/>
+  <circle cx="1196" cy="452" r="4.5" fill="#6EE7D8" opacity="0.5"/>
+  <circle cx="776" cy="442" r="3" fill="#8EA7FF" opacity="0.45"/>
 </svg>

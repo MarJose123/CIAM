@@ -23,7 +23,7 @@ test.beforeEach(({ page }) => {
         externalRequests: [],
         failedRequests: [],
     };
-    const appOrigin = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://app:8080').origin;
+    const appOrigin = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://identity.test:8080').origin;
 
     page.on('request', (request) => {
         const url = new URL(request.url());
@@ -92,7 +92,24 @@ async function signIn(page: Page): Promise<void> {
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByRole('textbox', { name: 'Password' }).fill(password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/\/account\/profile$/);
+}
+
+async function completeSensitiveStepUp(page: Page): Promise<void> {
+    const password = process.env.BROWSER_TEST_ADMIN_PASSWORD;
+    if (!password) {
+        throw new Error('The isolated browser test account is not configured.');
+    }
+
+    await expect(page.getByRole('heading', { name: 'Verify your identity' })).toBeVisible();
+    const response = page.waitForResponse((candidate) =>
+        new URL(candidate.url()).pathname === '/account/reauthenticate'
+        && candidate.request().method() === 'POST'
+        && candidate.status() === 303,
+    );
+    await page.getByLabel('Enter your password').fill(password);
+    await page.getByRole('button', { name: 'Verify and continue' }).click();
+    await response;
 }
 
 function currentTotpCode(secret: string, timestampMilliseconds: number): string {
@@ -166,6 +183,10 @@ test('renders enabled MFA as read-only after genuine TOTP enrollment', async ({ 
     frozenServerClockPages.add(page);
     const frozenTimestampMilliseconds = await setServerClock(page, 'freeze');
     await page.goto('/account/mfa');
+    if (new URL(page.url()).pathname === '/account/reauthenticate') {
+        await completeSensitiveStepUp(page);
+    }
+    await expect(page).toHaveURL(/\/account\/mfa$/);
     await expect(page.getByRole('heading', { name: 'Set up multi-factor authentication' })).toBeVisible();
 
     const startForm = page.getByRole('form', { name: 'Set up multi-factor authentication' });
@@ -186,7 +207,7 @@ test('renders enabled MFA as read-only after genuine TOTP enrollment', async ({ 
         throw new Error('The MFA provisioning URI did not include a TOTP secret.');
     }
 
-    const confirmForm = page.getByRole('form', { name: 'Set up multi-factor authentication' });
+    const confirmForm = page.getByRole('form', { name: 'Confirm multi-factor authentication setup' });
     await expect(confirmForm).toHaveAttribute('data-turbo', 'false');
     await expect(confirmForm.locator('input[name="_csrf_token"]')).toHaveValue(/.+/);
     const codeInput = confirmForm.getByRole('textbox', { name: 'Six-digit authenticator code' });

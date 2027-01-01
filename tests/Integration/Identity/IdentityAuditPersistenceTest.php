@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Identity;
 
 use App\Entity\IdentityAuditEvent;
 use App\Identity\IdentityAuditLogger;
+use App\Tests\Support\PhpErrorLogCapture;
 use App\Tests\Support\PostgreSqlDatabaseCleaner;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -47,11 +48,14 @@ final class IdentityAuditPersistenceTest extends KernelTestCase
         $logger = $container->get(IdentityAuditLogger::class);
         self::assertInstanceOf(IdentityAuditLogger::class, $logger);
 
-        for ($attempt = 0; $attempt < 61; ++$attempt) {
-            $logger->record('account.authentication_failed');
-        }
-        $logger->record('account.authentication_succeeded');
+        $captured = PhpErrorLogCapture::capture(static function () use ($logger): void {
+            for ($attempt = 0; $attempt < 61; ++$attempt) {
+                $logger->record('account.authentication_failed');
+            }
+            $logger->record('account.authentication_succeeded');
+        });
 
+        self::assertStringContainsString('"event":"identity.audit.persistence_suppressed"', $captured['errorLog']);
         self::assertSame($failureCount + 60, $repository->count(['eventType' => 'account.authentication_failed']));
         self::assertSame($successCount + 1, $repository->count(['eventType' => 'account.authentication_succeeded']));
     }

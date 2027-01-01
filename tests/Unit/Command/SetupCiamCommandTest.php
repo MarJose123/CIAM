@@ -60,7 +60,7 @@ final class SetupCiamCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->projectDir = sys_get_temp_dir().'/setup-ciam-'.bin2hex(random_bytes(12));
+        $this->projectDir = dirname(__DIR__, 3).'/tmp/setup-ciam-'.bin2hex(random_bytes(12));
         $this->fakeBin = $this->projectDir.'/fake-bin';
         $this->dockerLog = $this->projectDir.'/docker.log';
         $this->originalPath = getenv('PATH');
@@ -140,6 +140,53 @@ final class SetupCiamCommandTest extends TestCase
         self::assertFileDoesNotExist($this->dockerLog);
     }
 
+    public function testLocalSetupRefusesAnExistingEnvironmentFileWithoutChangingIt(): void
+    {
+        $environment = "APP_ENV=dev\nAPP_SECRET=preserve-this-value\n";
+        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
+
+        $tester = $this->runCommand([], setupEnvironment: 'local');
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('.env.dev already exists', $tester->getDisplay());
+        self::assertStringContainsString('edit .env.dev manually', $tester->getDisplay());
+        self::assertSame($environment, file_get_contents($this->projectDir.'/.env.dev'));
+        self::assertFileDoesNotExist($this->projectDir.'/.vault.json');
+        self::assertDirectoryDoesNotExist($this->projectDir.'/docker');
+        self::assertFileDoesNotExist($this->dockerLog);
+    }
+
+    public function testExplicitNonInteractiveSetupRefusesAnExistingEnvironmentBeforeCheckingInteractivity(): void
+    {
+        $environment = "APP_ENV=dev\nAPP_SECRET=preserve-this-value\n";
+        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
+
+        $tester = $this->runCommand([], false, setupEnvironment: 'local');
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('.env.dev already exists', $tester->getDisplay());
+        self::assertStringContainsString('edit .env.dev manually', $tester->getDisplay());
+        self::assertStringNotContainsString('interactive terminal', $tester->getDisplay());
+        self::assertSame($environment, file_get_contents($this->projectDir.'/.env.dev'));
+        self::assertFileDoesNotExist($this->projectDir.'/.vault.json');
+        self::assertFileDoesNotExist($this->dockerLog);
+    }
+
+    public function testProductionSetupRefusesAnExistingEnvironmentFileWithoutChangingIt(): void
+    {
+        $environment = "APP_ENV=prod\nAPP_SECRET=preserve-this-value\n";
+        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.prod', $environment));
+
+        $tester = $this->runCommand([], setupEnvironment: 'prod');
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('.env.prod already exists', $tester->getDisplay());
+        self::assertStringContainsString('edit .env.prod manually', $tester->getDisplay());
+        self::assertSame($environment, file_get_contents($this->projectDir.'/.env.prod'));
+        self::assertFileDoesNotExist($this->projectDir.'/.vault.json');
+        self::assertFileDoesNotExist($this->dockerLog);
+    }
+
     public function testLocalSetupKeepsPolicyExamplePlaceholdersWithoutPrompting(): void
     {
         $this->writeLocalTemplate();
@@ -214,8 +261,10 @@ final class SetupCiamCommandTest extends TestCase
         $values = (new Dotenv())->parse($environment, '.env.dev');
         $vault = json_decode((string) file_get_contents($this->projectDir.'/.vault.json'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($vault);
+        $devVault = $vault['dev'] ?? null;
+        self::assertIsArray($devVault);
         foreach ($this->templateVariableNames($template) as $name) {
-            self::assertTrue(array_key_exists($name, $values) || isset($vault['dev'][$name]), $name);
+            self::assertTrue(array_key_exists($name, $values) || isset($devVault[$name]), $name);
         }
 
         $appSecret = $this->readVaultSecret('APP_SECRET');
@@ -233,7 +282,9 @@ final class SetupCiamCommandTest extends TestCase
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertStringContainsString('invalid', $tester->getDisplay());
         self::assertSame(2, substr_count($tester->getDisplay(), 'Enter required value for LOCAL_POLICY'));
-        self::assertStringContainsString('LOCAL_POLICY="configured local policy"', file_get_contents($this->projectDir.'/.env.dev'));
+        $environment = file_get_contents($this->projectDir.'/.env.dev');
+        self::assertIsString($environment);
+        self::assertStringContainsString('LOCAL_POLICY="configured local policy"', $environment);
     }
 
     public function testSetupFailsCleanlyWhenInputClosesAfterBlankRequiredValue(): void
@@ -292,8 +343,8 @@ final class SetupCiamCommandTest extends TestCase
             self::assertStringNotContainsString('Enter required value for '.$name, $tester->getDisplay());
         }
 
-        $privatePath = $this->projectDir.'/docker/local/keys/private.pem';
-        $publicPath = $this->projectDir.'/docker/local/keys/public.pem';
+        $privatePath = $this->projectDir.'/docker/dev/keys/private.pem';
+        $publicPath = $this->projectDir.'/docker/dev/keys/public.pem';
         $privatePem = file_get_contents($privatePath);
         $publicPem = file_get_contents($publicPath);
         self::assertIsString($privatePem);
@@ -310,19 +361,20 @@ final class SetupCiamCommandTest extends TestCase
         }
 
         self::assertSame(0600, fileperms($this->projectDir.'/.env.dev') & 0777);
-        self::assertSame(0700, fileperms($this->projectDir.'/docker/local/keys') & 0777);
+        self::assertSame(0700, fileperms($this->projectDir.'/docker/dev/keys') & 0777);
         self::assertSame(0600, fileperms($privatePath) & 0777);
         self::assertSame(0644, fileperms($publicPath) & 0777);
         self::assertSame([], glob($this->projectDir.'/.env.dev.*.tmp'));
-        self::assertSame([], glob($this->projectDir.'/docker/local/keys/.*.tmp'));
+        self::assertSame([], glob($this->projectDir.'/docker/dev/keys/.*.tmp'));
 
         $commands = file_get_contents($this->dockerLog);
         self::assertIsString($commands);
         self::assertStringContainsString('compose --env-file .env.dev', $commands);
         self::assertStringContainsString('up --detach --wait database mailer redis', $commands);
-        self::assertStringNotContainsString('.env.local', $commands);
         self::assertCount(3, explode(PHP_EOL, trim($commands)));
-        self::assertStringNotContainsString($value, $commands);
+        foreach ([$appSecret, $mfaKey, $oauthKey, $passphrase, $sessionKey, $privatePem, $value] as $secret) {
+            self::assertStringNotContainsString($secret, $commands);
+        }
         $display = $tester->getDisplay();
         $valuePromptPosition = strpos($display, 'Enter required value for LOCAL_POLICY');
         $reviewPosition = strpos($display, 'Review the current values below.');
@@ -338,22 +390,22 @@ final class SetupCiamCommandTest extends TestCase
     public function testLocalSetupCanOverwriteExistingSigningKeys(): void
     {
         $this->writeLocalTemplate();
-        self::assertNotFalse(mkdir($this->projectDir.'/docker/local/keys', 0700, true));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/local/keys/private.pem', 'existing private key'));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/local/keys/public.pem', 'existing public key'));
+        self::assertNotFalse(mkdir($this->projectDir.'/docker/dev/keys', 0700, true));
+        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/dev/keys/private.pem', 'existing private key'));
+        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/dev/keys/public.pem', 'existing public key'));
 
         $tester = $this->runCommand(['local', 'yes', 'configured local policy', 'no']);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertStringContainsString('Force-overwrite them?', $tester->getDisplay());
         self::assertStringContainsString('Start the local Docker support services now?', $tester->getDisplay());
-        self::assertNotSame('existing private key', file_get_contents($this->projectDir.'/docker/local/keys/private.pem'));
-        self::assertNotSame('existing public key', file_get_contents($this->projectDir.'/docker/local/keys/public.pem'));
+        self::assertNotSame('existing private key', file_get_contents($this->projectDir.'/docker/dev/keys/private.pem'));
+        self::assertNotSame('existing public key', file_get_contents($this->projectDir.'/docker/dev/keys/public.pem'));
         self::assertFileExists($this->projectDir.'/.env.dev');
         self::assertFileDoesNotExist($this->dockerLog);
-        self::assertSame(0600, fileperms($this->projectDir.'/docker/local/keys/private.pem') & 0777);
-        self::assertSame(0644, fileperms($this->projectDir.'/docker/local/keys/public.pem') & 0777);
-        self::assertSame([], glob($this->projectDir.'/docker/local/keys/.*.tmp'));
+        self::assertSame(0600, fileperms($this->projectDir.'/docker/dev/keys/private.pem') & 0777);
+        self::assertSame(0644, fileperms($this->projectDir.'/docker/dev/keys/public.pem') & 0777);
+        self::assertSame([], glob($this->projectDir.'/docker/dev/keys/.*.tmp'));
     }
 
     public function testLocalSetupCanSkipExistingSigningKeysAndContinueSetup(): void
@@ -369,7 +421,7 @@ final class SetupCiamCommandTest extends TestCase
         $databasePassword = 'local-database-password';
         $redisPassword = 'local-redis-password';
         [$privatePem, $publicPem] = $this->createSigningKeyPair($passphrase);
-        $keyDirectory = $this->projectDir.'/docker/local/keys';
+        $keyDirectory = $this->projectDir.'/docker/dev/keys';
         self::assertNotFalse(mkdir($keyDirectory, 0700, true));
         self::assertNotFalse(file_put_contents($keyDirectory.'/private.pem', $privatePem));
         self::assertNotFalse(file_put_contents($keyDirectory.'/public.pem', $publicPem));
@@ -422,164 +474,6 @@ final class SetupCiamCommandTest extends TestCase
         self::assertFileExists($this->dockerLog);
     }
 
-    public function testLocalSetupGeneratesUnresolvedSecretsInExistingEnvironmentWithoutOverwritingConfiguredSecrets(): void
-    {
-        $this->writeLocalTemplate();
-        $passphrase = 'preserved-local-key-passphrase';
-        [$privatePem, $publicPem] = $this->createSigningKeyPair($passphrase);
-        $keyDirectory = $this->projectDir.'/docker/local/keys';
-        self::assertNotFalse(mkdir($keyDirectory, 0700, true));
-        self::assertNotFalse(file_put_contents($keyDirectory.'/private.pem', $privatePem));
-        self::assertNotFalse(file_put_contents($keyDirectory.'/public.pem', $publicPem));
-        $environment = "APP_ENV=dev\nAPP_DEBUG=1\nAPP_SECRET=preserved-app-secret\nACCOUNT_SESSION_HMAC_KEYS=generate-with-app-setup\nDATABASE_URL=postgresql://app:database-secret@database:5432/identity?serverVersion=16&charset=utf8\nIDP_MFA_ENCRYPTION_KEY=generate-with-Defuse-PHP-Encryption\nMAILER_DSN=smtp://mailer:1025\nOAUTH_ENCRYPTION_KEY=generate-with-openssl-rand-hex-16\nOAUTH_PASSPHRASE={$passphrase}\nPOSTGRES_PASSWORD=database-secret\nREDIS_PASSWORD=redis-secret\nOAUTH_PRIVATE_KEY=docker/local/keys/private.pem\nOAUTH_PUBLIC_KEY=docker/local/keys/public.pem\nLOCAL_POLICY=<approved-policy>\n";
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
-
-        $tester = $this->runCommand(['no', 'configured local policy', 'no'], setupEnvironment: 'local');
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        foreach (['ACCOUNT_SESSION_HMAC_KEYS', 'IDP_MFA_ENCRYPTION_KEY', 'OAUTH_ENCRYPTION_KEY', 'OAUTH_PASSPHRASE'] as $name) {
-            self::assertStringNotContainsString('Enter required value for '.$name, $tester->getDisplay());
-        }
-        self::assertSame('preserved-app-secret', $this->readVaultSecret('APP_SECRET'));
-        self::assertSame($passphrase, $this->readVaultSecret('OAUTH_PASSPHRASE'));
-        $sessionKeys = json_decode($this->readVaultSecret('ACCOUNT_SESSION_HMAC_KEYS'), true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($sessionKeys);
-        self::assertIsString($sessionKeys['v1'] ?? null);
-        $sessionKey = base64_decode($sessionKeys['v1'], true);
-        self::assertIsString($sessionKey);
-        self::assertSame(32, strlen($sessionKey));
-        self::assertInstanceOf(Key::class, Key::loadFromAsciiSafeString($this->readVaultSecret('IDP_MFA_ENCRYPTION_KEY')));
-        self::assertMatchesRegularExpression('/\A[a-f0-9]{32}\z/', $this->readVaultSecret('OAUTH_ENCRYPTION_KEY'));
-        self::assertSame($privatePem, file_get_contents($keyDirectory.'/private.pem'));
-        self::assertSame($publicPem, file_get_contents($keyDirectory.'/public.pem'));
-        self::assertStringNotContainsString('preserved-app-secret', $tester->getDisplay());
-        self::assertStringNotContainsString($passphrase, $tester->getDisplay());
-    }
-
-    public function testLocalSetupGeneratesSigningKeysWhenExistingEnvironmentHasNoOAuthKeyConfiguration(): void
-    {
-        $this->writeLocalTemplate();
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', "APP_ENV=dev\nAPP_DEBUG=1\n"));
-
-        $databasePassword = 'local-database-password';
-        $redisPassword = 'local-redis-password';
-        $tester = $this->runCommand([
-            sprintf('postgresql://app:%s@database:5432/identity?serverVersion=16&charset=utf8', $databasePassword),
-            $databasePassword,
-            $redisPassword,
-            'configured local policy',
-            ...$this->optionalPromptResponses(),
-            'no',
-        ], setupEnvironment: 'local');
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertStringNotContainsString('Force-overwrite them?', $tester->getDisplay());
-        $environment = file_get_contents($this->projectDir.'/.env.dev');
-        self::assertIsString($environment);
-        $values = (new Dotenv())->parse($environment, '.env.dev');
-        self::assertSame('docker/local/keys/private.pem', $values['OAUTH_PRIVATE_KEY'] ?? null);
-        self::assertSame('docker/local/keys/public.pem', $values['OAUTH_PUBLIC_KEY'] ?? null);
-        self::assertArrayNotHasKey('OAUTH_PASSPHRASE', $values);
-
-        $passphrase = $this->readVaultSecret('OAUTH_PASSPHRASE');
-        self::assertMatchesRegularExpression('/\A[a-f0-9]{64}\z/', $passphrase);
-        $privatePem = file_get_contents($this->projectDir.'/docker/local/keys/private.pem');
-        $publicPem = file_get_contents($this->projectDir.'/docker/local/keys/public.pem');
-        self::assertIsString($privatePem);
-        self::assertIsString($publicPem);
-        $privateKey = openssl_pkey_get_private($privatePem, $passphrase);
-        self::assertInstanceOf(\OpenSSLAsymmetricKey::class, $privateKey);
-        $details = openssl_pkey_get_details($privateKey);
-        self::assertIsArray($details);
-        self::assertSame($publicPem, $details['key'] ?? null);
-        self::assertSame(0700, fileperms($this->projectDir.'/docker/local/keys') & 0777);
-        self::assertSame(0600, fileperms($this->projectDir.'/docker/local/keys/private.pem') & 0777);
-        self::assertSame(0644, fileperms($this->projectDir.'/docker/local/keys/public.pem') & 0777);
-        self::assertStringNotContainsString($passphrase, $tester->getDisplay());
-        self::assertFileDoesNotExist($this->dockerLog);
-    }
-
-    public function testLocalSetupRestoresMissingOAuthKeyPathsWithoutOverwritingExistingKeys(): void
-    {
-        $this->writeLocalTemplate();
-        $passphrase = 'preserved-local-key-passphrase';
-        [$privatePem, $publicPem] = $this->createSigningKeyPair($passphrase);
-        $keyDirectory = $this->projectDir.'/docker/local/keys';
-        self::assertNotFalse(mkdir($keyDirectory, 0700, true));
-        self::assertNotFalse(file_put_contents($keyDirectory.'/private.pem', $privatePem));
-        self::assertNotFalse(file_put_contents($keyDirectory.'/public.pem', $publicPem));
-        $environment = "APP_ENV=dev\nAPP_DEBUG=1\nAPP_SECRET=preserved-app-secret\nACCOUNT_SESSION_HMAC_KEYS=generate-with-app-setup\nDATABASE_URL=postgresql://app:database-secret@database:5432/identity?serverVersion=16&charset=utf8\nIDP_MFA_ENCRYPTION_KEY=generate-with-Defuse-PHP-Encryption\nMAILER_DSN=smtp://mailer:1025\nOAUTH_ENCRYPTION_KEY=generate-with-openssl-rand-hex-16\nOAUTH_PASSPHRASE={$passphrase}\nPOSTGRES_PASSWORD=database-secret\nREDIS_PASSWORD=redis-secret\nLOCAL_POLICY=<approved-policy>\n";
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
-
-        $tester = $this->runCommand(['no', 'configured local policy', ...$this->optionalPromptResponses(), 'no'], setupEnvironment: 'local');
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertStringContainsString('Force-overwrite them?', $tester->getDisplay());
-        self::assertSame($privatePem, file_get_contents($keyDirectory.'/private.pem'));
-        self::assertSame($publicPem, file_get_contents($keyDirectory.'/public.pem'));
-        $environment = file_get_contents($this->projectDir.'/.env.dev');
-        self::assertIsString($environment);
-        $values = (new Dotenv())->parse($environment, '.env.dev');
-        self::assertSame('docker/local/keys/private.pem', $values['OAUTH_PRIVATE_KEY'] ?? null);
-        self::assertSame('docker/local/keys/public.pem', $values['OAUTH_PUBLIC_KEY'] ?? null);
-        self::assertSame($passphrase, $this->readVaultSecret('OAUTH_PASSPHRASE'));
-        self::assertArrayNotHasKey('OAUTH_PASSPHRASE', $values);
-        self::assertFileDoesNotExist($this->dockerLog);
-    }
-
-    public function testNullAppSecretInExistingEnvironmentIsGeneratedInsteadOfPrompted(): void
-    {
-        $this->writeLocalTemplate($this->optionalEnvironmentValues());
-        $passphrase = 'existing-local-key-passphrase';
-        [$privatePem, $publicPem] = $this->createSigningKeyPair($passphrase);
-        $keyDirectory = $this->projectDir.'/docker/local/keys';
-        self::assertNotFalse(mkdir($keyDirectory, 0700, true));
-        self::assertNotFalse(file_put_contents($keyDirectory.'/private.pem', $privatePem));
-        self::assertNotFalse(file_put_contents($keyDirectory.'/public.pem', $publicPem));
-        $environment = "APP_ENV=dev\nAPP_DEBUG=1\nAPP_SECRET=null\nACCOUNT_SESSION_HMAC_KEYS={\"v1\":\"a2V5\"}\nDATABASE_URL=postgresql://app:database-secret@database:5432/identity?serverVersion=16&charset=utf8\nIDP_MFA_ENCRYPTION_KEY=existing-mfa-key\nMAILER_DSN=smtp://mailer:1025\nOAUTH_ENCRYPTION_KEY=existing-oauth-key\nOAUTH_PASSPHRASE={$passphrase}\nPOSTGRES_PASSWORD=database-secret\nREDIS_PASSWORD=redis-secret\nOAUTH_PRIVATE_KEY=docker/local/keys/private.pem\nOAUTH_PUBLIC_KEY=docker/local/keys/public.pem\nIDENTITY_TERMS_POLICY_URL=https://example.invalid/terms\nIDENTITY_PRIVACY_POLICY_URL=https://example.invalid/privacy\nLOCAL_POLICY=existing-policy\nLOCAL_DEFAULT=template-default\n";
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
-
-        $tester = $this->runCommand(['local', 'no', 'yes', ...$this->optionalPromptResponses(), 'no']);
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertStringNotContainsString('Enter required value for APP_SECRET', $tester->getDisplay());
-        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $this->readVaultSecret('APP_SECRET'));
-        self::assertStringNotContainsString('APP_SECRET=', (string) file_get_contents($this->projectDir.'/.env.dev'));
-        self::assertSame($privatePem, file_get_contents($keyDirectory.'/private.pem'));
-        self::assertSame($publicPem, file_get_contents($keyDirectory.'/public.pem'));
-    }
-
-    public function testLocalSetupCanRegenerateKeysForExistingEnvironment(): void
-    {
-        $this->writeLocalTemplate();
-        $passphrase = 'old-local-key-passphrase';
-        [$privatePem, $publicPem] = $this->createSigningKeyPair($passphrase);
-        $keyDirectory = $this->projectDir.'/docker/local/keys';
-        self::assertNotFalse(mkdir($keyDirectory, 0700, true));
-        self::assertNotFalse(file_put_contents($keyDirectory.'/private.pem', $privatePem));
-        self::assertNotFalse(file_put_contents($keyDirectory.'/public.pem', $publicPem));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', "APP_ENV=dev\nAPP_SECRET=existing-secret\nACCOUNT_SESSION_HMAC_KEYS={\"v1\":\"a2V5\"}\nDATABASE_URL=postgresql://app:database-secret@database:5432/identity?serverVersion=16&charset=utf8\nIDP_MFA_ENCRYPTION_KEY=existing-mfa-key\nMAILER_DSN=smtp://mailer:1025\nOAUTH_ENCRYPTION_KEY=existing-oauth-key\nOAUTH_PASSPHRASE={$passphrase}\nPOSTGRES_PASSWORD=database-secret\nREDIS_PASSWORD=redis-secret\nOAUTH_PRIVATE_KEY=docker/local/keys/private.pem\nOAUTH_PUBLIC_KEY=docker/local/keys/public.pem\nIDENTITY_TERMS_POLICY_URL=https://example.invalid/terms\nLOCAL_POLICY=existing-policy\n"));
-
-        $tester = $this->runCommand(['local', 'yes', ...$this->optionalPromptResponses(), 'no']);
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertStringContainsString('Force-overwrite them?', $tester->getDisplay());
-        self::assertStringContainsString('Start the local Docker support services now?', $tester->getDisplay());
-        self::assertNotSame($privatePem, file_get_contents($keyDirectory.'/private.pem'));
-        self::assertNotSame($publicPem, file_get_contents($keyDirectory.'/public.pem'));
-        $environment = file_get_contents($this->projectDir.'/.env.dev');
-        self::assertIsString($environment);
-        $values = (new Dotenv())->parse($environment, '.env.dev');
-        self::assertNotSame($passphrase, $this->readVaultSecret('OAUTH_PASSPHRASE'));
-        $newPrivatePem = file_get_contents($keyDirectory.'/private.pem');
-        self::assertIsString($newPrivatePem);
-        $newPrivateKey = openssl_pkey_get_private($newPrivatePem, $this->readVaultSecret('OAUTH_PASSPHRASE'));
-        self::assertInstanceOf(\OpenSSLAsymmetricKey::class, $newPrivateKey);
-        $newKeyDetails = openssl_pkey_get_details($newPrivateKey);
-        self::assertSame(file_get_contents($keyDirectory.'/public.pem'), $newKeyDetails['key'] ?? null);
-        self::assertFileDoesNotExist($this->dockerLog);
-    }
-
     public function testLocalDockerFailureReportsOnlyTheExitCodeAndSuppressesOutput(): void
     {
         $this->writeLocalTemplate();
@@ -612,15 +506,15 @@ final class SetupCiamCommandTest extends TestCase
         $environment = "EXISTING_LOCAL_ENVIRONMENT=keep-me\n";
         $privateKey = "EXISTING_PRIVATE_KEY=keep-me\n";
         self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
-        self::assertNotFalse(mkdir($this->projectDir.'/docker/local/keys', 0700, true));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/local/keys/private.pem', $privateKey));
+        self::assertNotFalse(mkdir($this->projectDir.'/docker/dev/keys', 0700, true));
+        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/dev/keys/private.pem', $privateKey));
 
         $tester = $this->runCommand(['local'], environment: 'prod');
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
         self::assertSame($environment, file_get_contents($this->projectDir.'/.env.dev'));
-        self::assertSame($privateKey, file_get_contents($this->projectDir.'/docker/local/keys/private.pem'));
-        self::assertFileDoesNotExist($this->projectDir.'/docker/local/keys/public.pem');
+        self::assertSame($privateKey, file_get_contents($this->projectDir.'/docker/dev/keys/private.pem'));
+        self::assertFileDoesNotExist($this->projectDir.'/docker/dev/keys/public.pem');
         self::assertFileDoesNotExist($this->dockerLog);
     }
 
@@ -635,139 +529,6 @@ final class SetupCiamCommandTest extends TestCase
         self::assertStringContainsString('Unable to initialize the local environment safely.', $tester->getDisplay());
         self::assertFileDoesNotExist($this->projectDir.'/.env.dev');
         self::assertDirectoryDoesNotExist($this->projectDir.'/docker');
-    }
-
-    public function testLocalSetupPreservesExistingEnvironmentAndKeys(): void
-    {
-        $this->writeLocalTemplate();
-        $passphrase = 'preserve-passphrase';
-        [$existingPrivateKey, $existingPublicKey] = $this->createSigningKeyPair($passphrase);
-        $existing = "APP_SECRET=preserve-me\nACCOUNT_SESSION_HMAC_KEYS='{\"v1\":\"a2V5\"}'\nDATABASE_URL=postgresql://app:database-secret@database:5432/identity?serverVersion=16&charset=utf8\nPOSTGRES_PASSWORD=database-secret\nREDIS_PASSWORD=redis-secret\nIDP_MFA_ENCRYPTION_KEY=preserve-mfa-key\nMAILER_DSN=smtp://mailer:1025\nOAUTH_ENCRYPTION_KEY=preserve-oauth-key\nOAUTH_PASSPHRASE={$passphrase}\nOAUTH_PRIVATE_KEY=docker/local/keys/private.pem\nOAUTH_PUBLIC_KEY=docker/local/keys/public.pem\nLOCAL_POLICY=<approved-policy>\n";
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $existing));
-        self::assertNotFalse(mkdir($this->projectDir.'/docker/local/keys', 0700, true));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/local/keys/private.pem', $existingPrivateKey));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/local/keys/public.pem', $existingPublicKey));
-
-        $tester = $this->runCommand(['local', 'no', 'existing-policy', 'yes']);
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        $contents = file_get_contents($this->projectDir.'/.env.dev');
-        self::assertIsString($contents);
-        $values = (new Dotenv())->parse($contents, '.env.dev');
-        foreach (['APP_SECRET', 'ACCOUNT_SESSION_HMAC_KEYS', 'DATABASE_URL', 'IDP_MFA_ENCRYPTION_KEY', 'MAILER_DSN', 'OAUTH_ENCRYPTION_KEY', 'OAUTH_PASSPHRASE', 'POSTGRES_PASSWORD', 'REDIS_PASSWORD'] as $name) {
-            self::assertArrayNotHasKey($name, $values);
-            self::assertNotSame('', $this->readVaultSecret($name));
-        }
-        self::assertSame('preserve-me', $this->readVaultSecret('APP_SECRET'));
-        self::assertSame('{"v1":"a2V5"}', $this->readVaultSecret('ACCOUNT_SESSION_HMAC_KEYS'));
-        self::assertSame('preserve-mfa-key', $this->readVaultSecret('IDP_MFA_ENCRYPTION_KEY'));
-        self::assertSame('preserve-oauth-key', $this->readVaultSecret('OAUTH_ENCRYPTION_KEY'));
-        self::assertSame($passphrase, $this->readVaultSecret('OAUTH_PASSPHRASE'));
-        self::assertSame('existing-policy', $values['LOCAL_POLICY']);
-        self::assertSame('dev', $values['APP_ENV']);
-        self::assertSame(0600, fileperms($this->projectDir.'/.env.dev') & 0777);
-        self::assertSame($existingPrivateKey, file_get_contents($this->projectDir.'/docker/local/keys/private.pem'));
-        self::assertSame($existingPublicKey, file_get_contents($this->projectDir.'/docker/local/keys/public.pem'));
-
-        $display = $tester->getDisplay();
-        $valuePromptPosition = strpos($display, 'Enter required value for LOCAL_POLICY');
-        $reviewPosition = strpos($display, 'Review the current values below.');
-        $dockerPromptPosition = strpos($display, 'Start the local Docker support services now?');
-        self::assertIsInt($valuePromptPosition);
-        self::assertIsInt($reviewPosition);
-        self::assertIsInt($dockerPromptPosition);
-        self::assertLessThan($dockerPromptPosition, $valuePromptPosition);
-        self::assertLessThan($dockerPromptPosition, $reviewPosition);
-
-        $commands = file_get_contents($this->dockerLog);
-        self::assertIsString($commands);
-        self::assertStringContainsString('compose --env-file .env.dev', $commands);
-    }
-
-    public function testLocalPromptsOptionalValuesAndKeepsExistingValuesWhenLeftBlank(): void
-    {
-        $optionalValues = $this->optionalEnvironmentValues();
-        $this->writeLocalTemplate($optionalValues);
-        $passphrase = 'existing-passphrase';
-        [$privatePem, $publicPem] = $this->createSigningKeyPair($passphrase);
-        $environment = "APP_SECRET=existing-secret\nACCOUNT_SESSION_HMAC_KEYS={\"v1\":\"a2V5\"}\nDATABASE_URL=postgresql://app:database-secret@database:5432/identity?serverVersion=16&charset=utf8\nPOSTGRES_PASSWORD=database-secret\nREDIS_PASSWORD=redis-secret\nIDP_MFA_ENCRYPTION_KEY=existing-mfa-key\nMAILER_DSN=smtp://mailer:1025\nOAUTH_ENCRYPTION_KEY=existing-oauth-key\nOAUTH_PASSPHRASE={$passphrase}\nOAUTH_PRIVATE_KEY=docker/local/keys/private.pem\nOAUTH_PUBLIC_KEY=docker/local/keys/public.pem\nLOCAL_POLICY=existing-policy\nGEOIP_COUNTRY_DATABASE_PATH=existing-country.mmdb\nGEOIP_IPINFO_TOKEN=existing-ipinfo-token\nSOCIAL_GOOGLE_ENABLED=1\n";
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
-        self::assertNotFalse(mkdir($this->projectDir.'/docker/local/keys', 0700, true));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/local/keys/private.pem', $privatePem));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/local/keys/public.pem', $publicPem));
-        $dataCenter = 'west-"shared"\\$region';
-
-        $tester = $this->runCommand(['local', 'no', 'yes', ...$this->optionalPromptResponses(['ACCOUNT_PORTAL_DATA_CENTER' => $dataCenter]), 'no']);
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        $contents = file_get_contents($this->projectDir.'/.env.dev');
-        self::assertIsString($contents);
-        $values = (new Dotenv())->parse($contents, '.env.dev');
-        $optionalValues['GEOIP_COUNTRY_DATABASE_PATH'] = 'existing-country.mmdb';
-        self::assertSame('existing-ipinfo-token', $this->readVaultSecret('GEOIP_IPINFO_TOKEN'));
-        $optionalValues['SOCIAL_GOOGLE_ENABLED'] = '1';
-        $optionalValues['ACCOUNT_PORTAL_DATA_CENTER'] = $dataCenter;
-        foreach ($optionalValues as $name => $value) {
-            if ($name !== 'GEOIP_IPINFO_TOKEN') {
-                self::assertSame($value, $values[$name] ?? null, $name);
-            }
-            self::assertStringContainsString('Enter optional value for '.$name, $tester->getDisplay());
-        }
-        self::assertStringContainsString('GEOIP_IPINFO_TOKEN (input hidden)', $tester->getDisplay());
-        self::assertStringNotContainsString('existing-ipinfo-token', $tester->getDisplay());
-        self::assertSame(0600, fileperms($this->projectDir.'/.env.dev') & 0777);
-        self::assertFileDoesNotExist($this->dockerLog);
-    }
-
-    public function testLocalSetupRejectsExistingSigningKeysWithoutTheirOAuthPassphrase(): void
-    {
-        $this->writeLocalTemplate();
-        $environment = "APP_SECRET=preserve-me\n";
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
-        self::assertNotFalse(mkdir($this->projectDir.'/docker/local/keys', 0700, true));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/local/keys/private.pem', 'existing private key'));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/local/keys/public.pem', 'existing public key'));
-
-        $tester = $this->runCommand(['local', 'no']);
-
-        self::assertSame(Command::FAILURE, $tester->getStatusCode());
-        self::assertStringContainsString('missing its generated OAuth key configuration', $tester->getDisplay());
-        $environmentAfterSetup = file_get_contents($this->projectDir.'/.env.dev');
-        self::assertIsString($environmentAfterSetup);
-        $values = (new Dotenv())->parse($environmentAfterSetup, '.env.dev');
-        self::assertSame('replace-with-openssl-rand-hex-32', $values['APP_SECRET'] ?? null);
-        self::assertSame('docker/local/keys/private.pem', $values['OAUTH_PRIVATE_KEY'] ?? null);
-        self::assertSame('docker/local/keys/public.pem', $values['OAUTH_PUBLIC_KEY'] ?? null);
-        self::assertSame('generate-with-app-setup', $values['OAUTH_PASSPHRASE'] ?? null);
-        self::assertSame('preserve-me', $this->readVaultSecret('APP_SECRET'));
-        self::assertSame('existing private key', file_get_contents($this->projectDir.'/docker/local/keys/private.pem'));
-        self::assertSame('existing public key', file_get_contents($this->projectDir.'/docker/local/keys/public.pem'));
-        self::assertFileDoesNotExist($this->dockerLog);
-    }
-
-    public function testLocalSetupFailsWhenExistingEnvironmentIsMissingAnOAuthKeyFile(): void
-    {
-        $this->writeLocalTemplate();
-        $environment = "OAUTH_PASSPHRASE=existing-passphrase\nOAUTH_PRIVATE_KEY=docker/local/keys/private.pem\nOAUTH_PUBLIC_KEY=docker/local/keys/public.pem\n";
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.dev', $environment));
-        self::assertNotFalse(mkdir($this->projectDir.'/docker/local/keys', 0700, true));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/docker/local/keys/private.pem', 'existing private key'));
-
-        $tester = $this->runCommand(['local', 'no']);
-
-        self::assertSame(Command::FAILURE, $tester->getStatusCode());
-        self::assertStringContainsString('missing its generated OAuth key configuration', $tester->getDisplay());
-        self::assertStringContainsString('public.pem', $tester->getDisplay());
-        $environmentAfterSetup = file_get_contents($this->projectDir.'/.env.dev');
-        self::assertIsString($environmentAfterSetup);
-        $values = (new Dotenv())->parse($environmentAfterSetup, '.env.dev');
-        self::assertSame('generate-with-app-setup', $values['OAUTH_PASSPHRASE'] ?? null);
-        self::assertSame('existing-passphrase', $this->readVaultSecret('OAUTH_PASSPHRASE'));
-        self::assertSame('docker/local/keys/private.pem', $values['OAUTH_PRIVATE_KEY']);
-        self::assertSame('docker/local/keys/public.pem', $values['OAUTH_PUBLIC_KEY']);
-        self::assertSame('existing private key', file_get_contents($this->projectDir.'/docker/local/keys/private.pem'));
-        self::assertFileDoesNotExist($this->projectDir.'/docker/local/keys/public.pem');
-        self::assertFileDoesNotExist($this->dockerLog);
     }
 
     public function testLocalSetupRejectsSymlinkedKeyDirectoryBeforeRunningDocker(): void
@@ -984,6 +745,8 @@ final class SetupCiamCommandTest extends TestCase
 
         $commands = file_get_contents($this->dockerLog);
         self::assertIsString($commands);
+        self::assertStringContainsString('compose --env-file '.$this->projectDir.'/.env.prod', $commands);
+        self::assertStringContainsString('-f docker/prod/compose.yaml', $commands);
         self::assertStringNotContainsString($secret, $commands);
     }
 
@@ -1095,11 +858,15 @@ final class SetupCiamCommandTest extends TestCase
         self::assertSame(0600, fileperms($this->projectDir.'/.env.prod') & 0777);
         self::assertFileDoesNotExist($this->dockerLog);
 
-        $tester = $this->runCommand(['prod', 'yes', ...$this->optionalPromptResponses(), 'no']);
+        $tester = $this->runCommand([], setupEnvironment: 'prod');
 
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('.env.prod already exists', $tester->getDisplay());
+        self::assertStringContainsString('edit .env.prod manually', $tester->getDisplay());
+        self::assertSame($contents, file_get_contents($this->projectDir.'/.env.prod'));
         self::assertSame($secret, $this->readVaultSecret('SOCIAL_GOOGLE_CLIENT_SECRET', 'prod'));
         self::assertStringNotContainsString($secret, $tester->getDisplay());
+        self::assertFileDoesNotExist($this->dockerLog);
     }
 
     public function testProductionSetupPresentsEveryTemplateVariableWithoutExposingSecrets(): void
@@ -1120,38 +887,6 @@ final class SetupCiamCommandTest extends TestCase
         self::assertFileDoesNotExist($this->dockerLog);
     }
 
-    public function testProductionPreservesExistingValuesAndSkipsDockerWhenNotConfirmed(): void
-    {
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.prod.example', "APP_ENV=prod\nAPP_SECRET=<inject-from-secret-manager>\nPUBLIC_LABEL=<public-label>\nWEBAUTHN_RP_ID=<rp-id>\n"));
-        self::assertNotFalse(file_put_contents($this->projectDir.'/.env.prod', "APP_SECRET=existing-secret\nPUBLIC_LABEL=<public-label>\n"));
-
-        $tester = $this->runCommand(['prod', 'configured label', 'configured-rp-id', 'no']);
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertSame('existing-secret', $this->readVaultSecret('APP_SECRET', 'prod'));
-        self::assertSame("PUBLIC_LABEL=\"configured label\"\nAPP_ENV=prod\nWEBAUTHN_RP_ID=\"configured-rp-id\"\n", file_get_contents($this->projectDir.'/.env.prod'));
-        self::assertSame(0600, fileperms($this->projectDir.'/.env.prod') & 0777);
-        self::assertFileDoesNotExist($this->dockerLog);
-
-        $display = $tester->getDisplay();
-        $valuePromptPosition = strpos($display, 'Enter required value for PUBLIC_LABEL');
-        $optionalPromptPosition = strpos($display, 'Enter optional value for WEBAUTHN_RP_ID');
-        $reviewPosition = strpos($display, 'Review the current values below.');
-        $dockerPromptPosition = strpos($display, 'Validate and build the production Docker image now?');
-        self::assertIsInt($valuePromptPosition);
-        self::assertIsInt($optionalPromptPosition);
-        self::assertIsInt($reviewPosition);
-        self::assertIsInt($dockerPromptPosition);
-        self::assertLessThan($reviewPosition, $valuePromptPosition);
-        self::assertLessThan($reviewPosition, $optionalPromptPosition);
-        self::assertLessThan($dockerPromptPosition, $reviewPosition);
-        self::assertStringContainsString('configured label', $display);
-        self::assertStringContainsString('configured-rp-id', $display);
-        self::assertStringNotContainsString('<public-label>', $display);
-        self::assertStringNotContainsString('<rp-id>', $display);
-        self::assertStringNotContainsString('existing-secret', $display);
-    }
-
     public function testProductionRejectsSymlinkEnvironmentFileBeforeCompose(): void
     {
         self::assertNotFalse(file_put_contents($this->projectDir.'/.env.prod.example', "APP_ENV=prod\n"));
@@ -1160,7 +895,8 @@ final class SetupCiamCommandTest extends TestCase
         $tester = $this->runCommand(['prod']);
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
-        self::assertStringContainsString('.env.prod must be a regular file, not a symlink.', $tester->getDisplay());
+        self::assertStringContainsString('.env.prod already exists', $tester->getDisplay());
+        self::assertStringContainsString('edit .env.prod manually', $tester->getDisplay());
         self::assertTrue(is_link($this->projectDir.'/.env.prod'));
         self::assertFileDoesNotExist($this->dockerLog);
     }
@@ -1247,15 +983,18 @@ PHP;
         self::assertIsString($contents);
         $vault = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($vault);
-        self::assertIsString($vault[$environment][$name] ?? null);
+        $environmentVault = $vault[$environment] ?? null;
+        self::assertIsArray($environmentVault);
+        $encodedSecret = $environmentVault[$name] ?? null;
+        self::assertIsString($encodedSecret);
 
-        return (string) base64_decode($vault[$environment][$name], true);
+        return (string) base64_decode($encodedSecret, true);
     }
 
     /** @param array<string, string> $optionalValues */
     private function writeLocalTemplate(array $optionalValues = []): void
     {
-        $template = "APP_ENV=dev\nAPP_DEBUG=1\nAPP_SECRET=replace-with-openssl-rand-hex-32\nACCOUNT_SESSION_HMAC_KEYS=generate-with-app-setup\nDATABASE_URL=generate-with-app-setup\nIDP_MFA_ENCRYPTION_KEY=generate-with-Defuse-PHP-Encryption\nMAILER_DSN=smtp://mailer:1025\nOAUTH_ENCRYPTION_KEY=generate-with-openssl-rand-hex-16\nOAUTH_PASSPHRASE=generate-with-app-setup\nPOSTGRES_PASSWORD=generate-with-app-setup\nREDIS_PASSWORD=generate-with-app-setup\nOAUTH_PRIVATE_KEY=docker/local/keys/private.pem\nOAUTH_PUBLIC_KEY=docker/local/keys/public.pem\nIDENTITY_TERMS_POLICY_URL=https://example.invalid/terms\nIDENTITY_PRIVACY_POLICY_URL=https://example.invalid/privacy\nLOCAL_POLICY=<approved-policy>\nLOCAL_DEFAULT=template-default\n";
+        $template = "APP_ENV=dev\nAPP_DEBUG=1\nAPP_SECRET=replace-with-openssl-rand-hex-32\nACCOUNT_SESSION_HMAC_KEYS=generate-with-app-setup\nDATABASE_URL=generate-with-app-setup\nIDP_MFA_ENCRYPTION_KEY=generate-with-Defuse-PHP-Encryption\nMAILER_DSN=smtp://mailer:1025\nOAUTH_ENCRYPTION_KEY=generate-with-openssl-rand-hex-16\nOAUTH_PASSPHRASE=generate-with-app-setup\nPOSTGRES_PASSWORD=generate-with-app-setup\nREDIS_PASSWORD=generate-with-app-setup\nOAUTH_PRIVATE_KEY=docker/dev/keys/private.pem\nOAUTH_PUBLIC_KEY=docker/dev/keys/public.pem\nIDENTITY_TERMS_POLICY_URL=https://example.invalid/terms\nIDENTITY_PRIVACY_POLICY_URL=https://example.invalid/privacy\nLOCAL_POLICY=<approved-policy>\nLOCAL_DEFAULT=template-default\n";
         foreach ($optionalValues as $name => $value) {
             $template .= $name.'='.$value.PHP_EOL;
         }

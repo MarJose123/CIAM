@@ -2,7 +2,7 @@ name: centralized-identity-production
 
 x-production-build: &production-build
   context: ../..
-  dockerfile: docker/production/Dockerfile
+  dockerfile: docker/prod/Dockerfile
 
 x-app-environment: &app-environment
   APP_ENV: prod
@@ -98,6 +98,34 @@ services:
           cpus: "0.50"
           memory: 384M
 
+  migrate:
+    build:
+      <<: *production-build
+      target: web
+    image: ${IDP_APP_IMAGE:-centralized-identity-provider:production}
+    restart: "no"
+    user: www-data
+    entrypoint: ["php", "bin/console"]
+    command: ["doctrine:migrations:migrate", "--no-interaction"]
+    environment: *app-environment
+    networks:
+      - default
+      - redis_internal
+    secrets:
+      - symfony_decryption_secret
+      - oauth_private_key
+      - oauth_public_key
+    depends_on:
+      database:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.50"
+          memory: 896M
+
   app:
     build:
       <<: *production-build
@@ -127,6 +155,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     security_opt:
       - no-new-privileges:true
     deploy:

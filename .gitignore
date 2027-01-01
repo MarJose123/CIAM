@@ -1,18 +1,15 @@
 
 ###> symfony/framework-bundle ###
-.env.local.php
-.env.*.local
+.env.*
 /config/secrets/*/*
 !/config/secrets/test/test.decrypt.private.php
 /public/bundles/
 /var/
 /vendor/
-/.env.prod
-/.env.dev
 !/.env.dev.example
 !/.env.prod.example
-.junie
-.phpunit.cache
+!/.env.test
+/.junie/
 ###< symfony/framework-bundle ###
 
 ###> phpunit/phpunit ###
@@ -32,9 +29,8 @@
 
 # Local secrets and generated files
 /docker/*/keys/
-/docker/local/.env
-/docker/production/.env
-/docker/local/runtime.env
+/docker/*/.env
+/docker/dev/runtime.env
 /bruno/environments/*.private.yml
 *.log
 coverage/

@@ -125,6 +125,7 @@ try {
         ) {
             throw new RuntimeException('The browser bootstrap account must remain the active default-organization owner.');
         }
+        $account->markPrimaryEmailVerified(new DateTimeImmutable());
 
         foreach ([$roleOnlyEmail, $outsideOwnerEmail, $outsideMemberEmail] as $fixtureEmail) {
             if ($entityManager->getConnection()->fetchOne('SELECT 1 FROM local_accounts WHERE email = ?', [$fixtureEmail]) !== false) {
@@ -150,6 +151,7 @@ try {
         $outsideOwner->setWorkflowState(AccountState::Active->value);
         $outsideOwner->setDisplayName('Browser Outside Owner');
         $outsideOwner->setRoles(['ROLE_USER']);
+        $outsideOwner->markPrimaryEmailVerified(new DateTimeImmutable());
         $outsideOwner->setPasswordHash($passwordHasher->hashPassword($outsideOwner, $outsideOwnerPassword));
 
         $outsideOrganization = OrganizationAccountFixture::makeOwner(
@@ -164,6 +166,7 @@ try {
         $outsideMember->setWorkflowState(AccountState::Active->value);
         $outsideMember->setDisplayName('Browser Outside Member');
         $outsideMember->setRoles(['ROLE_USER']);
+        $outsideMember->markPrimaryEmailVerified(new DateTimeImmutable());
         $outsideMember->setPasswordHash($passwordHasher->hashPassword($outsideMember, $outsideMemberPassword));
         $outsideMember->assignOrganization($outsideOrganization);
 

@@ -2,7 +2,7 @@
 
 [OIDC provider status](oidc-integration.md) · [Docker deployment](deployment.md)
 
-Local Docker Compose files live in `docker/local/`; the production Compose stack is in `docker/production/compose.yaml`. The local override publishes PostgreSQL and the unauthenticated Mailpit UI/SMTP only on `127.0.0.1`; Redis has no published port and is isolated to a private app network. The local override must never be combined with production configuration. Production secret injection, reverse-proxy requirements, migrations, health checks, and rollback guidance are documented in the [Docker deployment topic](deployment.md).
+Development Docker Compose files live in `docker/dev/`; test and performance descriptors are separated under `docker/test/`, and production descriptors live under `docker/prod/`. The development override publishes PostgreSQL and the unauthenticated Mailpit UI/SMTP only on `127.0.0.1`; Redis has no published port and is isolated to a private app network. The development override must never be combined with production configuration. Production secret injection, reverse-proxy requirements, migrations, health checks, and rollback guidance are documented in the [Docker deployment topic](deployment.md).
 
 ## Production environment
 

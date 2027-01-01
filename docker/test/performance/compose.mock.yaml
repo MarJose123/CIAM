@@ -3,7 +3,8 @@ name: centralized-identity-performance-mock
 services:
   mock-ciam:
     build:
-      context: ./mock
+      context: ../../../tests/Performance/mock
+      dockerfile: ../../../docker/test/performance/Dockerfile.mock
     environment:
       MOCK_OVERLOAD_AFTER: "25"
       CIAM_RESOURCE_PROFILES_FILE: /profiles/resource-profiles.json
@@ -17,7 +18,7 @@ services:
       RESOURCE_C_CLIENT_SECRET: mock-only-resource-c-secret
     volumes:
       - type: bind
-        source: ./resource-profiles.mock.json
+        source: ../../../tests/Performance/resource-profiles.mock.json
         target: /profiles/resource-profiles.json
         read_only: true
     healthcheck:
@@ -60,11 +61,11 @@ services:
       RESOURCE_C_CLIENT_SECRET: mock-only-resource-c-secret
     volumes:
       - type: bind
-        source: ./ciam-introspection.js
+        source: ../../../tests/Performance/ciam-introspection.js
         target: /scripts/ciam-introspection.js
         read_only: true
       - type: bind
-        source: ./resource-profiles.mock.json
+        source: ../../../tests/Performance/resource-profiles.mock.json
         target: /scripts/resource-profiles.json
         read_only: true
     depends_on:

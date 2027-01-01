@@ -16,7 +16,7 @@ final class OAuthClientAuthenticatorTest extends TestCase
 {
     public function testUnknownClientWithSecretStillPerformsHashVerification(): void
     {
-        $clients = $this->createMock(ClientManagerInterface::class);
+        $clients = $this->createStub(ClientManagerInterface::class);
         $clients->method('find')->willReturn(null);
         $repository = $this->createMock(ClientRepositoryInterface::class);
         $repository->expects(self::never())->method('validateClient');
@@ -32,9 +32,9 @@ final class OAuthClientAuthenticatorTest extends TestCase
 
     public function testInactiveClientIsRejectedWithoutValidatingSecret(): void
     {
-        $client = $this->createMock(ClientInterface::class);
+        $client = $this->createStub(ClientInterface::class);
         $client->method('isActive')->willReturn(false);
-        $clients = $this->createMock(ClientManagerInterface::class);
+        $clients = $this->createStub(ClientManagerInterface::class);
         $clients->method('find')->willReturn($client);
         $repository = $this->createMock(ClientRepositoryInterface::class);
         $repository->expects(self::never())->method('validateClient');
@@ -45,10 +45,10 @@ final class OAuthClientAuthenticatorTest extends TestCase
 
     public function testConfidentialClientRequiresValidSecret(): void
     {
-        $client = $this->createMock(ClientInterface::class);
+        $client = $this->createStub(ClientInterface::class);
         $client->method('isActive')->willReturn(true);
         $client->method('isConfidential')->willReturn(true);
-        $clients = $this->createMock(ClientManagerInterface::class);
+        $clients = $this->createStub(ClientManagerInterface::class);
         $clients->method('find')->willReturn($client);
         $repository = $this->createMock(ClientRepositoryInterface::class);
         $repository->expects(self::once())->method('validateClient')->with('app', 'good', null)->willReturn(true);
@@ -61,10 +61,10 @@ final class OAuthClientAuthenticatorTest extends TestCase
 
     public function testPublicClientMustNotSendSecret(): void
     {
-        $client = $this->createMock(ClientInterface::class);
+        $client = $this->createStub(ClientInterface::class);
         $client->method('isActive')->willReturn(true);
         $client->method('isConfidential')->willReturn(false);
-        $clients = $this->createMock(ClientManagerInterface::class);
+        $clients = $this->createStub(ClientManagerInterface::class);
         $clients->method('find')->willReturn($client);
         $authenticator = new OAuthClientAuthenticator(
             $clients,

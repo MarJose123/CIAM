@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
         externalRequests: [],
         failedRequests: [],
     };
-    const appOrigin = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://app:8080').origin;
+    const appOrigin = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://identity.test:8080').origin;
 
     await page.clock.install();
     page.on('request', (request) => {
@@ -98,8 +98,8 @@ async function signIn(page: Page): Promise<void> {
     await page.getByRole('textbox', { name: 'Password' }).fill(password);
     const statusResponse = page.waitForResponse(isStatusResponse);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/account$/);
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await expect(page).toHaveURL(/\/account\/profile$/);
+    await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
     await statusResponse;
 }
 
@@ -176,9 +176,9 @@ async function submitChallengePassword(page: Page): Promise<void> {
         throw new Error('The isolated browser test account is not configured.');
     }
 
-    await expect(page.getByRole('heading', { name: 'Confirm your identity' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Verify your identity', exact: true })).toBeVisible();
     await expect(page.locator('body')).not.toHaveAttribute('data-controller', 'account-idle-reauth');
-    const passwordField = page.getByLabel('Current password');
+    const passwordField = page.getByLabel('Enter your password');
     await expect(passwordField).toHaveAttribute('autocomplete', 'current-password');
     await expect(passwordField).toHaveAttribute('maxlength', '1024');
     await expect(passwordField).toHaveValue('');
@@ -187,8 +187,8 @@ async function submitChallengePassword(page: Page): Promise<void> {
         && response.request().method() === 'POST'
         && response.status() === 303,
     );
-    await page.getByLabel('Current password').fill(password);
-    await page.getByRole('button', { name: 'Confirm identity' }).click();
+    await page.getByLabel('Enter your password').fill(password);
+    await page.getByRole('button', { name: 'Verify and continue' }).click();
     await formResponse;
 }
 
@@ -203,7 +203,7 @@ test('enforces account and admin idle boundaries, activity refresh, and tab resu
 
     await signIn(page);
     await setServerClock(page, { action: 'freeze' });
-    await openProtectedPage(page, '/account?section=security');
+    await openProtectedPage(page, '/account/profile');
 
     const baselineActivityResponse = page.waitForResponse((response) =>
         new URL(response.url()).pathname === '/account/reauthenticate/activity'
@@ -223,21 +223,21 @@ test('enforces account and admin idle boundaries, activity refresh, and tab resu
         idle_timeout_seconds: 600,
         remaining_seconds: 1,
     });
-    expect(await fetchProtectedGet(page, '/account?section=security')).toBe(200);
+    expect(await fetchProtectedGet(page, '/account/profile')).toBe(200);
     expect((await readStatus(page)).remaining_seconds).toBe(1);
 
     await advanceServerClock(page, 1);
     await page.clock.fastForward(1_000);
-    await expect(page.getByRole('heading', { name: 'Confirm your identity' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Verify your identity', exact: true })).toBeVisible();
     await expect(page.locator('#account-sidebar')).toHaveCount(0);
-    await expect(page.getByRole('form', { name: 'Confirm your identity' })).toHaveAttribute('data-turbo', 'false');
+    await expect(page.getByRole('form', { name: 'Verify your identity' })).toHaveAttribute('data-turbo', 'false');
 
     const requestCountBeforeStepUp = protectedRequests.length;
     await submitChallengePassword(page);
-    await expect(page).toHaveURL(/\/account\?section=security$/);
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await expect(page).toHaveURL(/\/account\/profile$/);
+    await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
     const postStepUpRequests = protectedRequests.slice(requestCountBeforeStepUp);
-    expect(postStepUpRequests).toContain('GET /account?section=security');
+    expect(postStepUpRequests).toContain('GET /account/profile');
     expect(postStepUpRequests.some((request) => request.startsWith('POST ') && request !== 'POST /account/reauthenticate')).toBe(false);
 
     await openProtectedPage(page, '/admin/accounts');
@@ -262,13 +262,13 @@ test('enforces account and admin idle boundaries, activity refresh, and tab resu
     expect(expiredPost.headers().location).toBe('/account/reauthenticate');
 
     await expect(page).toHaveURL(/\/account\/reauthenticate$/);
-    await expect(page.getByRole('heading', { name: 'Confirm your identity' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Verify your identity', exact: true })).toBeVisible();
     await submitChallengePassword(page);
     await openProtectedPage(page, '/admin/accounts');
     expect(await memberCards.allTextContents()).toEqual(visibleMembers);
     await expect(page.getByText(blockedInviteEmail, { exact: true })).toHaveCount(0);
 
-    await openProtectedPage(page, '/account');
+    await openProtectedPage(page, '/account/profile');
 
     await advanceServerClock(page, 300);
     expect((await readStatus(page)).remaining_seconds).toBe(300);
@@ -335,13 +335,13 @@ test('enforces account and admin idle boundaries, activity refresh, and tab resu
     });
     await expiredStatus;
 
-    await expect(page.getByRole('heading', { name: 'Confirm your identity' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Verify your identity', exact: true })).toBeVisible();
 });
 
 test('retries one transient status failure without reloading the protected page', async ({ page }) => {
     await signIn(page);
 
-    const appOrigin = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://app:8080').origin;
+    const appOrigin = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://identity.test:8080').origin;
     let failedOnce = false;
     await page.route((url) => url.origin === appOrigin && url.pathname === '/account/reauthenticate/status', async (route) => {
         if (!failedOnce) {
@@ -356,17 +356,17 @@ test('retries one transient status failure without reloading the protected page'
     const protectedNavigations: string[] = [];
     page.on('request', (request) => {
         const url = new URL(request.url());
-        if (request.isNavigationRequest() && request.method() === 'GET' && url.pathname === '/account') {
+        if (request.isNavigationRequest() && request.method() === 'GET' && url.pathname === '/account/profile') {
             protectedNavigations.push(request.url());
         }
     });
     const recoveredStatus = page.waitForResponse((response) => isStatusResponse(response) && response.status() === 200);
-    await openProtectedPage(page, '/account');
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await openProtectedPage(page, '/account/profile');
+    await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
     await page.clock.fastForward(5_000);
     await recoveredStatus;
 
     expect(failedOnce).toBe(true);
     expect(protectedNavigations).toHaveLength(1);
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/\/account\/profile$/);
 });

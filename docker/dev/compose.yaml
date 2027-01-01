@@ -96,10 +96,29 @@ services:
       retries: 5
       start_period: 5s
 
+  migrate:
+    build:
+      context: ../..
+      dockerfile: docker/dev/Dockerfile
+      target: web
+    image: centralized-identity-provider-local
+    restart: "no"
+    user: www-data
+    entrypoint: ["php", "bin/console"]
+    command: ["doctrine:migrations:migrate", "--no-interaction"]
+    environment: *app-environment
+    networks:
+      - default
+      - redis_internal
+    volumes: *app-volumes
+    depends_on:
+      database:
+        condition: service_healthy
+
   app:
     build:
       context: ../..
-      dockerfile: docker/local/Dockerfile
+      dockerfile: docker/dev/Dockerfile
       target: web
     image: centralized-identity-provider-local
     restart: unless-stopped
@@ -123,6 +142,8 @@ services:
         condition: service_healthy
       mailer:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 networks:
   redis_internal:

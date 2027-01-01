@@ -10,8 +10,8 @@ node_modules
 var
 tests
 phpunit.dist.xml
-docker/local/keys
-docker/local/conformance-keys
+docker/dev/keys
+docker/dev/conformance-keys
 **/keys/
 **/secrets/
 !config/secrets/
@@ -19,5 +19,5 @@ docker/local/conformance-keys
 config/secrets/*/*.decrypt.private.php
 **/conformance-keys/
 **/*.pem
-docker/production/keys
-docker/production/secrets
+docker/prod/keys
+docker/prod/secrets

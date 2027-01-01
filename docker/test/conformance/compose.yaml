@@ -19,6 +19,17 @@ services:
     volumes:
       - ./conformance-keys:/run/conformance-keys:ro
 
+  migrate:
+    environment:
+      DEFAULT_URI: https://idp.test:9443
+      IDENTITY_PUBLIC_BASE_URL: https://idp.test:9443
+      TRUSTED_HOSTS: '^idp\.test$'
+      TRUSTED_PROXIES: 172.30.255.250
+      OAUTH_PRIVATE_KEY: /run/conformance-keys/${CONFORMANCE_KEY_PREFIX:-conformance}-private.pem
+      OAUTH_PUBLIC_KEY: /run/conformance-keys/${CONFORMANCE_KEY_PREFIX:-conformance}-public.pem
+    volumes:
+      - ./conformance-keys:/run/conformance-keys:ro
+
   caddy:
     image: caddy:2.11.9-alpine
     profiles: [conformance]
@@ -26,7 +37,7 @@ services:
     ports:
       - '127.0.0.1:9443:9443'
     volumes:
-      - ./Caddyfile.conformance:/etc/caddy/Caddyfile:ro
+      - ../test/conformance/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     healthcheck:

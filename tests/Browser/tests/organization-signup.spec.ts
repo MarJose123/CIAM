@@ -55,7 +55,7 @@ async function signIn(page: Page, email: string, password: string): Promise<void
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByRole('textbox', { name: 'Password' }).fill(password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/\/account\/profile$/);
 }
 
 async function issueVerificationToken(page: Page, email: string): Promise<string> {
@@ -89,7 +89,7 @@ async function issueVerificationToken(page: Page, email: string): Promise<string
 }
 
 test('transfers a verified standalone signup into its own organization-scoped directory', async ({ browser }) => {
-    const baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://app:8080';
+    const baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://identity.test:8080';
     const appOrigin = new URL(baseUrl).origin;
     const bootstrapEmail = process.env.BROWSER_TEST_ADMIN_EMAIL;
     const bootstrapPassword = process.env.BROWSER_TEST_ADMIN_PASSWORD;

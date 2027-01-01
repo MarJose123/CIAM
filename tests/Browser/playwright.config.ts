@@ -9,7 +9,7 @@ export default defineConfig({
     reporter: 'list',
     outputDir: '/tmp/browser-test-results',
     use: {
-        baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://app',
+        baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://identity.test:8080',
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
     },

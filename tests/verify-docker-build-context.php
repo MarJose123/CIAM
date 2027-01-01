@@ -15,12 +15,20 @@ $filesystem->mkdir($temporaryDirectory);
 /** @var array<string, array{dockerfile: string, ignore: string}> $targets */
 $targets = [
     'production' => [
-        'dockerfile' => 'docker/production/Dockerfile',
-        'ignore' => 'docker/production/Dockerfile.dockerignore',
+        'dockerfile' => 'docker/prod/Dockerfile',
+        'ignore' => 'docker/prod/Dockerfile.dockerignore',
+    ],
+    'development-app' => [
+        'dockerfile' => 'docker/dev/Dockerfile',
+        'ignore' => 'docker/dev/Dockerfile.dockerignore',
     ],
     'browser-app' => [
-        'dockerfile' => 'docker/local/Dockerfile.browser-app',
-        'ignore' => 'docker/local/Dockerfile.browser-app.dockerignore',
+        'dockerfile' => 'docker/test/browser/Dockerfile.browser-app',
+        'ignore' => 'docker/test/browser/Dockerfile.browser-app.dockerignore',
+    ],
+    'performance-app' => [
+        'dockerfile' => 'docker/test/performance/Dockerfile',
+        'ignore' => 'docker/test/performance/Dockerfile.dockerignore',
     ],
 ];
 
@@ -35,9 +43,10 @@ try {
             throw new RuntimeException('Unable to read a Docker build ignore file.');
         }
 
+        $controlPath = 'docker/s6-overlay/messenger-worker-healthcheck.php';
         writeContextFile($filesystem, $context.'/'.$ignore, $ignoreContents);
-        writeContextFile($filesystem, $context.'/context-control', 'synthetic control file');
-        writeContextFile($filesystem, $context.'/'.$dockerfile, "FROM scratch\nCOPY context-control /context-control\n");
+        writeContextFile($filesystem, $context.'/'.$controlPath, 'synthetic control file');
+        writeContextFile($filesystem, $context.'/'.$dockerfile, "FROM scratch\nCOPY {$controlPath} /context-control\n");
 
         $controlBuild = runDockerBuild($context, $context.'/'.$dockerfile, $temporaryDirectory.'/'.$name.'-control-output');
 
@@ -46,9 +55,9 @@ try {
         }
 
         foreach ([
-            'docker/production/keys/extensionless-sentinel',
-            'docker/production/secrets/extensionless-sentinel',
-            'docker/production/oauth-signing-private.pem',
+            'docker/prod/keys/extensionless-sentinel',
+            'docker/prod/secrets/extensionless-sentinel',
+            'docker/prod/oauth-signing-private.pem',
         ] as $sentinelPath) {
             writeContextFile($filesystem, $context.'/'.$sentinelPath, 'synthetic-only-secret-sentinel-'.bin2hex(random_bytes(16)));
             writeContextFile($filesystem, $context.'/'.$dockerfile, "FROM scratch\nCOPY {$sentinelPath} /sentinel\n");
@@ -72,7 +81,7 @@ try {
     $filesystem->remove($temporaryDirectory);
 }
 
-fwrite(STDOUT, "Verified production and browser-app Docker build contexts exclude synthetic production keys, secrets, and PEM files.\n");
+fwrite(STDOUT, "Verified production, development, browser-app, and performance-app Docker build contexts exclude synthetic keys, secrets, and PEM files.\n");
 
 function writeContextFile(Filesystem $filesystem, string $path, string $contents): void
 {

@@ -28,7 +28,7 @@ jobs:
           OAUTH_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
           OAUTH_PASSPHRASE: ci-test-only
           REDIS_PASSWORD: ci-test-only
-        run: docker compose --env-file .env.test -f docker/local/compose.yaml -f docker/local/compose.override.yaml config --quiet
+        run: docker compose --env-file .env.test -f docker/dev/compose.yaml -f docker/dev/compose.override.yaml config --quiet
 
       - name: Validate production Compose configuration
         env:
@@ -42,10 +42,10 @@ jobs:
           REDIS_PASSWORD: ci-test-only
           TRUSTED_HOSTS: ^identity.example.test$
           TRUSTED_PROXIES: 127.0.0.1
-        run: docker compose --env-file .env.test -f docker/production/compose.yaml config --quiet
+        run: docker compose --env-file .env.test -f docker/prod/compose.yaml config --quiet
 
       - name: Build production image without publishing
-        run: docker build --pull --file docker/production/Dockerfile --tag ciam-ci:validation .
+        run: docker build --pull --file docker/prod/Dockerfile --tag ciam-ci:validation .
 
       - name: Scan production image for HIGH and CRITICAL vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

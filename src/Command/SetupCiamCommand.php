@@ -7,10 +7,8 @@ namespace App\Command;
 use Defuse\Crypto\Key;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Helper\FormatterHelper;
 use Symfony\Component\Console\Helper\ProcessHelper;
 use Symfony\Component\Console\Helper\Table;
-use Symfony\Component\Console\Helper\TreeHelper;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\NullOutput;
@@ -94,24 +92,29 @@ final class SetupCiamCommand extends Command
             return Command::FAILURE;
         }
 
-        if (!$input->isInteractive()) {
-            $io->error('Setup must be run from an interactive terminal.');
-
-            return Command::FAILURE;
-        }
-
         try {
+            if (!$input->isInteractive()) {
+                if (null !== $environment) {
+                    $this->assertEnvironmentFileIsAbsent('local' === $environment ? '.env.dev' : '.env.prod');
+                }
+
+                $io->error('Setup must be run from an interactive terminal.');
+
+                return Command::FAILURE;
+            }
+
+            $io->title('CIAM environment setup');
             $environment ??= $io->choice('Choose the CIAM environment to set up', ['local', 'prod']);
+            $this->assertEnvironmentFileIsAbsent('local' === $environment ? '.env.dev' : '.env.prod');
+
             $environmentName = 'local' === $environment ? 'Local' : 'Production';
-            $formatter = new FormatterHelper();
-            $output->writeln($formatter->formatSection('Setup', sprintf('%s environment selected', $environmentName)));
-            TreeHelper::createTree(
-                $output,
-                sprintf('%s setup plan', $environmentName),
+            $io->text(sprintf('[Setup] %s environment selected', $environmentName));
+            $io->section(sprintf('%s setup plan', $environmentName));
+            $io->listing(
                 'local' === $environment
                     ? ['Prepare the local environment and OAuth key configuration', 'Start local Docker support services (if confirmed)']
                     : ['Prepare the protected production environment', 'Validate production Compose and build the image (if confirmed)'],
-            )->render();
+            );
 
             if ($environment === 'local') {
                 $dockerCompleted = $this->setupLocal($io);
@@ -125,13 +128,11 @@ final class SetupCiamCommand extends Command
                 $io->success('Production environment is ready.');
             }
 
-            $table = new Table($output);
-            $table->setHeaders(['Action', 'Status']);
-            $table->setRows([
+            $io->section('Setup summary');
+            $io->table(['Action', 'Status'], [
                 ['Environment preparation', 'Completed'],
                 [$dockerAction, $dockerStatus],
             ]);
-            $table->render();
         } catch (\RuntimeException $exception) {
             $io->error($exception->getMessage());
 
@@ -143,6 +144,8 @@ final class SetupCiamCommand extends Command
 
     private function setupLocal(SymfonyStyle $io): bool
     {
+        $this->assertEnvironmentFileIsAbsent('.env.dev');
+
         if ($this->kernel->getEnvironment() !== 'dev') {
             throw new \RuntimeException('Local setup is available only in the dev environment.');
         }
@@ -190,7 +193,7 @@ final class SetupCiamCommand extends Command
 
         $this->requireDocker($io);
 
-        $localCompose = ['docker', 'compose', '--env-file', '.env.dev', '-f', 'docker/local/compose.yaml', '-f', 'docker/local/compose.override.yaml'];
+        $localCompose = ['docker', 'compose', '--env-file', '.env.dev', '-f', 'docker/dev/compose.yaml', '-f', 'docker/dev/compose.override.yaml'];
         $this->runSubprocess(
             $io,
             [...$localCompose, 'up', '--detach', '--wait', 'database', 'mailer', 'redis'],
@@ -206,7 +209,7 @@ final class SetupCiamCommand extends Command
         $createdFiles = [];
         $createdDirectories = [];
         $existingKeys = [];
-        $keyDirectory = $this->projectDir.'/docker/local/keys';
+        $keyDirectory = $this->projectDir.'/docker/dev/keys';
         $previousKeyDirectoryMode = $this->preflightLocalEnvironment();
 
         try {
@@ -266,7 +269,7 @@ final class SetupCiamCommand extends Command
 
         $this->assertSafeLocalKeyTargets();
 
-        $keyDirectory = $this->projectDir.'/docker/local/keys';
+        $keyDirectory = $this->projectDir.'/docker/dev/keys';
         if (!is_dir($keyDirectory)) {
             return null;
         }
@@ -282,7 +285,7 @@ final class SetupCiamCommand extends Command
     /** @return array{private: string, public: string} */
     private function localSigningKeyPaths(): array
     {
-        $keyDirectory = $this->projectDir.'/docker/local/keys';
+        $keyDirectory = $this->projectDir.'/docker/dev/keys';
 
         return [
             'private' => $keyDirectory.'/private.pem',
@@ -292,7 +295,7 @@ final class SetupCiamCommand extends Command
 
     private function assertSafeLocalKeyTargets(): void
     {
-        foreach ([$this->projectDir.'/docker', $this->projectDir.'/docker/local', $this->projectDir.'/docker/local/keys'] as $directory) {
+        foreach ([$this->projectDir.'/docker', $this->projectDir.'/docker/dev', $this->projectDir.'/docker/dev/keys'] as $directory) {
             if ($this->pathExists($directory) && (is_link($directory) || !is_dir($directory))) {
                 throw new \RuntimeException(sprintf('Unsafe local directory: %s.', substr($directory, strlen($this->projectDir) + 1)));
             }
@@ -328,7 +331,7 @@ final class SetupCiamCommand extends Command
         }
 
         foreach (['private.pem', 'public.pem'] as $keyFile) {
-            if (!$this->pathExists($this->projectDir.'/docker/local/keys/'.$keyFile)) {
+            if (!$this->pathExists($this->projectDir.'/docker/dev/keys/'.$keyFile)) {
                 throw new \RuntimeException(sprintf('Existing .env.dev is missing its generated OAuth key configuration or key files. Restore %s before running setup.', $keyFile));
             }
         }
@@ -342,8 +345,8 @@ final class SetupCiamCommand extends Command
             throw new \RuntimeException('Existing .env.dev is missing its generated OAuth key configuration or key files.', 0, $exception);
         }
 
-        if (($values['OAUTH_PRIVATE_KEY'] ?? null) !== 'docker/local/keys/private.pem'
-            || ($values['OAUTH_PUBLIC_KEY'] ?? null) !== 'docker/local/keys/public.pem') {
+        if (($values['OAUTH_PRIVATE_KEY'] ?? null) !== 'docker/dev/keys/private.pem'
+            || ($values['OAUTH_PUBLIC_KEY'] ?? null) !== 'docker/dev/keys/public.pem') {
             throw new \RuntimeException('Existing .env.dev is missing its generated OAuth key configuration or key files. Restore the matching key configuration before running setup.');
         }
     }
@@ -351,7 +354,7 @@ final class SetupCiamCommand extends Command
     private function generateMissingLocalSigningKeys(string $environmentFile): void
     {
         $this->assertLocalSigningKeyPaths($environmentFile);
-        $keyDirectory = $this->projectDir.'/docker/local/keys';
+        $keyDirectory = $this->projectDir.'/docker/dev/keys';
         $previousKeyDirectoryMode = null;
         if ($this->pathExists($keyDirectory)) {
             $permissions = fileperms($keyDirectory);
@@ -552,7 +555,7 @@ final class SetupCiamCommand extends Command
     /** @param list<string> $createdDirectories */
     private function ensureKeyDirectories(array &$createdDirectories): void
     {
-        foreach ([$this->projectDir.'/docker', $this->projectDir.'/docker/local', $this->projectDir.'/docker/local/keys'] as $directory) {
+        foreach ([$this->projectDir.'/docker', $this->projectDir.'/docker/dev', $this->projectDir.'/docker/dev/keys'] as $directory) {
             if ($this->pathExists($directory)) {
                 if (is_link($directory) || !is_dir($directory)) {
                     throw new \RuntimeException('Unsafe local OAuth key directory.');
@@ -658,6 +661,13 @@ final class SetupCiamCommand extends Command
         return file_exists($path) || is_link($path);
     }
 
+    private function assertEnvironmentFileIsAbsent(string $fileName): void
+    {
+        if ($this->pathExists($this->projectDir.'/'.$fileName)) {
+            throw new \RuntimeException(sprintf('%s already exists. Setup will not modify an existing environment; edit %s manually instead.', $fileName, $fileName));
+        }
+    }
+
     /** @return list<string> */
     private function existingLocalTargets(): array
     {
@@ -671,6 +681,8 @@ final class SetupCiamCommand extends Command
 
     private function setupProduction(SymfonyStyle $io): bool
     {
+        $this->assertEnvironmentFileIsAbsent('.env.prod');
+
         $template = $this->projectDir.'/.env.prod.example';
         $environmentFile = $this->projectDir.'/.env.prod';
 
@@ -705,7 +717,7 @@ final class SetupCiamCommand extends Command
 
         $this->requireDocker($io);
 
-        $productionCompose = ['docker', 'compose', '--env-file', '.env.prod', '-f', 'docker/production/compose.yaml'];
+        $productionCompose = ['docker', 'compose', '--env-file', $this->projectDir.'/.env.prod', '-f', 'docker/prod/compose.yaml'];
         $dockerSecrets = $this->dockerSecretEnvironment('prod', ['POSTGRES_PASSWORD', 'REDIS_PASSWORD']);
         $dockerSecrets['SYMFONY_DECRYPTION_SECRET'] = $this->productionDecryptionKey();
         $this->runSubprocess($io, [...$productionCompose, 'config', '--quiet'], 'Production Compose validation', $dockerSecrets);
@@ -889,8 +901,9 @@ final class SetupCiamCommand extends Command
             $io->text('Social sign-in is enabled only when its *_ENABLED value is 1.');
             if (!$io->confirm('Do you want to configure social SSO settings?', true)) {
                 foreach ($socialVariables as $name) {
-                    if (str_ends_with($name, '_ENABLED')) {
-                        $lines[$lineIndexes[$name]] = $name.'=0';
+                    $lineIndex = $lineIndexes[$name] ?? null;
+                    if ($lineIndex !== null && str_ends_with($name, '_ENABLED')) {
+                        $lines[$lineIndex] = $name.'=0';
                         $changed = true;
                     }
 
@@ -967,7 +980,7 @@ final class SetupCiamCommand extends Command
             && preg_match(self::SECRET_NAME_PATTERN, $name) === 1;
     }
 
-    /** @param list<string> $lines */
+    /** @param array<int, string> $lines */
     private function removeAssignmentLine(array &$lines, int $index): void
     {
         $lines[$index] = '';
@@ -1103,7 +1116,10 @@ final class SetupCiamCommand extends Command
         $this->replaceProtectedFile($environmentFile, $contents.implode($newline, $missingLines).$newline);
     }
 
-    /** @param list<string> $arguments */
+    /**
+     * @param list<string>          $arguments
+     * @param array<string, string> $environmentVariables
+     */
     private function runSubprocess(SymfonyStyle $io, array $arguments, string $step, array $environmentVariables = []): void
     {
         $io->text($step.'...');

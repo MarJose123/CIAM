@@ -8,6 +8,7 @@ use App\EventSubscriber\OidcOAuthEndpointRateLimitSubscriber;
 use App\Oidc\AtomicRedisOAuthEndpointRateLimiter;
 use App\Oidc\OidcRedisConnectionProviderInterface;
 use App\Tests\Support\OidcOAuthEndpointRateLimiterRedis;
+use App\Tests\Support\PhpErrorLogCapture;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -164,8 +165,14 @@ final class OidcOAuthEndpointRateLimitSubscriberTest extends TestCase
         $logger->method('warning')->willThrowException(new \Error('Logger unavailable.'));
         $limiter = $this->rateLimiter(new OidcOAuthEndpointRateLimiterRedis(), maxUniqueIps: 1, logger: $logger);
 
-        self::assertNull($limiter->admit('token', '198.51.100.25'));
-        self::assertIsInt($limiter->admit('token', '198.51.100.26'));
+        $captured = PhpErrorLogCapture::capture(static fn (): array => [
+            $limiter->admit('token', '198.51.100.25'),
+            $limiter->admit('token', '198.51.100.26'),
+        ]);
+
+        self::assertNull($captured['result'][0]);
+        self::assertIsInt($captured['result'][1]);
+        self::assertStringContainsString('unique source-IP rate-limit capacity warning could not reach the configured logger', $captured['errorLog']);
     }
 
     public function testUniqueIpLimitRejectsValuesAboveTheHardMaximum(): void

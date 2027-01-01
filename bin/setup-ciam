@@ -12,4 +12,14 @@ for executable in php composer; do
 done
 
 composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
+export APP_ENV=dev
+export APP_DEBUG=1
+
+if [[ -f .env.dev ]]; then
+    export APP_RUNTIME_OPTIONS='{"dotenv_path":".env.dev"}'
+else
+    export APP_RUNTIME_OPTIONS='{"disable_dotenv":true}'
+fi
+
 exec php bin/console app:setup "$@"

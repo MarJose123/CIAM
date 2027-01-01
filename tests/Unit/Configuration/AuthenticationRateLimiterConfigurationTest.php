@@ -46,7 +46,7 @@ final class AuthenticationRateLimiterConfigurationTest extends TestCase
         self::assertIsArray($productionFramework);
         self::assertArrayNotHasKey('rate_limiter', $productionFramework);
 
-        $compose = Yaml::parseFile($root.'/docker/local/compose.browser-test.yaml');
+        $compose = Yaml::parseFile($root.'/docker/test/browser/compose.yaml');
         self::assertIsArray($compose);
         $services = $compose['services'] ?? null;
         self::assertIsArray($services);

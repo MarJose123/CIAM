@@ -23,6 +23,7 @@ FROM serversideup/php:8.5-fpm-nginx-alpine@sha256:92998c9112212878486e077563c9c8
 
 USER root
 WORKDIR /var/www/html
+RUN apk upgrade --no-cache
 COPY --from=dependencies --chown=www-data:www-data /var/www/html /var/www/html
 COPY --from=email-build --chown=www-data:www-data /workspace/templates/email/identity /var/www/html/templates/email/identity
 COPY --chmod=755 docker/s6-overlay/messenger-consumer/run /etc/s6-overlay/s6-rc.d/messenger-consumer/run

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM serversideup/php:8.5-fpm-nginx-alpine-v5.2.9@sha256:ebbbdb499e6938d23e3821e3dcda58f6343c305f8f2322d50abf84e02f72cac5
+FROM serversideup/php:8.5-fpm-nginx-alpine@sha256:92998c9112212878486e077563c9c8db7a10b4d9942604d34c2a0ed53ea09e4e
 
 WORKDIR /workspace
 USER www-data

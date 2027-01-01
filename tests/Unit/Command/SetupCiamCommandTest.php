@@ -60,7 +60,7 @@ final class SetupCiamCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->projectDir = dirname(__DIR__, 3).'/tmp/setup-ciam-'.bin2hex(random_bytes(12));
+        $this->projectDir = dirname(__DIR__, 3).'/.tmp-setup-ciam-'.bin2hex(random_bytes(12));
         $this->fakeBin = $this->projectDir.'/fake-bin';
         $this->dockerLog = $this->projectDir.'/docker.log';
         $this->originalPath = getenv('PATH');
